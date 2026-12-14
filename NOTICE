@@ -1,0 +1,13 @@
+Rodokmen Matrika je fork skillu rodokmen-skill
+  https://github.com/sarsonj/rodokmen-skill
+  Copyright (c) 2026 Jindřich Šaršon – MIT License (viz LICENSE).
+
+Výzkumné postupy ve verzi 1.1.0 (hodnocení vazeb, věková okna, ověřování záporných výsledků, pořadí kroků
+u zaseknuté větve, pomocníci, limity FamilySearch) jsou přeložené a upravené z forku rodokmen v2
+  https://github.com/borisbosiak/rodokmen-skill
+  MIT License.
+Ten část z nich přebírá z genealogy-research
+  https://github.com/sliday/genealogy-research
+  Copyright (c) 2026 Stas Kulesh – MIT License.
+
+Rozšíření Rodokmen Matrika vychází pod stejnou licencí MIT.

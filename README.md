@@ -71,7 +71,9 @@ vyjde nová verze, a rozpracovaný projekt pak nabídne aktualizovat. Data zůst
 Váš rodokmen pak žije ve vlastní složce projektu (`data/` s osobami a zápisy, `vyrezy/` se snímky, `web/`), ne
 v tomto repozitáři.
 
-## Co je nového oproti původnímu skillu (verze 1.0.0, z 0.12.1)
+**Aktuální verze: 1.1.0 (vydána 14. 12. 2026),** vychází z původního skillu 0.12.3.
+
+## Co je nového oproti původnímu skillu (verze 1.1.0, z 0.12.3)
 - **Nový web Matrika:** Domů, Strom (vějíř, na telefonu žebřík), Příběhy (rodové příběhy, vzpomínky, doby
   a události, zajímavosti, jména), Místa (mapa obcí, domy na mapách stabilního katastru s posuvníkem tehdy a dnes),
   Archiv (co přibylo, co hledáme, zápisy, fotky); Kdo jsi?, Doplnit, česky i anglicky, čitelný i na telefonu.
@@ -81,6 +83,9 @@ v tomto repozitáři.
 - **Velký projekt ve víc sezeních** (`provoz.md`), **práce s rodinou** (`rodina.md`), mapa mezer `mezery.py`.
 - **Desítky zkušeností z archivů** (ZA Opava, MZA, indikační skici, RÚIAN, hroby, padlí, opisy místních badatelů).
 - Brána na Cloudflare, kterou nasazení samo nastaví; Netlify, vlastní server a Apache dál fungují.
+- **Přísnější výzkumné postupy** (1.1.0, z forku [rodokmen v2](https://github.com/borisbosiak/rodokmen-skill)):
+  hodnocení vazby na rodiče, věková okna, kdy je „nenalezeno“ opravdu nenalezeno, zaseknutá větev, denní limit
+  FamilySearch.
 
 Celý přehled je v [CHANGELOG.md](CHANGELOG.md).
 

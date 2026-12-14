@@ -16,7 +16,7 @@ uživatel dodává znalost rodiny, rozhoduje sporná místa a schvaluje, co jde 
 **Složka tohoto skillu** (dále `SKILL_DIR`) je ta, kterou ti systém ukázal při načtení skillu („Base directory“).
 Najdeš v ní `tools/` (nástroje), `template/` (šablona projektu a webu) a `reference/` (podrobné návody – čti je, až je potřebuješ):
 `instalace.md` (příprava počítače, Windows), `matriky.md` (čtení matrik, pasti), `portaly.md` (archivy), `metodika.md`
-(spojování záznamů, ztotožnění, mrtvé body, prameny mimo ČR), `data.md` (formát dat, import stromu), `pribehy.md`,
+(spojování záznamů, ztotožnění, kdy je „nenalezeno“ opravdu nenalezeno, zaseknutá větev, mrtvé body, prameny mimo ČR), `data.md` (formát dat, import stromu), `pribehy.md`,
 `web.md`, `soukromi.md`, `rodina.md` (rozhovory, vzpomínky, fotky, arch otázek) a `provoz.md` (velký projekt: víc sezení,
 kola, předávání, validace).
 
@@ -168,7 +168,10 @@ pro každý web pro všechny procesy na počítači.
 - **Archiv může zablokovat i prohlížeč** (403 po stovkách snímků za den). Když se snímek nenačte nebo stránka hlásí
   chybu, podívej se do síťových požadavků prohlížeče. Při 403, 429 nebo 503 hned skonči, zapiš to brzdě
   (`python3 -I tools/slusne.py zastav <web> "HTTP 403 v prohlížeči"` – zastaví i skripty a pomocníky), řekni to
-  uživateli a na tom archivu ten den už nepokračuj (ani z jiné sítě). Když nejde ani prohlížeč, ať uživatel snímek
+  uživateli a na tom archivu ten den už nepokračuj (ani z jiné sítě). Blokace je i stránka „Pardon Our Interruption“,
+  CAPTCHA, odpověď s `incidentId`, opakované odhlašování a „obrázek“, který je ve skutečnosti HTML (`file <snímek>`;
+  hodně stejně malých souborů, třeba po 6 kB, jsou blokační stránky). Znovu jen tehdy, když uživatel řekne, že ho
+  stránka zase pustí, a dá ti nový souhlas – nikdy sám od sebe. Když nejde ani prohlížeč, ať uživatel snímek
   uloží sám do `pracovni/` a pošle adresu stránky (z ní je kniha a číslo snímku pro `odkaz`).
 - **Na jeden archiv nejvýš jeden pomocník.** Víc projektů na jednom počítači má jednu IP adresu.
 - **Mezipaměť obrázků:** co se stáhne přes brzdu, uloží se a příště se vezme z disku (`tools/cache.py`, společná pro
@@ -185,6 +188,10 @@ tolik neubývají.
   a ohlásit). Ať u každého prošlého snímku napíše, co na něm skutečně přečetl (rok, první jméno), a zmíní i zjevně
   související výskyty. Rejstřík ať čte po sloupcích (`mapa_knihy.py … --sloupce`, `reference/matriky.md` → Čtení
   písma) – jeho „v rejstříku není“ bez toho neber jako výsledek.
+- **Nejvýš 9 snímků (dvojstran) na pomocníka.** Pomocník s ~20 dvojstranami v půlce ztratil přístup ke snímkům
+  a polovinu tiše přeskočil. Co nestihne, ať označí „nedočteno“, ne prolistuje. Důkaz čtení ať píše do
+  `pracovni/pom_<větev>/prubeh.txt`, řádek na snímek: `první – poslední datum | první přečtené jméno | přečteno celé /
+  duplicitní snímek / nedočteno`. Snímek bez řádku se nepočítá jako prošlý.
 - Pomocník píše jen do `pracovni/pom_<větev>/`, **do `data/` nikdy**. Zapisuješ ty; výstupy nemaž, dokud nejsou vytěžené.
 - **Záporný výsledek pomocníka („prošel jsem snímky 20–60, není tam“) není hotový výsledek** – chybné „není“ schová
   předka natrvalo. Přijmi ho jen s dokladem: u každého snímku první a poslední jméno a rozsah dat, čtené ve zvětšení
@@ -195,6 +202,10 @@ tolik neubývají.
 - **Jejich čtení vždy ověř sám na snímku** (`python3 -I tools/overit.py <snímek> x0,y0,x1,y1 pracovni/over`, zlomky
   0–1, rozdělí zápis na dvě čitelné poloviny), než ho zapíšeš jako `doc`. Uživateli to vysvětli správně: je to stejný
   model, jde o princip čtyř očí – pomocník nemá kontext (dvě rodiny stejného jména ve vsi).
+- **Celý rejstřík klíčové knihy:** když se k jedné knize (třeba úmrtní knize farnosti) vracíš pořád, stáhni ji jednou,
+  v tempu archivu, a nech pomocníky sepsat úplný rejstřík (`pracovni/pom_<kniha>_rejstrik/`: místo, dům, datum,
+  jméno, stav, věk, poznámka). Další otázky pak hledají v rejstříku, ne ve snímcích. Vybíral-li pomocník jen část
+  (třeba dospělé nad 30 let), napiš filtr na začátek souboru; počty z takového rejstříku jsou jen minimum.
 - Na špatně čitelné knihy (kurent 1. poloviny 19. století, vybledlé snímky) pomocníky nepouštěj, nebo jim dej přesný
   snímek; ARON a Porta fontium zvládají dobře. Prohlížeč může mít najednou jen jeden pomocník, proto dávej přednost
   nástrojům bez prohlížeče.

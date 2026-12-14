@@ -473,7 +473,19 @@ svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
 - Snímky filmu (DGS): seznam přes `POST /search/filmdatainfo/image-data` s `{"type":"film-data","args":{"dgsNum":"00…","state":{"i":"0"},"locale":"cs"}}`
   (`images[]` = ARK). Snímek: `https://www.familysearch.org/service/records/storage/deepzoomcloud/dz/v1/<ARK 3:1:…>/$dist`
   (plné rozlišení), malé náhledy `…/image_files/8/0_0.jpg`. **Po ~1000 rychlých požadavcích přijde HTTP 429** a blokace
-  na desítky minut – stahuj jen konkrétní snímky, nanejvýš pár za sekundu, hromadné procházení knih nedělej.
+  na desítky minut – stahuj jen konkrétní snímky, hromadné procházení knih nedělej.
+- **Limit je denní, ne jen za sekundu.** Ochrana proti robotům počítá všechny požadavky za den, i hledání a metadata.
+  Jinému badateli FamilySearch zablokoval účet zhruba po 100 snímcích za den: počítej s nejvýš **~90 snímky denně**,
+  30–60 s mezi snímky a jedním dotazem do indexu za ~15 s. Seznam snímků filmu ber jedním voláním (výše), nikdy
+  snímek po snímku (70 kliknutí na další/předchozí stačilo na blokaci). Velkou dávku jen tehdy, když není levnější
+  cesta, a předem to řekni uživateli. Při 401, 403, 429, stránce „Pardon Our Interruption“ nebo CAPTCHA pro ten den
+  skonči (SKILL.md → brzda).
+- **Najdi správný snímek bez listování:** stáhni 2–5 vzorových snímků, spočítej vztah číslo snímku → rok či strana
+  (třeba „levá strana = 2 × snímek − 24“) a stáhni jen vypočítaný úsek. Pod snímkem bývá tabulka „Image Index“
+  (jména, věky, rodiče, rok celé strany), což je rychlé vodítko.
+- **Zvláštnosti hledání v indexu:** rozsah let API ignoruje; `f.sex` opravdu filtruje, takže rozdělením podle pohlaví
+  obejdeš limit 1000 výsledků; pohřby a sňatky s odhadnutým rokem narození a bez místa při filtru místa zmizí, hledej
+  je zvlášť. Hledání v ručním písmu (full-text) nejdřív vyzkoušej na pár vzácných jménech, než mu uvěříš.
 - **Slovensko** (sbírka „Slovakia Church and Synagogue Books 1592–1935“; bez účtu FamilySearch to nejde):
   1. **Fara:** katalog `https://www.familysearch.org/search/catalog/results?q.keywords=Farský úrad <obec>` (také
      „Grécko-katolícka …“, „Evanjelická …“). Najde i fary celého okolí – v závorce za farou je obec, pod kterou je

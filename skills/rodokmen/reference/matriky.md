@@ -150,6 +150,16 @@ a obec“ bez vysvětlení nestačí.
   (*feria 2da* = pondělí), neděle se jmenují podle introitu (*Dominica Laetare* = 4. neděle postní), takže
   „feria 2da post Dominicam Laetare“ = pondělí po 4. neděli postní; přesné datum dá věčný (liturgický) kalendář pro
   daný rok (Velikonoce se mění).
+- **Nejdřív mapa stránky, pak slova:** sloupce, pásy řádků, opakovací značky („detto“, uvozovky), prázdná pole a místo,
+  kde se mění formulář. Když se změní hlavičky sloupců, znovu se zorientuj.
+- **Jméno nedoplňuj podle toho, co čekáš.** Nejisté písmeno označ „(?)“. Když předem „víš“, co v zápisu má být,
+  přiznej si to: rozhodující čtení zopakuj bez hypotézy, nebo ukaž výřez uživateli.
+- **Krátká slova s velkým dopadem čti dvakrát:** *filius / filia, uxor, vidua / viduus, gener, socer, privignus,
+  defunctus, legitimus* (slovníček níže).
+- **Popisku svazku nevěř naslepo:** jeden film nebo svazek mívá víc knih a roky v katalogu nesedí. Před čtením
+  otevři první snímky i cílové snímky.
+- Řádek seznamu (rejstřík, sčítací arch) čti **i s druhou stranou nebo pokračovacím listem**; sčítací archy mají
+  dvě strany.
 
 ### Slovníček (lat. / něm. → česky)
 | výraz | význam |
@@ -219,6 +229,18 @@ a obec“ bez vysvětlení nestačí.
 - Věk při úmrtí/sňatku je často zaokrouhlený o ±2–5 let. Uváděj „asi 1756“ a hledej křest v širším okně.
   I přesné datum narození v oddacím zápisu mívá špatný měsíc: když křest v něm není, projdi celý rok ±1 a farnost
   matky (dítě se často narodilo u jejích rodičů).
+- **Věk starých lidí při úmrtí bývá spíš vyšší než skutečný,** často o 5–10 let, výjimečně o 15–20 (datum narození
+  už nikdo neznal). Okno pro křest z věku při úmrtí proto rozšiř hlavně **k pozdějším rokům**, ne souměrně.
+  Zaokrouhluje se i dolů („80“ může být 88). Věky ze sčítání bývají také vyšší.
+- **Pořadí spolehlivosti:** datum křtu > věk při sňatku > sčítání > věk při úmrtí. Okno počítej nejdřív z věku při sňatku.
+- **Rodinná odchylka:** u členů domácnosti, jejichž křest znáš, změř, o kolik se uváděné věky liší (někde o −2 až −5
+  let, jinde o +9), a okno posuň o ni místo obecných ±2. Tři nezávislé shodné zápisy mají přednost před odchylkou.
+- **Počítání okna:** věk `a` v roce `y` → narozen `y−a−1` až `y−a`, před odchylkou rozšiř na −3/+2; nejstarší dítě
+  v roce `y` → rodič narozen `y−45` až `y−18`; první sňatek v roce `y` → `y−35` až `y−16`. Okna z víc zápisů prolni
+  a výsledek piš jako „asi“ nebo „mezi … a …“, nikdy jako přesné datum.
+- **Nepravděpodobné hodnoty prověř, než je zapíšeš:** rodič mladší 15 let nebo matka starší 50 při porodu, sňatek
+  pod 15 let, dítě narozené po smrti matky, dva sourozenci stejného jména narození méně než 2 roky po sobě (starší
+  nejspíš zemřel, hledej pohřeb). Obvykle to znamená dva lidi slité v jednoho.
 - Nevěsta mívala 18–28, ženich 22–32; děti po 1,5–3 letech.
 - „Vdovec“ u ženicha = hledej první manželství a děti z něj.
 
@@ -230,6 +252,15 @@ a obec“ bez vysvětlení nestačí.
 | `fam` | od rodiny / z rodinného dokumentu |
 | `mh` | jen z cizího stromu na internetu |
 | `unk` | známe jen místo v rodokmenu |
+
+- **Hodnotí se i vazba na rodiče, ne jen osoba.** Předek je doložený jen tak dobře jako nejslabší článek řetězu
+  k výchozí osobě: praděd s `doc` nad vazbou `prob` je ve skutečnosti `prob` – napiš to do `note`.
+- **Slabé `prob`** (jediný měkký argument: věk o 2 a víc let jinak, jediný pár kmotrů, nevyloučený jmenovec, nedočtené
+  roky) zůstává `prob`, ale v `note` dostane značku „(prob-low)“, jmenovce nebo mezeru, která zbývá, a test, který by
+  to rozhodl. Na plné `prob` ho povýší až **nezávislá** druhá stopa (jiný zápis, ne index téhož zápisu), na `doc`
+  přečtený zápis, který vztah výslovně uvádí.
+- Pozdější rozpor (věk, dům, chybějící dispens, druhý muž stejného jména) vrací vazbu zpět do poznámky; zrušené
+  spojení nech v `note` vidět („zrušeno: jmenovec …“) a předky, kteří tím odpadli, přesuň do `SIDE`.
 
 ## Typické pasti (ze skutečného výzkumu)
 - Písař spletl jméno dědečka (Josef místo Václava) – rozhodne více zápisů téže rodiny.

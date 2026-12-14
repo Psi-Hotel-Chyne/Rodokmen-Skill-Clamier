@@ -6,6 +6,30 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 1.1.0 – 14. 12. 2026
+
+Převzaté novinky původního skillu 0.12.2 a 0.12.3 a výzkumné postupy z forku rodokmen v2 (Boris, MIT), přeložené
+do češtiny a vložené do stávajících návodů.
+
+**Nové**
+- Z původního skillu 0.12.3: gruntovní knihy a urbáře na Porta fontium v plném rozlišení (`portafontium.py`).
+
+**Návody**
+- Z původního skillu 0.12.2: když se zápis nedaří přečíst, Claude zjistí příčinu, zkusí ji odstranit a řekne proč.
+- Hodnotí se i vazba na rodiče, ne jen osoba; slabé `prob` dostane v poznámce značku „(prob-low)“ s testem, který by
+  ho rozhodl (`matriky.md`).
+- Věk starých lidí při úmrtí bývá vyšší: okno pro křest se rozšiřuje k pozdějším rokům, počítá se z věku při sňatku
+  a z rodinné odchylky; kontrola nepravděpodobných hodnot (`matriky.md` → Odhad roků).
+- Čtení: nejdřív mapa stránky, jméno nedoplňovat podle očekávání, krátká riziková slova dvakrát, popiskům svazků
+  nevěřit naslepo.
+- Ztotožnění: protitest kmotrů, věky napříč událostmi (víc než 10 let = dva lidé), nezávislost pramenů, opravené
+  čtení znamená zopakovat hledání (`metodika.md`).
+- Kdy je „nenalezeno“ opravdu nenalezeno: druhy výsledků, devět kontrol, stupně prošlé knihy; obecné pořadí kroků
+  u zaseknuté větve a ověřené cesty k rodičům (`metodika.md`).
+- Pomocníci: nejvýš 9 snímků na jednoho, důkaz čtení v `prubeh.txt`, úplný rejstřík klíčové knihy s napsaným filtrem.
+- FamilySearch: denní limit asi 90 snímků (jinak hrozí zablokovaný účet), hledání snímku vzorky místo listování,
+  zvláštnosti indexu; další znaky blokace (CAPTCHA, `incidentId`, HTML místo obrázku).
+
 ## 1.0.0 (Matrika) – 4. 12. 2026
 
 Rozšířená verze skillu, vychází z 0.12.1. Podrobně v README, oddíl „Co je nového“.
