@@ -28,6 +28,26 @@ Rozšířená verze skillu, vychází z 0.12.1. Podrobně v README, oddíl „Co
 **Návody**
 - Aktualizace projektu se starým webem: starý web se uloží do zálohy, nový se nakopíruje celý; data zůstanou.
 
+## 0.12.3 – 9. 12. 2026
+
+**Nové**
+- Gruntovní (pozemkové) knihy a urbáře SOA Plzeň a okresních archivů kraje (Klatovy, Domažlice, Tachov…) na Porta
+  fontium stahuje Claude nástrojem `portafontium.py` v plném rozlišení, stejně jako matriky – stačí adresa knihy
+  z prohlížeče. Nečte je tak ze zmenšeného snímku okna, kde se písmo slévá.
+
+**Návody**
+- Husté písmo gruntovních knih 18. století (hnědý inkoust na šedém papíře) čte Claude z úzkých pruhů po 3–4 řádcích
+  v šedé se zvýšeným kontrastem; na zkušebním zápisu z Kolince (1779) to zvedlo přečtený text z poloviny na dvě
+  třetiny (částečně #119).
+
+## 0.12.2 – 9. 12. 2026
+
+**Návody**
+- Když se zápis nedaří přečíst (hodně „[…]“, nečtená jména a obce), Claude nejdřív zjistí příčinu – rozlišení
+  snímku, kontrast, písmo, chybějící kontext – a zkusí ji odstranit: čte po výřezech, snímek okna prohlížeče
+  dělá až po přiblížení, vybledlé písmo s kontrastem. Když to ani tak nejde, napíše, co přečetl, proč zbytek ne
+  a co pomůže (plné rozlišení, obec, hledané jméno) – platí i pro jediný obrázek poslaný k přečtení (částečně #119).
+
 ## 0.12.1 – 2. 12. 2026
 
 Opravná verze **exportu do GEDCOM** (MyHeritage, Gramps) a jednotný zápis faktů. Do místa události se dostávalo
