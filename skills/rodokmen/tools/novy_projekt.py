@@ -409,6 +409,9 @@ def main():
             src = os.path.join(SKILL, "template", "ukazka_" + sub)
             if os.path.isdir(src):
                 copy_tree(src, os.path.join(dst, sub))
+        src = os.path.join(SKILL, "template", "ukazka_kniha")   # mapové podklady knihy, aby ukázka nepotřebovala síť
+        if os.path.isdir(src):
+            copy_tree(src, os.path.join(dst, "kniha", "podklady"))
     zaloha = os.path.join(dst, "pracovni", "zaloha_" + time.strftime("%Y%m%d-%H%M%S"))
     vysl = {k: [] for k in ("prepsano", "zalohovano", "slouceno", "ponechano", "smazano", "odstraneno", "konflikt")}
     stary = not os.path.isdir(os.path.join(dst, SABLONA))   # projekt ze starší verze (nebo nový)
@@ -448,6 +451,13 @@ def main():
         out = os.path.join(dst, name)
         if not os.path.lexists(out) and not mimo(dst, out) and not kolize(dst, out):   # ne přes odkaz mimo projekt
             copy(os.path.join(SKILL, "template", name), out)
+    pisma = os.path.join(SKILL, "template", "kniha", "pisma")   # písma tištěné knihy (tools/kniha.py), OFL
+    if os.path.isdir(pisma):
+        for name in sorted(os.listdir(pisma)):
+            out = os.path.join(dst, "kniha", "pisma", name)
+            if not os.path.lexists(out) and not mimo(dst, out) and not kolize(dst, out):
+                os.makedirs(os.path.dirname(out), exist_ok=True)
+                copy(os.path.join(pisma, name), out)
     nastaveni(dst, True if "--hlidac" in sys.argv else False if "--bez-hlidace" in sys.argv else None)
     if not kolize(dst, os.path.join(dst, ".skill_verze")):   # SKILL.md podle něj nabídne aktualizaci; odkaz nahradí
         zapis(os.path.join(dst, ".skill_verze"), cti(os.path.join(SKILL, "VERZE")))

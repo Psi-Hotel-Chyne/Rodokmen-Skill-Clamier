@@ -21,4 +21,5 @@
 .gitignore text eol=lf
 *.webp binary
 *.woff2 binary
+*.ttf  binary
 *.mp4 binary

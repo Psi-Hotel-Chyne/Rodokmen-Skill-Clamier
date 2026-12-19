@@ -8,6 +8,46 @@
      "nazev": "Ukázka"
     }
    ]
+  },
+  "Dolní Roveň": {
+   "text": "Zemědělská ves mezi Holicemi a Dašicemi na Pardubicku.",
+   "zdroje": [
+    {
+     "nazev": "Ukázka"
+    }
+   ]
+  },
+  "Vysoké Mýto": {
+   "text": "Královské věnné město s jedním z největších náměstí v Čechách. Soukeníci a tkalci tu mívali silný cech.",
+   "zdroje": [
+    {
+     "nazev": "Ukázka"
+    }
+   ]
+  },
+  "Chrudim": {
+   "text": "Královské věnné město na řece Chrudimce. V 70. letech 19. století sem dorazila železnice a s ní práce pro železničáře.",
+   "zdroje": [
+    {
+     "nazev": "Ukázka"
+    }
+   ]
+  },
+  "Slatiňany": {
+   "text": "Městečko u Chrudimky jižně od Chrudimi, se zámkem a mlýny na náhonech.",
+   "zdroje": [
+    {
+     "nazev": "Ukázka"
+    }
+   ]
+  },
+  "Luže": {
+   "text": "Městečko pod vrchem Chlumek s barokním poutním kostelem Panny Marie Pomocnice křesťanů.",
+   "zdroje": [
+    {
+     "nazev": "Ukázka"
+    }
+   ]
   }
  },
  "povolani": {
@@ -15,6 +55,56 @@
    "nazev": "kovář",
    "vzor": "^kovář",
    "text": "Kovář koval koně a opravoval nářadí; kovárna byla na vsi jedním z mála řemesel s vlastní dílnou.",
+   "zdroje": [
+    {
+     "nazev": "Ukázka"
+    }
+   ]
+  },
+  "soukenik": {
+   "nazev": "soukeník",
+   "vzor": "^soukeník",
+   "text": "Soukeník tkal z ovčí vlny sukno, hustou látku na kabáty a pláště. Řemeslo řídil cech, který hlídal kvalitu i počet mistrů.",
+   "zdroje": [
+    {
+     "nazev": "Ukázka"
+    }
+   ]
+  },
+  "mlynar": {
+   "nazev": "mlynář",
+   "vzor": "^mlynář",
+   "text": "Mlynář mlel obilí pro celé okolí a za práci si nechával část mouky. Mlýn s vodním kolem býval jednou z nejcennějších staveb v obci.",
+   "zdroje": [
+    {
+     "nazev": "Ukázka"
+    }
+   ]
+  },
+  "hrncir": {
+   "nazev": "hrnčíř",
+   "vzor": "^hrnčíř",
+   "text": "Hrnčíř točil nádobí z hlíny na kruhu a vypaloval ho v peci. Prodával na trzích a poutích.",
+   "zdroje": [
+    {
+     "nazev": "Ukázka"
+    }
+   ]
+  },
+  "truhlar": {
+   "nazev": "truhlář",
+   "vzor": "^truhlář",
+   "text": "Truhlář dělal nábytek, okna, dveře i rakve. Ve městě míval dílnu a jednoho nebo dva tovaryše.",
+   "zdroje": [
+    {
+     "nazev": "Ukázka"
+    }
+   ]
+  },
+  "sedlak": {
+   "nazev": "sedlák",
+   "vzor": "^sedlák",
+   "text": "Sedlák hospodařil na velkém gruntu s potahem. Do roku 1848 musel odvádět robotu na panském.",
    "zdroje": [
     {
      "nazev": "Ukázka"

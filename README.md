@@ -71,9 +71,9 @@ vyjde nová verze, a rozpracovaný projekt pak nabídne aktualizovat. Data zůst
 Váš rodokmen pak žije ve vlastní složce projektu (`data/` s osobami a zápisy, `vyrezy/` se snímky, `web/`), ne
 v tomto repozitáři.
 
-**Aktuální verze: 1.1.0 (vydána 14. 12. 2026),** vychází z původního skillu 0.12.3.
+**Aktuální verze: 1.2.0 (vydána 19. 12. 2026),** vychází z původního skillu 0.12.3.
 
-## Co je nového oproti původnímu skillu (verze 1.1.0, z 0.12.3)
+## Co je nového oproti původnímu skillu (verze 1.2.0, z 0.12.3)
 - **Nový web Matrika:** Domů, Strom (vějíř, na telefonu žebřík), Příběhy (rodové příběhy, vzpomínky, doby
   a události, zajímavosti, jména), Místa (mapa obcí, domy na mapách stabilního katastru s posuvníkem tehdy a dnes),
   Archiv (co přibylo, co hledáme, zápisy, fotky); Kdo jsi?, Doplnit, česky i anglicky, čitelný i na telefonu.
@@ -86,6 +86,9 @@ v tomto repozitáři.
 - **Přísnější výzkumné postupy** (1.1.0, z forku [rodokmen v2](https://github.com/borisbosiak/rodokmen-skill)):
   hodnocení vazby na rodiče, věková okna, kdy je „nenalezeno“ opravdu nenalezeno, zaseknutá větev, denní limit
   FamilySearch.
+- **Tištěná rodinná kniha** (1.2.0, `tools/kniha.py`): rody, příběhy a vzpomínky, rodinné listy vzadu a na konci
+  kapitola pro čtenáře s otázkami pro rodinu podle jeho předků a stránkami na vlastní příběh. Základ nástroje je
+  z forku rodokmen v2.
 
 Celý přehled je v [CHANGELOG.md](CHANGELOG.md).
 

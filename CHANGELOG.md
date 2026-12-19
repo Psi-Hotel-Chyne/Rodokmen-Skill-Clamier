@@ -6,6 +6,33 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 1.2.0 – 19. 12. 2026
+
+**Nové**
+- Tištěná rodinná kniha `tools/kniha.py` (PDF A4 pro kroužkovou vazbu, `reference/kniha.md`) ve čtyřech částech
+  s tmavými předěly: I. Tvoji nejbližší (rodiče a prarodiče jako lidé, vzpomínky, vějíř), II. Rody (kapitola na
+  každý rod: stará mapa domovské obce přes půl strany, čí je to rod, hlas rodiny, linie ke čtenáři, příběh, dům se
+  zlatým kroužkem na mapě, zápis z matriky jako doklad), III. Kraj a doba (mapa s reliéfem, řekami, rody a sňatky
+  mezi obcemi; časová osa; místa a řemesla), IV. Teď je řada na tobě. Rodinné listy, rejstřík a prameny jsou vzadu.
+- `tools/kniha_podklady.py`: staré mapy obcí (CENIA, 3000 px na otvírák, vlastní výřez kolem každého domu),
+  reliéf (AWS Terrain Tiles) a řeky a města (OpenStreetMap) do `kniha/podklady/`. Ukázka je má s sebou
+  (`template/ukazka_kniha/`).
+- Písma jako statické řezy: PDF má všechna písma jako TrueType, žádné Type3; bílé značky stran PyMuPDF smaže.
+- Rejstřík podle české abecedy (ch, č, ř, š, ž), prameny po archivech, značky jistoty na okraji rodinných listů,
+  stránka Poznámky a tmavá zadní strana místo prázdných stran na konci.
+- Ukázková rodina: příběhy, vzpomínky a domy pro další rody, časová osa a kontext (vymyšlené, jako celá ukázka).
+- Kapitola „Teď je řada na tobě“: nejvýš tři otevřené otázky, otázky pro rodinu podle předků čtenáře (co zažili
+  v letech 1914–1989 a v kolika letech, svatby, stěhování, jména, řemesla), otázky k zamyšlení, osm stránek na
+  vlastní příběh, fotografie a prázdný strom potomků.
+- Obálka bez fotky: zlatá kresba vějíře předků čtenáře. Rejstřík jmen podle české abecedy se stranami.
+- `tools/sazba.py`: česká a slovenská typografie pro tisk (pevné mezery, uvozovky, pomlčky v rozsazích).
+- Písma Newsreader a Hanken Grotesk (SIL OFL 1.1) v `template/kniha/pisma/`; `novy_projekt.py` je kopíruje do
+  `kniha/pisma/` nových i aktualizovaných projektů.
+
+Základ nástroje napsal borisbosiak ve forku rodokmen v2 (MIT); proti němu navíc vzhled, sazba, rodinné listy,
+kapitola pro čtenáře, tisk na Windows (Edge, `pdftotext` z Git for Windows, bez `pdfinfo`) a oprava ořezu obrázků
+přes ImageMagick na Windows.
+
 ## 1.1.0 – 14. 12. 2026
 
 Převzaté novinky původního skillu 0.12.2 a 0.12.3 a výzkumné postupy z forku rodokmen v2 (Boris, MIT), přeložené

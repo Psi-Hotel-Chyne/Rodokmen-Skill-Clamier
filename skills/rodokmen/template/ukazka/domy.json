@@ -40,7 +40,9 @@
       "sken": "G 12 fol. 88"
      }
     ]
-   }
+   },
+   "lat": 50.0655,
+   "lon": 15.9881
   },
   {
    "id": "slatinany-5",
@@ -56,6 +58,196 @@
     }
    ],
    "kontext": "",
+   "mapa": null
+  },
+  {
+   "id": "dolni-roven-7",
+   "obec": "Dolní Roveň",
+   "cp": 7,
+   "doba": "1801 až 1931",
+   "stav": "nalezeno",
+   "stav_text": "Statek Pokorných",
+   "lat": 50.0298,
+   "lon": 15.966,
+   "lidi": [
+    {
+     "k": 72,
+     "text": "Vincenc Pokorný, sedlák"
+    },
+    {
+     "k": 18,
+     "text": "Josef Pokorný, sedlák"
+    }
+   ],
+   "kontext": "Statek stál na kraji návsi u cesty do Horní Rovně. {18} na něm hospodařil až do smrti v roce 1931.",
+   "mapa": null,
+   "majitele": {
+    "zdroj": "Gruntovní kniha (ukázka)",
+    "rada": [
+     {
+      "rok": 1827,
+      "kdo": "Vincenc Pokorný",
+      "jak": "po otci"
+     },
+     {
+      "rok": 1862,
+      "kdo": "Antonín Pokorný",
+      "jak": "po otci"
+     },
+     {
+      "rok": 1894,
+      "kdo": "Josef Pokorný",
+      "jak": "po otci"
+     }
+    ]
+   }
+  },
+  {
+   "id": "vysoke-myto-260",
+   "obec": "Vysoké Mýto",
+   "cp": 260,
+   "doba": "1805 až 1926",
+   "stav": "nalezeno",
+   "stav_text": "Dům soukeníků Hrubých",
+   "lat": 49.9522,
+   "lon": 16.166,
+   "lidi": [
+    {
+     "k": 88,
+     "text": "Václav Hrubý, soukeník"
+    },
+    {
+     "k": 22,
+     "text": "Josef Hrubý, soukeník"
+    }
+   ],
+   "kontext": "Dům stál na Litomyšlském předměstí. V přízemí byla dílna se dvěma stavy, nahoře se bydlelo.",
+   "mapa": null,
+   "majitele": {
+    "zdroj": "Pozemková kniha (ukázka)",
+    "rada": [
+     {
+      "rok": 1838,
+      "kdo": "Václav Hrubý",
+      "jak": "koupil"
+     },
+     {
+      "rok": 1868,
+      "kdo": "Václav Hrubý mladší",
+      "jak": "po otci"
+     },
+     {
+      "rok": 1897,
+      "kdo": "Josef Hrubý",
+      "jak": "po otci"
+     }
+    ]
+   }
+  },
+  {
+   "id": "luze-88",
+   "obec": "Luže",
+   "cp": 88,
+   "doba": "1813 až 1923",
+   "stav": "nalezeno",
+   "stav_text": "Dům a dílna Vondráčků",
+   "lat": 49.8927,
+   "lon": 16.0262,
+   "lidi": [
+    {
+     "k": 120,
+     "text": "Josef Vondráček, hrnčíř"
+    },
+    {
+     "k": 30,
+     "text": "Josef Vondráček, hrnčíř"
+    }
+   ],
+   "kontext": "Dům stál na cestě z Luže na Chlumek. Na dvoře byla hrnčířská pec a za ní hromada hlíny pod střechou.",
+   "mapa": null,
+   "majitele": {
+    "zdroj": "Pozemková kniha (ukázka)",
+    "rada": [
+     {
+      "rok": 1845,
+      "kdo": "Josef Vondráček",
+      "jak": "po otci"
+     },
+     {
+      "rok": 1873,
+      "kdo": "Tomáš Vondráček",
+      "jak": "po otci"
+     },
+     {
+      "rok": 1903,
+      "kdo": "Josef Vondráček",
+      "jak": "po otci"
+     }
+    ]
+   }
+  },
+  {
+   "id": "holice-41",
+   "obec": "Holice",
+   "cp": 41,
+   "doba": "1832 až 1961",
+   "stav": "nalezeno",
+   "stav_text": "Usedlost Králů",
+   "lat": 50.0715,
+   "lon": 15.978,
+   "lidi": [
+    {
+     "k": 40,
+     "text": "Tomáš Král, rolník"
+    },
+    {
+     "k": 10,
+     "text": "Václav Král, rolník"
+    }
+   ],
+   "kontext": "Usedlost stála na severním konci Holic, za humny začínala pole.",
+   "mapa": null,
+   "majitele": {
+    "zdroj": "Pozemková kniha (ukázka)",
+    "rada": [
+     {
+      "rok": 1858,
+      "kdo": "Tomáš Král",
+      "jak": "po otci"
+     },
+     {
+      "rok": 1892,
+      "kdo": "Josef Král",
+      "jak": "po otci"
+     },
+     {
+      "rok": 1918,
+      "kdo": "Václav Král",
+      "jak": "po otci"
+     }
+    ]
+   }
+  },
+  {
+   "id": "chrudim-77",
+   "obec": "Chrudim",
+   "cp": 77,
+   "doba": "1803 až 1975",
+   "stav": "nalezeno",
+   "stav_text": "Dílna Šimků",
+   "lat": 49.944,
+   "lon": 15.806,
+   "lidi": [
+    {
+     "k": 112,
+     "text": "Vincenc Šimek, truhlář"
+    },
+    {
+     "k": 14,
+     "text": "Josef Šimek, truhlář"
+    }
+   ],
+   "kontext": "Dům stál na předměstí u cesty na Slatiňany; dílna byla v zadním traktu do dvora.",
    "mapa": null
   }
  ],

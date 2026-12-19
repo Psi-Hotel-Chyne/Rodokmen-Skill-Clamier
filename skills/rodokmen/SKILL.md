@@ -244,6 +244,14 @@ Podrobně `reference/web.md`. Ve zkratce:
 4. Před zveřejněním projdi s uživatelem `reference/soukromi.md` (co na webu bude, žijící lidé, hlášky `CITLIVÉ`
    z `kontrola.py`; schválené zapiš do `web.json` → `citlive_schvaleno`).
 
+## Tištěná kniha (volitelné)
+Když uživatel chce knihu k tisku (dárek, sraz rodiny, babička bez internetu): `python3 -I tools/kniha.py init`,
+doplň `kniha/varianty.json` (jméno, 2. pád, název, věnování) a spusť `python3 -I tools/kniha.py <varianta>`.
+Kniha vypráví (rody, příběhy, vzpomínky), rodinné listy jsou až vzadu a končí kapitolou „Teď je řada na tobě“
+s otázkami pro rodinu podle předků čtenáře a prázdnými stránkami na jeho příběh. Životopisy píšou pomocníci podle
+pravidel v `reference/kniha.md`: jistota patří do věty, nic, co není v `osoby.py`. PDF obsahuje žijící příbuzné:
+mimo git, nikdy nezveřejňovat. Na macOS v Claude Code spusť krok s PDF mimo sandbox. Podrobně `reference/kniha.md`.
+
 ## Fáze 5 – Zveřejnění (volitelné, jen se souhlasem)
 Výchozí je **Cloudflare** (zdarma, bez limitu nasazení): `npx -y wrangler@4 login`, název adresy do `web.json`
 (`cloudflare.nazev`) a `npm run nasadit-cloudflare` – postup v `reference/web.md`. Jen na Cloudflare funguje schránka Doplnit
@@ -312,3 +320,4 @@ a `zdroje/` (výřezy pro web / plné rozlišení), `dokumenty/` (originály od 
 | `dnes_domy.py`, `stara_mapa.py` | k domům z `domy.json` dnešní ortofoto ve stejném výřezu; stará mapa (II. vojenské mapování) pod obcí |
 | `export_struktura.py`, `export_pridano.py` | části exportu webu (strukturovaná data, „Co přibylo“ z gitu) – volá je `export_web.py` |
 | `export_web.py`, `fan_chart.py` | data → web (volá ho `npm run data`); vějíř jako plakát k tisku |
+| `kniha.py`, `sazba.py`, `kniha_podklady.py` | tištěná rodinná kniha (PDF A4); česká typografie pro tisk; staré mapy obcí, reliéf a řeky pro knihu (`kniha.md`) |

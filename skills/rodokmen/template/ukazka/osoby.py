@@ -283,10 +283,10 @@ SIDE = [
 ]
 
 ISSUES = [
- ("Odkud přišel Jakub Novák do Ostřetína?", "Otevřené: jeho křest je starší než ostřetínské matriky (1690); zkusit soupis poddaných 1651 a berní rulu."),
- ("Kdo byl otec Rozálie Křížové (1879)?", "Otevřené: v matrice Proseče je zapsána jako nemanželská, otec neuveden ani dodatečně."),
- ("Kdy se narodil Václav Hrubý (1841)?", "Hypotéza: podle věku v zápisu úmrtí 1841; ve Vysokém Mýtě 1839–1843 zatím nenalezen."),
- ("Byl mlýn ve Slatiňanech Kučerův už před rokem 1773?", "Otevřené: gruntovní knihy panství Slatiňany (SOA Zámrsk) – do archivu."),
+ ("Odkud přišel kovář Jakub Novák do Ostřetína? Jeho křest je starší než ostřetínské matriky.", "Otevřené: jeho křest je starší než ostřetínské matriky (1690); zkusit soupis poddaných 1651 a berní rulu."),
+ ("Kdo byl tatínek Rozálie Křížové? V matrice je jen jméno její maminky.", "Otevřené: v matrice Proseče je zapsána jako nemanželská, otec neuveden ani dodatečně."),
+ ("Kdy se přesně narodil Václav Hrubý? Známe jen jeho věk ze zápisu o úmrtí.", "Hypotéza: podle věku v zápisu úmrtí 1841; ve Vysokém Mýtě 1839–1843 zatím nenalezen."),
+ ("Mleli Kučerovi ve Slatiňanech už před rokem 1773? Starší gruntovní knihy zatím nikdo neprošel.", "Otevřené: gruntovní knihy panství Slatiňany (SOA Zámrsk) – do archivu."),
 ]
 
 HYPOTEZY = [
