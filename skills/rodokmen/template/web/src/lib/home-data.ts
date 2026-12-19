@@ -4,6 +4,10 @@ import { who } from './people';
 import { STORY_KEYS } from './story-keys';
 import { mapData } from './map-data';
 import { CLIPS } from './clips';
+import { STORY_IMAGES } from './stories';
+import { dobyImage } from './eras';
+import dnes from '../data/dnes_domy.json';
+import dobyData from '../data/doby.json';
 
 const ancestors = () => Object.values(site.people).filter((p) => p.k && !p.living && p.role !== 'self');
 
@@ -83,8 +87,34 @@ export function heroSet(anchors: Anchors): HeroSet {
 const SHARED_STORY: Record<number, number> = {};
 export const storyOfLine = (k: number) => STORY_KEYS.find((s) => s.rod === (SHARED_STORY[k] ?? k)) ?? null;
 
-/** The picture on the home page's Příběhy door: the first story's (story-keys.ts). */
+/** The story the home page's Příběhy door stands for: the first one (story-keys.ts). */
 export const mainStory = () => STORY_KEYS[0];
+
+/** The Příběhy door's cover, the first that exists: the main story's own picture (front matter "obrazek:", a doby.json
+ *  image key or a /path), the first chapter picture of the main story, then of any story (stories.ts STORY_IMAGES), the
+ *  old map crop of a house of the main story's line (else of any house), centred on the house, then a period picture
+ *  other than the hero's. null: the door draws its own cover. */
+export function storyCover(): { src: string; pos?: string } | null {
+  const doby = (key: string) => { const f = dobyImage(key)?.soubor; return f ? `/doby/${f}` : null; };
+  const main = mainStory();
+  const own = main?.md.match(/^obrazek:\s*(.+)$/m)?.[1]?.trim();
+  if (own) { const src = own.startsWith('/') ? own : doby(own); if (src) return { src }; }
+  for (const s of [main, ...STORY_KEYS].filter(Boolean)) {
+    const src = (STORY_IMAGES[s.key] ?? []).map(([, key]) => doby(key)).find(Boolean);
+    if (src) return { src };
+  }
+  type H = { id: string; lidi: { k?: number }[]; mapa?: { obrazek?: string } | null };
+  const crops = (site.houses.domy as unknown as H[]).filter((h) => h.mapa?.obrazek);
+  const inLine = (h: H) => !!main?.rod && h.lidi.some((l) => !!l.k && under(l.k, { k: main.rod, depth: 1 }));
+  const h = crops.find(inLine) ?? crops[0];
+  if (h) {
+    const dum = (dnes.domy as Record<string, { dum?: number[] | null }>)[h.id]?.dum;
+    return { src: h.mapa!.obrazek!, pos: dum ? `${(dum[0] * 100).toFixed(0)}% ${(dum[1] * 100).toFixed(0)}%` : undefined };
+  }
+  const hero = site.config.obrazek_uvod as string | undefined;
+  const era = [...Object.keys((dobyData as { obrazky?: object }).obrazky ?? {}).filter((k) => k !== hero), hero].map((k) => k && doby(k)).find(Boolean);
+  return era ? { src: era } : null;
+}
 
 /* ---------- picks that change every day: the animated photo and the family memory. The build renders every
    candidate (hidden) and shows the build day's; scripts/home.ts shows the visitor's day with the same dayIndex. */

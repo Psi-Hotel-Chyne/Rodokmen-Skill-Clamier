@@ -15,7 +15,7 @@ import '../styles/person.css';   // .mem quote, .print tile
 import '../styles/home.css';
 import { site, DOPLNIT, SITE_NAME } from '../lib/site';
 import { VIEWER_IDS, addMemRel, lineOf, lineVars, portraitOf, records, relationMap, who, yearsOf } from '../lib/people';
-import { annivScore, dated, dayIndex, featuredFact, heroSet, homeClips, homeMemories, homePlace, lineCount, mainStory, storyOfLine, under } from '../lib/home-data';
+import { annivScore, dated, dayIndex, featuredFact, heroSet, homeClips, homeMemories, homePlace, lineCount, storyCover, storyOfLine, under } from '../lib/home-data';
 import { DAYS, dayCounts, dayWords } from '../lib/novinky';
 import { clipData, hasClip, printSet, printSrc } from '../lib/clips';
 import { memoryCredit } from '../lib/memories';
@@ -25,9 +25,10 @@ import { ERAS, dobyImage } from '../lib/eras';
 import { T_PEOPLE } from '../lib/time-data';
 import { factIn } from '../lib/facts';
 import TrNote from '../components/TrNote.astro';
-import { STORY_IMAGES, mdInline, story } from '../lib/stories';
+import { mdInline, story } from '../lib/stories';
+import { STORY_KEYS } from '../lib/story-keys';
 import { mapData } from '../lib/map-data';
-import { FIT, fit, geometry, radii, svgInner } from '../lib/map-core';
+import { FIT, KX, KY, fit, geometry, svgInner } from '../lib/map-core';
 import { inPlace, placeName } from '../lib/places';
 import { dateWords } from '../lib/dates';
 import { esc, memoryQuote, plainHtml, sentences } from '../lib/plain';
@@ -55,12 +56,48 @@ const heroes = VIEWER_IDS.map((id) => {
 const treeHrefs = JSON.stringify(Object.fromEntries(heroes.filter((x) => x.tree).map((x) => [x.id, x.tree])));
 
 /* ---------- doors */
-const st = story(mainStory(), lang);
-const storyPhoto = dobyImage((STORY_IMAGES[st.key] ?? [])[0]?.[1] ?? '');
+const cover = storyCover();
+// No picture anywhere: an open book with a ribbon per story in its line's colour.
+const ribbons = STORY_KEYS.slice(0, 4).map((k, i) => ({ x: 98 + i * 5, c: k.rod >= 8 && k.rod <= 15 ? `var(--line-${k.rod - 7})` : 'var(--accent)' }));
 const md = mapData(lang);
-const MW = 300, MH = 120, mr = radii(md, 2.6, 5.2);
-const mini = svgInner(md, geometry(md, fit(md.places, MW, MH, FIT.strip[0], FIT.strip[1], FIT.strip[2]), MW, MH, mr), mr,
-  { interactive: false, arcs: true, labels: false, rMin: 2.6, rMax: 5.2 });
+const MW = 300, MH = 120;
+// The mini map is a picture of where they lived, not every route: up to eight heavy moves (marriages times length, none
+// hidden under the marks), and the view fitted so those routes fill 85 % of the card's width or height.
+// Villages off the routes stay where they fall; the relief is the background of the same view. Dots are one size,
+// the village where most people lived a little larger.
+const home = md.places.reduce((b, p, i) => (p.n > (md.places[b]?.n ?? -1) ? i : b), 0);
+const mr = md.places.map((_, i) => (i === home ? 5.2 : 3.8));
+const v0 = fit(md.places, MW, MH, FIT.strip[0], FIT.strip[1], FIT.strip[2]);
+const g0 = md.places.length ? geometry(md, v0, MW, MH, mr) : null;
+// Heaviest first, a route joins only while all of them still fit a card-shaped window at 1.6x the whole-region view, so
+// a tall region shows its busiest part large rather than everything small.
+const keep = new Set<number>();
+{
+  const box = [Infinity, Infinity, -Infinity, -Infinity];
+  const ranked = md.routes.map((rt, i) => {
+    const [ax, ay] = g0!.marks[rt.from], [bx, by] = g0!.marks[rt.to], len = Math.hypot(bx - ax, by - ay);
+    return { i, ax, ay, bx, by, w: rt.ys.length * len, clear: len > mr[rt.from] + mr[rt.to] + 8 };
+  }).filter((x) => x.clear).sort((a, b) => b.w - a.w);
+  for (const r of ranked) {
+    const nb = [Math.min(box[0], r.ax, r.bx), Math.min(box[1], r.ay, r.by), Math.max(box[2], r.ax, r.bx), Math.max(box[3], r.ay, r.by)];
+    if (keep.size && (nb[2] - nb[0] > (0.85 * MW) / 1.6 || nb[3] - nb[1] > (0.85 * MH) / 1.6)) continue;
+    keep.add(r.i); box.splice(0, 4, ...nb);
+    if (keep.size === 8) break;
+  }
+}
+const mmd = { ...md, routes: md.routes.filter((_, i) => keep.has(i)), note: null };
+let miniView = v0;
+for (let pass = 0; pass < 3 && mmd.routes.length; pass++) {
+  const v = miniView, g = geometry(mmd, v, MW, MH, mr), xs: number[] = [], ys: number[] = [];
+  mmd.routes.forEach((rt, i) => {
+    const [sx, sy, cx, cy, ex, ey] = g.arcs[i].d.match(/-?[\d.]+/g)!.map(Number);
+    for (let t = 0; t <= 1; t += 0.1) { xs.push((1 - t) ** 2 * sx + 2 * (1 - t) * t * cx + t * t * ex); ys.push((1 - t) ** 2 * sy + 2 * (1 - t) * t * cy + t * t * ey); }
+  });
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const k = Math.min((0.85 * MW) / Math.max(x1 - x0, 1), (0.85 * MH) / Math.max(y1 - y0, 1));
+  miniView = { lon: v.lon + ((x0 + x1) / 2 - MW / 2) / (KX * v.s), lat: v.lat - ((y0 + y1) / 2 - MH / 2) / (KY * v.s), s: Math.min(v.s * k, 40) };
+}
+const mini = svgInner(mmd, geometry(mmd, miniView, MW, MH, mr), mr, { interactive: false, arcs: true, labels: false, rMin: 3.8, rMax: 5.2 });
 // Tiny half fan of generations 1 to 3 in line tones: a picture of "your tree".
 const fanPaths = (() => {
   const R = [0, 22, 40, 58], cx = 70, cy = 66;
@@ -188,7 +225,13 @@ const relJson = JSON.stringify(addMemRel(relationMap([...lines.map((l) => l.p.sl
         {heroes.map((r) => <span class="door-t" data-path-for={r.id} hidden={r.id !== 'nobody'}>{t('home.door_tree_t', { year: String(r.o?.year ?? '') })}</span>)}<span class="door-go arrow" aria-hidden="true"></span>
       </a>
       <a class="door tap" href={link.stories(lang)}>
-        <span class="door-art door-photo">{storyPhoto && <img {...eraPicture(`/doby/${storyPhoto.soubor}`)} sizes="280px" alt="" loading="lazy" />}</span>
+        {cover
+          ? <span class="door-art door-photo"><img {...eraPicture(cover.src)} sizes="280px" alt="" loading="lazy" style={cover.pos ? `object-position:${cover.pos}` : undefined} /></span>
+          : <span class="door-art"><svg class="door-book" viewBox="0 0 140 70" aria-hidden="true">
+              <path class="pg" d="M70,14C58,8 36,8 22,12L22,62C36,58 58,58 70,64Z" /><path class="pg" d="M70,14C82,8 104,8 118,12L118,62C104,58 82,58 70,64Z" />
+              {[0, 1, 2, 3, 4, 5].map((i) => <Fragment><line x1="30" x2="62" y1={20 + i * 6.5} y2={20 + i * 6.5} /><line x1="78" x2={i === 5 ? 86 : 93} y1={20 + i * 6.5} y2={20 + i * 6.5} /></Fragment>)}
+              {ribbons.map((r) => <path d={`M${r.x},9h3.5v56l-1.75,-3l-1.75,3Z`} style={`fill:${r.c}`} />)}
+            </svg></span>}
         <span class="door-k">{t('nav.stories')}</span>
         <span class="door-t">{t('home.door_stories_t')}</span><span class="door-go arrow" aria-hidden="true"></span>
       </a>

@@ -6,6 +6,16 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 1.2.2 – 19. 12. 2026
+
+**Úvodní stránka: obrázky na kartách**
+- Karta Příběhy už není prázdná. Vezme obrázek hlavního příběhu (`obrazek:` v hlavičce `pribeh.md` nebo první
+  obrázek kapitoly), jinak starou mapu domu rodu, o kterém příběh je, jinak obrázek z Dob. Když nic z toho není,
+  nakreslí otevřenou knihu se záložkou v barvě každého rodu.
+- Minimapa na kartě Kde žili kreslí nejvýš osm nejvýraznějších stěhování silnější čarou a přiblíží je tak, aby
+  vyplnila kartu. U vysokého kraje ukáže jeho nejrušnější část zblízka, ne všechno malé uprostřed.
+- Na telefonu vyplní strom, kniha i časová osa celý čtvereček a mapa ukáže svůj střed v plném měřítku.
+
 ## 1.2.1 – 19. 12. 2026
 
 **Opravy ukázky**

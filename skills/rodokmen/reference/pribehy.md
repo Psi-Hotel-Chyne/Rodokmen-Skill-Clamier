@@ -60,6 +60,8 @@ jde později doplnit. `kontrola.py` na to upozorní. Uživateli to nabídni, i k
    ```
 4. Nastav `web.json` → `"pribeh": {"menu": "Příběh Novákových", "rod": 8, "tlacitko": "Přečíst příběh Novákových"}`
    a úvod (`uvod.nadpis`, 2–3 odstavce lákadla, fotka). Bez úvodu se na úvodní stránce ukáže aspoň název a `lead` příběhu.
+   Obrázek na kartě Příběhy: volitelně `obrazek:` v hlavičce (klíč obrázku z `doby.json` nebo cesta jako
+   `/domy/holice_112.jpg`). Bez něj karta vezme obrázek kapitoly, starou mapu domu rodu nebo obrázek z Dob.
 
 **Jak má vypadat** (osvědčený tvar, asi 800–1500 slov):
 - Kapitoly po generacích, od nejstaršího předka k dnešku. Nadpis = člověk nebo jeho role + roky
