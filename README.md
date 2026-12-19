@@ -1,15 +1,18 @@
 # Rodokmen Matrika
 
-**Rodokmen z českých matrik a rodinný web, který s vámi postaví Claude.** Vy znáte rodinu, Claude čte matriky:
-najde zápisy v digitalizovaných archivech, přečte kurent i latinu, ke každému předkovi uloží výřez původního zápisu
-s přepisem a překladem a nakonec z toho udělá web, kde si rodina projde vějíř předků, příběhy, mapu míst i vzpomínky.
+**Rodokmen z českých matrik, rodinný web a tištěná kniha, které s vámi postaví Claude.** Vy znáte rodinu, Claude
+čte matriky: najde zápisy v digitalizovaných archivech, přečte kurent i latinu, ke každému předkovi uloží výřez
+původního zápisu s přepisem a překladem a nakonec z toho udělá web, kde si rodina projde vějíř předků, příběhy, mapu
+míst i vzpomínky, a knihu k tisku, která zůstane v rodině.
 
 Postaveno na skillu [**Rodokmen** od Jindřicha Šaršona](https://github.com/sarsonj/rodokmen-skill) (licence MIT).
-On vymyslel postup, nástroje pro archivy a první verzi webu; tahle verze na jeho práci staví a rozšiřuje ji o to,
-co se osvědčilo při jednom velkém rodinném projektu. Děkuji mu, bez jeho skillu by nevznikla.
+On vymyslel postup, nástroje pro archivy a první verzi webu. Tahle verze na jeho práci staví a hodně se
+rozrostla: nový web, bohatší data, přísnější výzkumné postupy a tištěná kniha (přehled níže). Děkuji mu, bez
+jeho skillu by nevznikla. Výzkumné postupy a základ tištěné knihy pocházejí z forku
+[rodokmen v2](https://github.com/borisbosiak/rodokmen-skill) (borisbosiak, MIT); kdo co napsal, je v [NOTICE](NOTICE).
 
 *In English: a Claude Code skill that builds a family tree from Czech parish registers and turns it into a private
-family website. It speaks Czech and works with Czech archives. A fork of
+family website and a printed family book. It speaks Czech and works with Czech archives. A fork of
 [sarsonj/rodokmen-skill](https://github.com/sarsonj/rodokmen-skill) (MIT).*
 
 ![Úvodní stránka ukázkového webu](docs/matrika/domu.png)
@@ -19,6 +22,8 @@ family website. It speaks Czech and works with Czech archives. A fork of
   a překlad. Co je jisté, pravděpodobné, nebo jen z vyprávění, je na první pohled vidět.
 - **Web, který rodina opravdu čte.** Ne tabulka jmen, ale vějíř předků, příběhy rodů, mapa obcí, domy na starých
   mapách, „co prožili“ a vzpomínky. Každý si vybere, kdo je („Kdo jsi?“), a web mu ukáže „tvůj prapradědeček“.
+- **Kniha, která zůstane v rodině.** Tištěná kronika k vazbě: každý rod otevírá stará mapa jeho vesnice, uvnitř
+  příběhy, vzpomínky a mapa kraje. Na konci otázky pro rodinu a prázdné stránky na čtenářův vlastní příběh.
 - **Rodina se může zapojit.** Přes tlačítko Doplnit pošle vzpomínku, opravu nebo fotku; Claude ji zapracuje.
 - **Soukromí.** Web je jen za rodinnou otázkou, žijící lidé jen v rozsahu, který schválíte, nic se nezveřejní bez vás.
 - **Nemusíte umět genealogii ani programovat.** Claude vysvětluje, ptá se jen na to, co víte vy, a technickou
@@ -31,6 +36,7 @@ family website. It speaks Czech and works with Czech archives. A fork of
 3. **Příběhy a souvislosti.** Zajímavosti, příběh rodu, kde předci žili a co se kolem nich dělo.
 4. **Web.** Náhled u vás v počítači; zveřejnění jen na vaše slovo (Cloudflare zdarma, nebo Netlify, vlastní server,
    běžný hosting).
+5. **Kniha (volitelně).** Claude sestaví PDF k tisku a vazbě, třeba jako dárek k narozeninám nebo na sraz rodiny.
 
 Počítejte s několika večery a s placeným tarifem Claude (podrobnosti v původním návodu níže).
 
@@ -39,6 +45,35 @@ Počítejte s několika večery a s placeným tarifem Claude (podrobnosti v pův
 | ![Vějíř předků](docs/matrika/strom.png) | ![Stránka osoby](docs/matrika/osoba.png) | ![Mapa míst](docs/matrika/mista.png) |
 
 *Snímky jsou z ukázky s vymyšlenou rodinou Novákových.*
+
+## Rodinná kniha
+Kniha vypráví, data jsou až vzadu. Má čtyři části:
+
+1. **Tvoji nejbližší:** rodiče a prarodiče, vějíř předků.
+2. **Rody:** u každého rodu stará mapa jeho vesnice z II. vojenského mapování se zlatým kroužkem na domě rodiny.
+   Pak věta, jak k rodu čtenář patří („Tohle je rod tvého pradědečka Jana, tatínka tvého dědečka Františka“),
+   vzpomínka rodiny, řada předků od čtenáře k nejstaršímu, příběh rodu, dům a jeho majitelé a jeden zápis z matriky
+   jako doklad.
+3. **Kraj a doba:** mapa s reliéfem a řekami, kde je vidět, které vsi spojily sňatky, a časová osa.
+4. **Teď je řada na tobě:** kapitola pro čtenáře. Nejvýš tři věci, které ještě nevíme, otázky pro rodinu podle jeho
+   vlastních předků, otázky k zamyšlení a stránky na jeho příběh, fotky a jména potomků.
+
+Vzadu jsou rodinné listy po pokoleních, rejstřík jmen se stranami a prameny.
+
+| Obálka | Rod | Mapa kraje | Otázky pro rodinu |
+|---|---|---|---|
+| ![Obálka knihy](docs/matrika/kniha_obalka.png) | ![Úvod kapitoly rodu](docs/matrika/kniha_rod.png) | ![Mapa kraje](docs/matrika/kniha_mapa.png) | ![Otázky pro rodinu](docs/matrika/kniha_otazky.png) |
+
+Otázky Claude skládá z dat. Pozná, kdo z blízkých předků zažil velké události a v kolika letech. Například:
+
+> *V srpnu 1968 přijela vojska Varšavské smlouvy. Babička Anna Šimková tehdy měla 38 let. Kde byla 21. srpna
+> a co si z toho dne pamatovala?*
+
+Napíše i do stránek na vlastní příběh, co je pro rodinu typické, třeba *„Nejčastější řemesla tvých předků: kovář, tkadlec,
+mlynář. Čím jsi chtěl být jako dítě a čím ses stal?“* Žijící lidé jsou v knize jen jménem. PDF se netiskne
+z webu: Claude ho sestaví u vás v počítači (Chrome nebo Edge) a nikam ho nenahraje. Postup: `reference/kniha.md`.
+
+*Ukázka je z vymyšlené rodiny Novákových; staré mapy jsou skutečné (CENIA, II. vojenské mapování 1836–1852).*
 
 ## Jak začít
 1. Nainstalujte skill (níže) a restartujte Claude Code.
@@ -64,6 +99,7 @@ vyjde nová verze, a rozpracovaný projekt pak nabídne aktualizovat. Data zůst
 | `skills/rodokmen/SKILL.md` | hlavní návod pro Clauda: fáze práce, pravidla kvality, šetrnost k archivům |
 | `skills/rodokmen/reference/` | podrobné návody: čtení matrik, archivy a portály, metodika, formát dat, práce s rodinou, velký projekt ve víc sezeních, příběhy, web, soukromí |
 | `skills/rodokmen/tools/` | nástroje v Pythonu: stahování z archivů přes „brzdu“, výřezy a rámečky, zápis dat, kontrola dat, mapa mezer, export webu, import a export GEDCOM |
+| `skills/rodokmen/tools/kniha.py` | tištěná kniha; `kniha_podklady.py` stáhne staré mapy, reliéf a řeky, `sazba.py` hlídá českou typografii |
 | `skills/rodokmen/template/web/` | rodinný web (Astro): stránky, brána s rodinnou otázkou, nasazení |
 | `skills/rodokmen/template/ukazka/` | vymyšlená rodina Novákových, na které jde všechno hned vyzkoušet |
 | `tests/` | testy nástrojů a bran |
@@ -73,22 +109,38 @@ v tomto repozitáři.
 
 **Aktuální verze: 1.2.0 (vydána 19. 12. 2026),** vychází z původního skillu 0.12.3.
 
-## Co je nového oproti původnímu skillu (verze 1.2.0, z 0.12.3)
-- **Nový web Matrika:** Domů, Strom (vějíř, na telefonu žebřík), Příběhy (rodové příběhy, vzpomínky, doby
-  a události, zajímavosti, jména), Místa (mapa obcí, domy na mapách stabilního katastru s posuvníkem tehdy a dnes),
-  Archiv (co přibylo, co hledáme, zápisy, fotky); Kdo jsi?, Doplnit, česky i anglicky, čitelný i na telefonu.
-- **Bohatší data:** vzpomínky, domy s řadou majitelů, časová osa, karty příjmení, kontext obcí a řemesel, víc
-  rodových příběhů, žijící příbuzní a oslovení podle toho, kdo se dívá. Všechno volitelné.
-- **Gruntovní knihy** jako nový druh zápisu; opis jiného badatele je stopa, doklad až sken.
-- **Velký projekt ve víc sezeních** (`provoz.md`), **práce s rodinou** (`rodina.md`), mapa mezer `mezery.py`.
-- **Desítky zkušeností z archivů** (ZA Opava, MZA, indikační skici, RÚIAN, hroby, padlí, opisy místních badatelů).
-- Brána na Cloudflare, kterou nasazení samo nastaví; Netlify, vlastní server a Apache dál fungují.
-- **Přísnější výzkumné postupy** (1.1.0, z forku [rodokmen v2](https://github.com/borisbosiak/rodokmen-skill)):
-  hodnocení vazby na rodiče, věková okna, kdy je „nenalezeno“ opravdu nenalezeno, zaseknutá větev, denní limit
-  FamilySearch.
-- **Tištěná rodinná kniha** (1.2.0, `tools/kniha.py`): rody, příběhy a vzpomínky, rodinné listy vzadu a na konci
-  kapitola pro čtenáře s otázkami pro rodinu podle jeho předků a stránkami na vlastní příběh. Základ nástroje je
-  z forku rodokmen v2.
+## Co je jinak než v původním skillu (verze 1.2.0, z 0.12.3)
+
+**Web Matrika místo původního webu.** Domů, Strom (vějíř, na telefonu žebřík), Příběhy, Místa a Archiv, česky
+i anglicky, čitelný i na telefonu. Příklady:
+- „Kdo jsi?“: každý z rodiny si vybere sám sebe a web mu pak píše „tvůj prapradědeček“.
+- Domy předků na mapách stabilního katastru z let 1824 až 1843 s posuvníkem tehdy a dnes.
+- Doplnit: příbuzný pošle vzpomínku, opravu nebo fotku a Claude ji zapracuje.
+
+**Tištěná rodinná kniha** (1.2.0): popsaná výše. Navrhovaná s panelem recenzentů po vzoru knižního designéra,
+typografa, obrazového editora a sběratele rodinné paměti; tisková písma Newsreader a Hanken Grotesk (OFL).
+
+**Bohatší data, všechno volitelné.**
+- Vzpomínky rodiny s tím, kdo je vyprávěl.
+- Domy s řadou majitelů, časová osa, karty příjmení, kontext obcí a řemesel.
+- Víc rodových příběhů, žijící příbuzní a oslovení podle toho, kdo se dívá.
+- Gruntovní knihy jako nový druh zápisu: opis jiného badatele je jen stopa, doklad je až sken.
+
+**Přísnější výzkum** (1.1.0, z forku rodokmen v2):
+- hodnotí se i vazba na rodiče, ne jen osoba
+- věková okna pro hledání křtu
+- kdy je „nenalezeno“ opravdu nenalezeno
+- pořadí kroků u zaseknuté větve
+- denní limit FamilySearch
+
+**Velký projekt ve víc sezeních.**
+- `provoz.md`: koordinace víc sezení najednou.
+- `rodina.md`: arch otázek pro příbuzné a rodinné fotky.
+- `mezery.py`: kolik předků v které generaci ještě chybí.
+
+**Desítky zkušeností z archivů:** ZA Opava, MZA Brno, indikační skici, RÚIAN, hroby, padlí, opisy místních badatelů.
+
+**Nasazení:** brána na Cloudflare, kterou nasazení samo nastaví; Netlify, vlastní server a Apache dál fungují.
 
 Celý přehled je v [CHANGELOG.md](CHANGELOG.md).
 
@@ -98,6 +150,8 @@ Celý přehled je v [CHANGELOG.md](CHANGELOG.md).
 - Nasazení na Cloudflare s novou bránou zatím neprošlo ostrou zkouškou na skutečném účtu. Když narazíte na chybu,
   založte prosím issue.
 - Web potřebuje Node.js 22.12 nebo novější.
+- Kniha potřebuje Chrome nebo Edge, `pdftotext` (na Windows je v Git for Windows) a ImageMagick. Staré mapy jsou jen
+  pro Česko (CENIA); u obcí mimo Česko kniha otevře rod bez mapy.
 
 ## Zpětná vazba
 Chyby a nápady k této verzi: [issues](https://github.com/lunashirley/rodokmen-matrika/issues). Obecné věci

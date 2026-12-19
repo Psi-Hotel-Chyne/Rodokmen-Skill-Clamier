@@ -19,3 +19,6 @@ web/nginx.conf
 web/apache.htaccess
 web/netlify/edge-functions/
 web/.wrangler/
+# tištěná kniha – PDF jmenuje žijící příbuzné, podklady se dají stáhnout znovu
+kniha/vystup/
+kniha/podklady/
