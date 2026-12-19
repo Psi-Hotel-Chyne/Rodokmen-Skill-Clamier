@@ -2,7 +2,8 @@
 """Založí nový projekt rodokmenu ze šablony skillu.
 
 Použití: python3 <skill>/tools/novy_projekt.py <cílová složka> [--ukazka] [--hlidac | --bez-hlidace]
-  --ukazka        nakopíruje i vymyšlená ukázková data (rodina Novákových), aby šel web hned vyzkoušet
+  --ukazka        nakopíruje i vymyšlená ukázková data (rodina Novákových) s reliéfem a mapami domů, aby šel web
+                  hned vyzkoušet bez sítě
   --hlidac        zapne hlídač sítě (hook v .claude/settings.json, tools/hlidac_site.py): zamítne příkazy,
                   které jdou na web archivu mimo brzdu tools/slusne.py; --bez-hlidace ho vypne
        python3 <skill>/tools/novy_projekt.py <složka projektu> --vyreseno <soubor> [--vyreseno <soubor> …]
@@ -391,6 +392,21 @@ def zkontroluj_verzi(dst):
                  "ke starší verzi, proto nic neměním. Aktualizujte nejdřív skill (README, část Instalace) a pak to zkuste znovu.")
 
 
+def ukazka_webu(src, sablona_webu, web, dst):
+    """Reliéf a mapy domů ukázky (síť netřeba). Až po aktualizaci webu: soubor šablony (relief.json) nahradí, jen
+    když je v projektu beze změny, aby vlastní build_relief.py ani jiná úprava nepřišla vniveč."""
+    if not os.path.isdir(src):
+        return
+    for rel in soubory(src):
+        new, out, sab = os.path.join(src, rel), os.path.join(web, rel), os.path.join(sablona_webu, rel)
+        if mimo(dst, out) or kolize(dst, out):
+            continue
+        if os.path.lexists(out) and not (os.path.isfile(sab) and os.path.isfile(out) and not os.path.islink(out)
+                                         and lf(cti(out)) == lf(cti(sab))):
+            continue
+        zapis(out, cti(new), new)
+
+
 def main():
     if len(sys.argv) < 2 or sys.argv[1].startswith("-"):
         sys.exit(__doc__)
@@ -432,6 +448,8 @@ def main():
               f"  úpravami je v {novy_web}; vlastní úpravy vzhledu je potřeba udělat znovu (reference/web.md). Data zůstala.\n"
               "  Ve web/ spusť npm install, pak npm run nahled. Nasazení: reference/web.md (Cloudflare má novou bránu;\n"
               "  na Netlify web znovu propoj: npx netlify-cli link).")
+    if demo:
+        ukazka_webu(os.path.join(SKILL, "template", "ukazka_web"), sablona_webu, web, dst)
     tools = os.path.join(dst, "tools")
     os.makedirs(tools, exist_ok=True)
     nastroje = sorted(f for f in os.listdir(os.path.join(SKILL, "tools"))

@@ -1,9 +1,9 @@
 {
  "nadpis": "Domy, kde žili",
  "uvod": [
-  "Domy předků na mapách stabilního katastru (kolem roku 1840). Ukázka: vymyšlená rodina. Ve skutečném projektu patří každý údaj ke zdroji."
+  "Domy předků na II. vojenském mapování (1836 až 1852). Posuvníkem v kartě domu přejdete na dnešní letecký snímek stejného místa. Ukázka: vymyšlená rodina, skutečné obce, polohy domů jsou vymyšlené. Ve skutečném projektu patří každý údaj ke zdroji."
  ],
- "jak_cist": "Červené číslo v budově je číslo popisné.",
+ "jak_cist": "Výřez staré mapy má uprostřed dům. Skutečný projekt má výřezy ze stabilního katastru, kde je v budově červené číslo popisné.",
  "domy": [
   {
    "id": "holice-112",
@@ -23,7 +23,6 @@
     }
    ],
    "kontext": "Kovárna stála u silnice na Vysoké Mýto. {8} v ní kul až do roku 1944.",
-   "mapa": null,
    "majitele": {
     "zdroj": "Gruntovní kniha (ukázka)",
     "rada": [
@@ -41,8 +40,57 @@
      }
     ]
    },
-   "lat": 50.0655,
-   "lon": 15.9881
+   "lat": 50.0672,
+   "lon": 15.9876,
+   "mapa": {
+    "obrazek": "/domy/holice_112.jpg",
+    "popis": "Holice na II. vojenském mapování, uprostřed kovárna u silnice na Vysoké Mýto (ukázka: poloha domu je vymyšlená)",
+    "zdroj": "II. vojenské mapování 1836–1852, CENIA (žádné podmínky neplatí)",
+    "odkaz": "https://geoportal.gov.cz/",
+    "georef": {
+     "dnes": "Holice, ukázková poloha v centru obce",
+     "presnost_m": 30,
+     "metoda": "rohy výřezu přepočtené z S-JTSK (tools/stara_mapa.py)",
+     "body": [
+      {
+       "px": [
+        0,
+        0
+       ],
+       "lat": 50.0703254,
+       "lon": 15.9785945,
+       "co": "levý horní roh"
+      },
+      {
+       "px": [
+        800,
+        0
+       ],
+       "lat": 50.071573,
+       "lon": 15.9952449,
+       "co": "pravý horní roh"
+      },
+      {
+       "px": [
+        0,
+        560
+       ],
+       "lat": 50.0628239,
+       "lon": 15.9799525,
+       "co": "levý dolní roh"
+      },
+      {
+       "px": [
+        400,
+        280
+       ],
+       "lat": 50.0672,
+       "lon": 15.9876,
+       "co": "dům: ukázková poloha"
+      }
+     ]
+    }
+   }
   },
   {
    "id": "slatinany-5",
@@ -67,8 +115,8 @@
    "doba": "1801 až 1931",
    "stav": "nalezeno",
    "stav_text": "Statek Pokorných",
-   "lat": 50.0298,
-   "lon": 15.966,
+   "lat": 50.0297,
+   "lon": 15.9671,
    "lidi": [
     {
      "k": 72,
@@ -80,7 +128,6 @@
     }
    ],
    "kontext": "Statek stál na kraji návsi u cesty do Horní Rovně. {18} na něm hospodařil až do smrti v roce 1931.",
-   "mapa": null,
    "majitele": {
     "zdroj": "Gruntovní kniha (ukázka)",
     "rada": [
@@ -100,6 +147,55 @@
       "jak": "po otci"
      }
     ]
+   },
+   "mapa": {
+    "obrazek": "/domy/dolni_roven_7.jpg",
+    "popis": "Dolní Roveň na II. vojenském mapování, uprostřed statek u návsi (ukázka: poloha domu je vymyšlená)",
+    "zdroj": "II. vojenské mapování 1836–1852, CENIA (žádné podmínky neplatí)",
+    "odkaz": "https://geoportal.gov.cz/",
+    "georef": {
+     "dnes": "Dolní Roveň, ukázková poloha v centru obce",
+     "presnost_m": 30,
+     "metoda": "rohy výřezu přepočtené z S-JTSK (tools/stara_mapa.py)",
+     "body": [
+      {
+       "px": [
+        0,
+        0
+       ],
+       "lat": 50.0328232,
+       "lon": 15.9581032,
+       "co": "levý horní roh"
+      },
+      {
+       "px": [
+        800,
+        0
+       ],
+       "lat": 50.0340738,
+       "lon": 15.9747401,
+       "co": "pravý horní roh"
+      },
+      {
+       "px": [
+        0,
+        560
+       ],
+       "lat": 50.0253218,
+       "lon": 15.9594633,
+       "co": "levý dolní roh"
+      },
+      {
+       "px": [
+        400,
+        280
+       ],
+       "lat": 50.0297,
+       "lon": 15.9671,
+       "co": "dům: ukázková poloha"
+      }
+     ]
+    }
    }
   },
   {
@@ -193,8 +289,8 @@
    "doba": "1832 až 1961",
    "stav": "nalezeno",
    "stav_text": "Usedlost Králů",
-   "lat": 50.0715,
-   "lon": 15.978,
+   "lat": 50.0698,
+   "lon": 15.9871,
    "lidi": [
     {
      "k": 40,
@@ -206,7 +302,6 @@
     }
    ],
    "kontext": "Usedlost stála na severním konci Holic, za humny začínala pole.",
-   "mapa": null,
    "majitele": {
     "zdroj": "Pozemková kniha (ukázka)",
     "rada": [
@@ -226,6 +321,55 @@
       "jak": "po otci"
      }
     ]
+   },
+   "mapa": {
+    "obrazek": "/domy/holice_41.jpg",
+    "popis": "Holice na II. vojenském mapování, uprostřed chalupa na severním konci Holic (ukázka: poloha domu je vymyšlená)",
+    "zdroj": "II. vojenské mapování 1836–1852, CENIA (žádné podmínky neplatí)",
+    "odkaz": "https://geoportal.gov.cz/",
+    "georef": {
+     "dnes": "Holice, ukázková poloha v centru obce",
+     "presnost_m": 30,
+     "metoda": "rohy výřezu přepočtené z S-JTSK (tools/stara_mapa.py)",
+     "body": [
+      {
+       "px": [
+        0,
+        0
+       ],
+       "lat": 50.0729309,
+       "lon": 15.9780946,
+       "co": "levý horní roh"
+      },
+      {
+       "px": [
+        800,
+        0
+       ],
+       "lat": 50.0741786,
+       "lon": 15.9947459,
+       "co": "pravý horní roh"
+      },
+      {
+       "px": [
+        0,
+        560
+       ],
+       "lat": 50.0654295,
+       "lon": 15.9794528,
+       "co": "levý dolní roh"
+      },
+      {
+       "px": [
+        400,
+        280
+       ],
+       "lat": 50.0698,
+       "lon": 15.9871,
+       "co": "dům: ukázková poloha"
+      }
+     ]
+    }
    }
   },
   {

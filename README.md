@@ -68,7 +68,7 @@ Matriky jsou online jen do určitého data: narození starší než 100 let, sň
 restartujte. Claude na začátku práce sám řekne, když vyjde nová verze, a rozpracovaný projekt nabídne aktualizovat;
 data i vlastní úpravy zůstanou.
 
-**Aktuální verze: 1.2.0 (19. 12. 2026),** vychází z původního skillu 0.12.3. Změny po verzích jsou
+**Aktuální verze: 1.2.1 (19. 12. 2026),** vychází z původního skillu 0.12.3. Změny po verzích jsou
 v [CHANGELOG.md](CHANGELOG.md).
 
 ## Co je jinak než v původním skillu
@@ -109,13 +109,16 @@ a **Doplnit** (+): příbuzný pošle vzpomínku, opravu nebo fotku do schránky
 | ![Rodový příběh Nováků](docs/matrika/pribeh.png) | ![Časová osa rodu s dobami](docs/matrika/doby.png) |
 | **Místa: mapa obcí** | **Stránka obce s domy** |
 | ![Mapa míst s rody a sňatky](docs/matrika/mista.png) | ![Stránka obce Holice](docs/matrika/misto.png) |
+| **Domy: tehdy a dnes** | |
+| ![Domy v Holicích s posuvníkem mezi starou mapou a leteckým snímkem](docs/matrika/dum.png) | |
 
 <img src="docs/matrika/mobil.png" alt="Stránka osoby na telefonu" width="260" align="right">
 
 Na telefonu má web spodní lištu se stejnými pěti částmi a vějíř se mění na žebřík.
 
-Ukázka nemá výřezy map domů ani reliéf pod mapou obcí, proto na snímcích chybí posuvník tehdy/dnes a podklad
-mapy. Ve skutečném projektu je doplní nástroje `stara_mapa.py`, `dnes_domy.py` a `web/tools/build_relief.py`.
+Posuvník v kartě domu přepíná mezi výřezem staré mapy a dnešním leteckým snímkem stejného místa. Ve skutečném
+projektu výřezy, snímky a reliéf pod mapou obcí připraví `stara_mapa.py`, `dnes_domy.py` a
+`web/tools/build_relief.py`; ukázka je má s sebou.
 
 <br clear="right">
 

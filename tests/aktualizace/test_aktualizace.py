@@ -10,7 +10,7 @@ import glob, os, shutil, subprocess, sys, tempfile, time, traceback
 
 SKILL = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "skills/rodokmen")
 RADKY = [f"radek {i}" for i in range(1, 21)]
-POCET = 21   # počet případů v pripady()
+POCET = 22   # počet případů v pripady()
 PRESKOCENO = "přeskočeno: "   # případ, který tu nejde vyzkoušet (počítá se zvlášť)
 
 
@@ -363,6 +363,28 @@ def pripady(koren):
         assert cti(cizi) == "cizi\n", out
         assert not os.path.islink(proj(".skill_verze")) and cti(proj(".skill_verze")) == "9.9.9\n", out
         yield ".claude a .skill_verze jako odkaz mimo projekt se nezapíšou"
+
+    # 22. skutečný skill: čerstvá ukázka i její aktualizace bez konfliktu (tools/kniha.py se hlásil ve staré složce
+    # ukázky z vývoje, kam byl nakopírovaný ručně); reliéf a mapy domů ukázky jen v ukázce, vlastní reliéf zůstane
+    u = os.path.join(koren, "ukazka")
+    uw = lambda *c: os.path.join(SKILL, "template", "ukazka_web", *c)
+    for _ in range(2):
+        out = spust(SKILL, u, "--ukazka")
+        assert "Ke kontrole" not in out and "Šablona už nemá" not in out, out
+    assert os.path.isfile(os.path.join(u, ".skill_sablona", "tools", "kniha.py")), out
+    assert os.path.getsize(os.path.join(u, "web", "public", "mista", "relief.webp")) > 0
+    assert cti(os.path.join(u, "web", "src", "lib", "relief.json")) == cti(uw("src", "lib", "relief.json"))
+    for img in ("holice_112.jpg", os.path.join("dnes", "holice_112.jpg")):
+        assert os.path.isfile(os.path.join(u, "web", "public", "domy", img)), img
+    zapis(os.path.join(u, "web", "src", "lib", "relief.json"), '{"vlastni": 1}\n')
+    spust(SKILL, u, "--ukazka")
+    assert cti(os.path.join(u, "web", "src", "lib", "relief.json")) == '{"vlastni": 1}\n'
+    r = os.path.join(koren, "skutecny")
+    spust(SKILL, r)
+    assert not os.path.exists(os.path.join(r, "web", "public", "mista", "relief.webp"))
+    assert cti(os.path.join(r, "web", "src", "lib", "relief.json")) == cti(os.path.join(SKILL, "template", "web", "src",
+                                                                                         "lib", "relief.json"))
+    yield "skutečná ukázka bez konfliktu, s reliéfem a mapami domů; skutečný projekt je nedostane"
 
 
 def main():

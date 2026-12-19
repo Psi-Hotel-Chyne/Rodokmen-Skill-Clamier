@@ -6,6 +6,20 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 1.2.1 – 19. 12. 2026
+
+**Opravy ukázky**
+- Mapa obcí v ukázce má zase reliéf. Ukázka si ho nese s sebou (`template/ukazka_web/`), takže nepotřebuje síť.
+  Skutečný projekt dál dělá reliéf pro své obce přes `web/tools/build_relief.py`, ukázkový nedostane.
+- Tři domy ukázky (dva v Holicích, jeden v Dolní Rovni) mají výřez II. vojenského mapování (CENIA) a dnešní letecký
+  snímek ČÚZK. Na stránce obce je tak vidět posuvník tehdy/dnes a mapa obce tehdy a dnes. Rodina je dál vymyšlená,
+  polohy domů taky.
+- Ukázkové soubory webu se do projektu nakopírují až po aktualizaci webu a jen tam, kde je soubor šablony beze
+  změny. Vlastní reliéf nebo mapy domů tedy aktualizace ukázky nepřepíše.
+- Test aktualizace zakládá ukázku ze skutečného skillu a hlídá, že čerstvá ukázka ani její aktualizace nehlásí
+  žádný soubor ke kontrole. Hlášení u `tools/kniha.py` pocházelo ze staré složky ukázky z vývoje knihy, kam byl
+  soubor nakopírovaný ručně; čerstvá ukázka ho nehlásí.
+
 ## 1.2.0 – 19. 12. 2026
 
 **Nové**
