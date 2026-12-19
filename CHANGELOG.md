@@ -6,6 +6,20 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 1.3.0 – 20. 12. 2026
+
+**Nové**
+- Komunitní sdílení přečteného (`tools/sdileni.py`, `reference/sdileni.md`). Než Claude otevře knihu, podívá se do
+  [Mapy matrik](https://github.com/ondrnovy/mapa-matrik) (kde v knize začíná rok nebo ves) a do
+  [indexu matrik](https://github.com/pe-pan/matriky-index) (zápisy, které už někdo přečetl). Ušetří to listování,
+  kredity i servery archivů, hlavně u MZA Brno a ZA Opava.
+- Hledání podle jména v indexu (`sdileni.py hledej`) a shody osob projektu s indexem (`sdileni.py shody`).
+- Sdílení je volitelné: Claude se zeptá jednou za projekt. Bez souhlasu nic neodejde; posílají se jen orientační
+  body a přepisy zákonně veřejných zápisů s odkazem na snímek, nikdy výřezy, fotky, údaje od rodiny ani žijící lidé.
+
+Převzato beze změny z upstream PR sarsonj/rodokmen-skill#185, který napsal ondrnovy s příspěvky od jirihajek
+a Brodek. Díky.
+
 ## 1.2.2 – 19. 12. 2026
 
 **Úvodní stránka: obrázky na kartách**

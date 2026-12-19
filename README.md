@@ -68,7 +68,7 @@ Matriky jsou online jen do určitého data: narození starší než 100 let, sň
 restartujte. Claude na začátku práce sám řekne, když vyjde nová verze, a rozpracovaný projekt nabídne aktualizovat;
 data i vlastní úpravy zůstanou.
 
-**Aktuální verze: 1.2.2 (19. 12. 2026),** vychází z původního skillu 0.12.3. Změny po verzích jsou
+**Aktuální verze: 1.3.0 (20. 12. 2026),** vychází z původního skillu 0.12.3. Změny po verzích jsou
 v [CHANGELOG.md](CHANGELOG.md).
 
 ## Co je jinak než v původním skillu

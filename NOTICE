@@ -7,6 +7,10 @@ u zaseknuté větve, pomocníci, limity FamilySearch) jsou přeložené a uprave
   https://github.com/borisbosiak/rodokmen-skill
   MIT License.
 Tištěná kniha ve verzi 1.2.0 (tools/kniha.py) vychází z nástroje kniha.py téhož forku (borisbosiak, MIT).
+Komunitní sdílení ve verzi 1.3.0 (tools/sdileni.py, reference/sdileni.md) je převzaté beze změny z pull requestu
+  https://github.com/sarsonj/rodokmen-skill/pull/185
+  (ondrnovy, s příspěvky Jiri Hajek a Brodek), napojení na https://github.com/ondrnovy/mapa-matrik
+  a https://github.com/pe-pan/matriky-index.
 Výzkumné postupy forku rodokmen v2 zčásti přebírají z genealogy-research
   https://github.com/sliday/genealogy-research
   Copyright (c) 2026 Stas Kulesh – MIT License.
