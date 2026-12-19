@@ -262,6 +262,15 @@ odpověď, vidí všechno, co na web dáte. Žijící příbuzní (`ZIJICI`) maj
 odmítne; co dalšího na web půjde, rozhodujete vy. Kniha je soukromý dárek a na web nepatří. Zálohujete-li projekt
 na GitHub, použijte **soukromý** repozitář.
 
+## Komunitní sdílení (volitelné)
+Spousta lidí čte tytéž matriky. Claude se proto před otevřením knihy podívá do dvou otevřených projektů:
+[Mapa matrik](https://github.com/ondrnovy/mapa-matrik) (kde v knize začíná který rok nebo ves, bez jmen) a
+[index matrik](https://github.com/pe-pan/matriky-index) (zápisy, které už někdo přečetl). Ušetří to hledání, kredity
+i servery archivů (#138). Po prvním kole se vás **jednou** zeptá, jestli může na oplátku sdílet, co sám přečetl:
+orientační body a přepisy zápisů starších 100 let (narození) a 75 let (sňatky, úmrtí), s odkazem na snímek. Výřezy,
+fotky, údaje od rodiny ani závěry rodokmenu se nesdílí. Účet nepotřebujete (posílá se přes sběrnou schránku Mapy
+matrik, máte-li GitHub, tak i pod vaším účtem); když řeknete ne, už se neptá. Podrobnosti: [skills/rodokmen/reference/sdileni.md](skills/rodokmen/reference/sdileni.md).
+
 ## Bezpečnost
 Skill je text (návod pro Clauda) a skripty v Pythonu a JavaScriptu. Všechno si můžete před instalací prohlédnout tady.
 - **Žádný automaticky spouštěný kód.** Plugin nemá hooky ani MCP servery. Skripty spouští Claude, když je potřebuje,
