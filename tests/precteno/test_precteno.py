@@ -71,3 +71,18 @@ def test_diary_scan_range_and_not_other_numbers(tmp_path):
         f.write("| 3 | 2026-12-03 | Matrika Xov Z IX 99, sn. 40–44 (str. 13) | 1801 | Svoboda | NENALEZENO-ORIENT | - |\n")
     assert "# 3 " in run(p, "xov1", "42")[1]
     assert "# 3 " not in run(p, "xov1", "13")[1]
+
+
+def test_signature_needs_whole_words(tmp_path):
+    p = projekt(tmp_path)
+    assert run(p, "ix 9")[0] == 1          # ne „ix 99“
+    assert run(p, "z ix 99")[0] == 0
+
+
+def test_volume_only_in_diary(tmp_path):
+    p = projekt(tmp_path)
+    with open(p / "data" / "research_log.md", "a", encoding="utf-8") as f:
+        f.write("| 4 | 2026-12-04 | rejstřík Q VII 3, sn. 5 | 1801 | Svoboda | NENALEZENO-ORIENT | - |\n")
+    code, out = run(p, "Q VII 3")
+    assert code == 0 and "není v data/svazky.json" in out and "# 4 " in out
+    assert run(p, "Q VII 3", "6")[0] == 1

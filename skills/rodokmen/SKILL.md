@@ -51,6 +51,8 @@ oddílu, který potřebuješ (u `portaly.md` jen archiv, se kterým právě prac
      podle `reference/web.md` → Aktualizace staršího projektu. Odmítne-li, připomeň to až příště. Po aktualizaci ať
      uživatel restartuje Claude Code (změny v `.claude/settings.json` se jinak nemusí projevit). Hlásí-li výpis
      „Hlídač sítě: vypnutý“, zeptej se, jestli ho zapnout (`--hlidac`, vysvětlení v `reference/instalace.md`).
+   - Sezení bez sítě (plánování kola, práce z disku): kontrolu verze přeskoč; `sdileni.py najdi/hledej` taky potřebuje
+     síť, místo nich `precteno.py`, deník a uložené snímky.
    - Hlídač sítě kontrolu zamítne (starší projekt) → spusť ji přes brzdu: `python3 -I tools/slusne.py SKILL_DIR/tools/verze.py <složka projektu>`.
 2. Projekt ještě není → **Fáze 0**.
 

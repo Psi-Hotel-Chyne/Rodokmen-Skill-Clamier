@@ -69,7 +69,7 @@ def main():
     else:
         h = hledane.lower()
         ids = [i for i, s in svazky.items()
-               if h in i.lower() or h in str(s.get("svazek", "")).lower() or h in str(s.get("popis", "")).lower()]
+               if h in i.lower() or slovo(h, str(s.get("svazek", "")).lower()) or slovo(h, str(s.get("popis", "")).lower())]
     nalezeno = False
     for i in ids:
         s = svazky[i]
@@ -102,8 +102,13 @@ def main():
             print("  soubor", rel)
         if len(soubory) > MAX:
             print(f"  … a {len(soubory) - MAX} dalších souborů")
-    if not ids:
-        print("nic nenalezeno (žádný takový svazek v data/svazky.json)")
+    if not ids:   # svazek ještě není v svazky.json (rejstřík, kniha jen listovaná): aspoň deník
+        rows = [f"  # {c[1]} {c[2]}: {(c[3] + ' ' + c[4])[:120]}" for l, c in radky_deniku()
+                if slovo(hledane.lower(), l.lower()) and (not snimek or ma_snimek(snimek, l))]
+        print(f"svazek „{hledane}“ není v data/svazky.json" + ("; deník:" if rows else ", ani v deníku nic"))
+        if rows:
+            print("\n".join(rows[:MAX]) + (f"\n  … a {len(rows) - MAX} dalších" if len(rows) > MAX else ""))
+        nalezeno = bool(rows)
     sys.exit(0 if nalezeno else 1)
 
 
