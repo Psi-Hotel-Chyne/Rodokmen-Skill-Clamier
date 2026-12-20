@@ -86,3 +86,11 @@ def test_volume_only_in_diary(tmp_path):
     code, out = run(p, "Q VII 3")
     assert code == 0 and "není v data/svazky.json" in out and "# 4 " in out
     assert run(p, "Q VII 3", "6")[0] == 1
+
+
+def test_estimates_and_leftovers_are_not_reads(tmp_path):
+    p = projekt(tmp_path)
+    with open(p / "data" / "research_log.md", "a", encoding="utf-8") as f:
+        f.write("| 5 | 2026-12-05 | Xov Z IX 99 | zbývá (sn. ~56–73); I-O asi sn. 80–90 | x | NENALEZENO-ORIENT | - |\n")
+    assert run(p, "xov1", "60")[0] == 1
+    assert run(p, "xov1", "85")[0] == 1

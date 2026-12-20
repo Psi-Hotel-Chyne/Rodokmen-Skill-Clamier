@@ -6,7 +6,7 @@ Použití (z kořene projektu):
       svazek = přesné id z data/svazky.json, jinak část id, názvu (svazek) nebo popisu bez ohledu na velikost písmen
       Vypíše: hlavičku svazku, jeho zápisy z data/zaznamy.json (klíč, snímek, datum, název; výřez/zdroj/přepis),
       řádky deníku data/research_log.md (svazek nebo jeho signatura, u snímku i číslo snímku) a soubory v pracovni/.
-      Kód 0 = něco nalezeno, 1 = nic (pak teprve stahuj), 2 = špatné použití.
+      Kód 0 = něco nalezeno (vypsané řádky deníku projdi: řádek může snímek jen zmínit), 1 = nic, 2 = špatné použití.
 """
 import json, os, re, sys
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
@@ -34,7 +34,10 @@ def ma_snimek(n, text):
     if not n.isdigit():
         return slovo(n, text)
     for m in re.finditer(r"(?<!\w)(?:sn|sk|snímky|snímek|snímků)\.?\s", text):
-        seg = re.sub(r"\([^)]*(\)|$)", "", text[m.end():m.end() + 80])
+        pred, za = text[max(0, m.start() - 15):m.start()].lower(), text[m.end():m.end() + 80]
+        if re.search(r"asi|zbýv|nečten|nepřečt|odhad|≈|~", pred) or za.lstrip()[:1] in "~≈":
+            continue   # odhad nebo zbytek k hledání, ne přečtený snímek
+        seg = re.sub(r"\([^)]*(\)|$)", "", za)
         seg = re.split(r"[;|]|[^\W\d_]{3,}", seg)[0]
         for a, b in re.findall(r"(\d+)(?:\s*[–-]\s*(\d+))?", seg):
             if int(a) == int(n) or (b and int(a) <= int(n) <= int(b)):
