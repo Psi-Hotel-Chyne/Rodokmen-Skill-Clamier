@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Kontrola konzistence dat rodokmenu. Spouštějte po každé větší změně a před stavbou webu.
 
-Použití: kontrola.py
-Vypíše CHYBY (rozbijí web nebo jsou věcně špatně) a UPOZORNĚNÍ (něco chybí, doplnit).
-Návratový kód 1, pokud jsou chyby.
+Použití: kontrola.py [--vse]
+Vypíše CHYBY (rozbijí web nebo jsou věcně špatně) a UPOZORNĚNÍ (něco chybí, doplnit); upozornění a informací
+vypíše nejvýš 15 od každého, --vse všechny. Návratový kód 1, pokud jsou chyby.
 """
 import datetime, json, os, re, sys, unicodedata
 if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo pádu
@@ -14,6 +14,8 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
+STITKY_OD = "2026-12-21"   # starší řádky deníku štítky -DOKLAD / -ORIENT mít nemusí
+MAX_VYPIS = 15
 
 
 def jload(name, default):
@@ -473,12 +475,35 @@ def main():
     log = os.path.join(DATA, "research_log.md")
     rows = sum(1 for l in open(log, encoding="utf-8-sig") if re.match(r"^\| \d+ \|", l)) if os.path.exists(log) else 0
     print(f"{len(P)} osob, {len(zaz)} zápisů, {len(svazky)} svazků, {rows} řádků deníku")
+    nahoru = []   # o čtení a deníku: musí projít i omezením výpisu na 15 řádků
+    stav = os.path.join(DATA, "STAV.md")
+    if os.path.exists(stav):
+        b = os.path.getsize(stav)
+        radku = len(open(stav, encoding="utf-8-sig").read().splitlines())
+        if radku > 300 or b > 40000:
+            nahoru.append(f"data/STAV.md má {b // 1024} KB / {radku} řádků – při načtení se může useknout; starší odrážky "
+                        "přesuň do data/STAV_archiv.md (reference/provoz.md → STAV.md drž krátký)")
+    if os.path.exists(log):
+        if os.path.getsize(log) > 150000:
+            nahoru.append(f"data/research_log.md má {os.path.getsize(log) // 1024} KB – čti jen jeho konec (tail) "
+                        "a zbytek prohledávej přes grep nebo tools/precteno.py")
+        bez = []
+        for l in open(log, encoding="utf-8-sig"):
+            c = [x.strip() for x in l.split("|")]
+            if len(c) >= 7 and c[1].isdigit() and c[2] >= STITKY_OD and re.search(r"NENALEZENO(?!-DOKLAD|-ORIENT)", c[6]):
+                bez.append(c[1])
+        if bez:
+            nahoru.append(f"deník: NENALEZENO bez štítku -DOKLAD nebo -ORIENT v řádcích {', '.join(bez[:5])}"
+                        + (f" a dalších {len(bez) - 5}" if len(bez) > 5 else ""))
+    warn[:0] = nahoru
+    vse = "--vse" in sys.argv[1:]
     for e in err:
         print("CHYBA:", e)
-    for w in warn:
-        print("upozornění:", w)
-    for i in info:
-        print("informace:", i)
+    for stitek, radky in (("upozornění", warn), ("informace", info)):
+        for r in radky if vse else radky[:MAX_VYPIS]:
+            print(f"{stitek}:", r)
+        if not vse and len(radky) > MAX_VYPIS:
+            print(f"… a {len(radky) - MAX_VYPIS} dalších (--vse)")
     if not err and not warn:
         print("Vše v pořádku.")
     sys.exit(1 if err else 0)

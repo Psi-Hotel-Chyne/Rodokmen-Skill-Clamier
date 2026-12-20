@@ -147,7 +147,8 @@ def main():
                    "  když příkaz `claude` nejde spustit, stejné příkazy jdou v Claude Code přes /plugin)")
         else:                                       # nakopírovaný ručně (~/.claude/skills/rodokmen …)
             jak = (f"ručně nakopírovaný skill ({SKILL}): stáhnout novou verzi z https://github.com/{REPO}\n"
-                   "  (Code → Download ZIP), složkou skills/rodokmen nahradit tu stávající a restartovat Claude")
+                   "  (Code → Download ZIP), složkou skills/rodokmen nahradit tu stávající a restartovat Claude"
+                   "; projekt s vlastním webem pak aktualizuj jen přes novy_projekt.py --jen-nastroje")
         print(f"→ NOVA_VERZE_SKILLU: vyšla verze {gh}, nainstalovaný skill je {skill}. Řekni to uživateli jednou větou a poraď,\n"
               f"  jak skill aktualizovat – {jak}. Projekt aktualizuj až z nového skillu.")
     elif projekt_dir and p and s and p > s:
@@ -155,7 +156,9 @@ def main():
               "  (vrátil bys ho ke starší verzi); ať uživatel aktualizuje skill (viz README, část Instalace).")
     elif projekt_dir and s and (not p or s > p):
         print(f"→ AKTUALIZUJ_PROJEKT: skill {skill} je novější než projekt. Nabídni aktualizaci projektu:\n"
-              f"  python3 -I {os.path.join(SKILL, 'tools', 'novy_projekt.py')} <složka projektu>")
+              f"  python3 -I {os.path.join(SKILL, 'tools', 'novy_projekt.py')} <složka projektu>\n"
+              f"  Má-li projekt vlastní web, který šablonu nahradil: {os.path.join(SKILL, 'tools', 'novy_projekt.py')} "
+              "<složka projektu> --jen-nastroje (web zůstane beze změny)")
     elif not s:
         print("→ SKILL_NEZJISTEN: nainstalovaný skill jsem nenašel, verzi skillu neporovnávám. Spusť kontrolu ze složky\n"
               "  skillu: python3 -I SKILL_DIR/tools/verze.py <složka projektu>")

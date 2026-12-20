@@ -92,9 +92,17 @@ z nich brát snímky: `portaly.md`, formát dat: `data.md`.
 ## Kdy je „nenalezeno“ opravdu nenalezeno
 Chybné „není“ schová předka natrvalo. Výsledek hledání zapisuj do deníku jako jedno z:
 - **nalezeno** – „ověřeno na snímku <ID>“, nebo „čtení pomocníka, neověřeno“;
-- **nenalezeno s dokladem** – stránky přečtené, s rozsahem (roky, snímky);
-- **nenalezeno orientačně** – jen index nebo část knihy; další hledání to nezastaví;
+- **NENALEZENO-DOKLAD** – stránky přečtené ve zvětšení, s rozsahem (roky, snímky), rejstřík knihy použit, má-li ho;
+- **NENALEZENO-ORIENT** – jen index, část knihy, bez rejstříku nebo bez dokladu čtení; další hledání to nezastaví;
 - **nezindexováno / není online / neznámo / zablokováno** – nikdy „neexistuje“.
+
+Štítek pište na začátek výsledku přesně takto: `kontrola.py` upozorní na nové „NENALEZENO“ bez něj. V praxi se
+neoznačené negativy hromadí (stovka řádků, z nich pár s rozlišením) a pak nikdo neví, co už platí. Opakovaná hledání
+po neoznačeném kole našla, co první kolo minulo (jiná farnost, přeskočený snímek, nepoužitý rejstřík).
+
+**Tvrzení o fondu je taky záporný výsledek.** „Archiv X má jen tyto farnosti“ nebo „matriky obce Y nejsou online“
+zapiš s dotazem, kterým jsi to zjistil, a ověř podle tabulky příslušnosti v `portaly.md` (rozhoduje okres, ne farnost).
+Takové tvrzení bez dotazu jednou poslalo hledání na týden do špatného archivu.
 
 Než zapíšeš záporný výsledek, ověř:
 1. **Co dotaz opravdu pokrývá.** Hledání sňatků podle příjmení ženicha není seznam všech sňatků, rejstřík bývá jen

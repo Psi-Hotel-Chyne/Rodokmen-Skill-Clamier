@@ -9,10 +9,13 @@ Matriky jsou online u osmi státních archivů – podle toho, **kde předci ži
 | SOA Plzeň | západní Čechy | Porta fontium – portafontium.eu | **ano – nástroj `portafontium.py`** |
 | SOA Třeboň | jižní Čechy | digi.ceskearchivy.cz | **jen v prohlížeči** – archiv nástroj od 2. 11. 2026 odmítá (postup níže) |
 | SOA Litoměřice | severní Čechy | Digitální badatelna – digi.soalitomerice.cz | **částečně – `soal_zoomify.py`** (knihu najdi v prohlížeči) |
-| AHMP | hl. m. Praha | do 30. 11. 2026 katalog.ahmp.cz, pak Archivní katalog digi.ahmp.cz/pragapublica | **do 30. 11. 2026 `ahmp_search.sh`, `ahmp_scan.py`**, pak jen v prohlížeči (Claude in Chrome, postup jako ZA Opava) |
+| AHMP | hl. m. Praha | Archivní katalog digi.ahmp.cz/pragapublica (starý katalog.ahmp.cz skončil 30. 11. 2026) | **jen v prohlížeči** (Claude in Chrome, postup jako ZA Opava); `ahmp_search.sh` a `ahmp_scan.py` už jen ohlásí konec |
 | MZA Brno | jižní Morava, Vysočina z části (Zlínský kraj: okresy Zlín, Kroměříž, Uherské Hradiště; **okres Vsetín patří pod ZA Opava**) | Acta Publica – www.mza.cz/actapublica | **jen v prohlížeči** – snímek obrazovky přiblíženého zápisu (postup níže) |
 | ZA Opava | severní Morava a Slezsko, Olomoucko a Litovelsko | Digitální badatelna – digi.archives.cz/da/ | **jen v prohlížeči, Claude in Chrome** – snímek obrazovky přiblíženého zápisu, celý snímek z mezipaměti prohlížeče (postup níže; CAPTCHU řeší uživatel) |
 | Národní archiv | židovské matriky (HBMa), soupisy; pražské policejní přihlášky 1850–1914 | HBMa: VadeMeCum NA – vademecum.nacr.cz (Digitální badatelna → Matriky židovských náboženských obcí; stará adresa badatelna.eu už nepatří archivu); digi.nacr.cz/prihlasky2 | přihlášky **ano – `policie_prihlasky.py`** |
+
+**Čti jen oddíl archivu, se kterým pracuješ** (`grep -n '^## ' reference/portaly.md`, pak rozsah řádků), a oddíl
+„Claude in Chrome – snímky obrazovky a výřezy“, pracuješ-li v prohlížeči. Celý soubor má přes 70 KB.
 
 Adresy u nevyzkoušených portálů ověř při prvním použití (portály se mění). Pro pohraničí a mimo ČR viz `metodika.md`
 (Matricula pro Rakousko/Německo, Geneteka pro Polsko, FamilySearch pro Slovensko) a níže.
@@ -174,9 +177,9 @@ Adresy u nevyzkoušených portálů ověř při prvním použití (portály se m
 - Svazek do `svazky.json` přes `zapis.py` (Ostatní portály, krok 4, klíč `ebad_<matrikaId>`, archiválie `ebad_a_<id>`).
   Denní údržba portálu kolem 4:44 (asi 2 minuty); večer a v noci bývá nedostupná (zhruba 22:45–0:45 a kolem 2:00).
 
-## AHMP Praha – do 30. 11. 2026 nástroje, pak jen v prohlížeči (Claude in Chrome)
-**Starý katalog katalog.ahmp.cz archiv 30. 11. 2026 ukončuje** (oznámení na katalogu a na www.ahmp.cz, novinka
-z 25. 8. 2026); nástroje pak skončí hláškou. Do té doby:
+## AHMP Praha – jen v prohlížeči (Claude in Chrome)
+**Starý katalog katalog.ahmp.cz archiv 30. 11. 2026 ukončil** (oznámení na katalogu a na www.ahmp.cz, novinka
+z 25. 8. 2026); nástroje teď skončí hláškou. Pro staré odkazy v datech, jak fungovaly:
 - `bash tools/ahmp_search.sh "Smíchov"` → svazky Sbírky matrik: popis | farnost | (XID, id, počet snímků).
 - `python3 -I tools/ahmp_scan.py <XID> <snímek> pracovni/x.jpg [1] [x0,y0,x1,y1]` → snímek (1 = poloviční rozlišení).
 - Trvalý odkaz `https://katalog.ahmp.cz/pragapublica/permalink?xid=<XID>&scan=<N>` – archiv slibuje, že staré odkazy
@@ -308,8 +311,10 @@ svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
   za sebou a nepouštěj smyčky na pozadí ani dávky celých svazků. **Žádný `fetch`** (na `showZoomify`, permalinky
   ani nic jiného) – ochrana proti robotům ho zachytí, u permalinků hned napoprvé; čísla a adresy snímků zjišťuj
   jen běžnou navigací, po jednom.
-  - **Denní limit:** oficiální archiv neuvádí; ze zkušenosti asi **50 snímků** (a 200–300 stránek aplikace) za den.
-    Pak „Server Exception“ v okně snímku, „Přístup zablokován!“ i na úvodní stránce. Po prvním odmítnutí ten den
+  - **Denní limit:** oficiální archiv neuvádí. Počítá **všechna načtení aplikace** (snímek, stránka svazku, ověření)
+    za klouzavých 24 h; limit přišel už po 16 snímcích a ~8 stránkách, po velkém dni dřív. **Plánuj kolo na ~24 načtení
+    dohromady** a veď si počítadlo v poznámkách kola (Šetření denním limitem níže). Po limitu „Server Exception“ v okně
+    snímku, „Přístup zablokován!“ i na úvodní stránce. Po prvním odmítnutí ten den
     skonči (`python3 -I tools/slusne.py zastav digi.archives.cz "denní limit"`) – druhé odmítnutí blokaci prodlouží.
     Hlášení uživatelů bývají i nižší (20–40 snímků za 2–3 dny) – počítej s rezervou.
   - **„Server Exception“ hned po CAPTCHA** (přesměrování přes `/da/human/verify`) limit není: otevři znovu
@@ -357,6 +362,9 @@ svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
 - Kurzor myši se do výřezu vyfotí: před `zoom` `hover` mimo obraz (lišta). Dvě akce `zoom` se `save_to_disk` za sebou
   v jednom `browser_batch` padají na timeout – volej je po jedné.
 - Odkaz na PDF ve vestavěném prohlížeči otevře uživateli dialog ke stažení – adresu PDF tam neotevírej.
+- **Kontext:** každý snímek obrazovky zůstane v konverzaci; ~17 dvojstran přiblížených po stránkách zaplní velkou část
+  okna. Listuj v malém měřítku (`scale` ≤ 0,5, bez `save_to_disk`), čtený zápis ukládej `zoom` se `save_to_disk` bez
+  `scale` a dál pracuj se souborem. Kolo plánuj na nejvýš ~12 dvojstran za sezení.
 
 ## MZA Brno (jižní Morava, Acta Publica) – jen v prohlížeči
 - Portál `https://www.mza.cz/actapublica/`, bez přihlášení. **Od 2. 11. 2026 MZA blokuje stahovací skripty** (ověření

@@ -106,6 +106,7 @@ try:
     shutil.rmtree(cache, ignore_errors=True)
     kod, out = verze(falesny_skill("0.9.0"), projekt("0.8.2"))
     check("skill novější než projekt: nabídne novy_projekt.py", "AKTUALIZUJ_PROJEKT" in out and "novy_projekt.py" in out, out)
+    check("skill novější než projekt: nabídne i --jen-nastroje pro vlastní web", "--jen-nastroje" in out, out)
 
     # 6) projekt novější než skill (stará kopie skillu)
     kod, out = verze(falesny_skill("0.9.0"), projekt("0.9.1"))

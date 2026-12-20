@@ -2,6 +2,9 @@
 """Založí nový projekt rodokmenu ze šablony skillu.
 
 Použití: python3 <skill>/tools/novy_projekt.py <cílová složka> [--ukazka] [--hlidac | --bez-hlidace]
+       python3 <skill>/tools/novy_projekt.py <složka projektu> --jen-nastroje
+  --jen-nastroje  aktualizuje jen tools/ (stejné tříčestné sloučení, vlastní úpravy zůstanou) a .skill_verze; web/ a data
+                  nechá beze změny – pro projekt s vlastním webem, který šablona nemá přepsat; jen pro existující projekt
   --ukazka        nakopíruje i vymyšlená ukázková data (rodina Novákových) s reliéfem a mapami domů, aby šel web
                   hned vyzkoušet bez sítě
   --hlidac        zapne hlídač sítě (hook v .claude/settings.json, tools/hlidac_site.py): zamítne příkazy,
@@ -416,10 +419,14 @@ def main():
         if not cesty:
             sys.exit(__doc__)
         sys.exit(0 if all([vyresit(dst, c) for c in cesty]) else 1)
+    jen_nastroje = "--jen-nastroje" in sys.argv
+    if jen_nastroje and not os.path.isfile(os.path.join(dst, "data", "STAV.md")):
+        sys.exit(f"CHYBA: {dst} není existující projekt rodokmenu (chybí data/STAV.md); --jen-nastroje ho nezaloží.")
     zkontroluj_verzi(dst)
-    demo = "--ukazka" in sys.argv
+    demo = "--ukazka" in sys.argv and not jen_nastroje
     os.makedirs(dst, exist_ok=True)
-    copy_tree(os.path.join(SKILL, "template", "ukazka" if demo else "data"), os.path.join(dst, "data"))
+    if not jen_nastroje:
+        copy_tree(os.path.join(SKILL, "template", "ukazka" if demo else "data"), os.path.join(dst, "data"))
     if demo:
         for sub in ("vyrezy", "zdroje"):
             src = os.path.join(SKILL, "template", "ukazka_" + sub)
@@ -435,14 +442,15 @@ def main():
     sablona_webu = os.path.join(SKILL, "template", "web")
     web = os.path.join(dst, "web")
     novy_web = None
-    if os.path.isfile(os.path.join(web, "package.json")) and not os.path.exists(os.path.join(web, "brana", "worker.js")):
+    if not jen_nastroje and os.path.isfile(os.path.join(web, "package.json")) and not os.path.exists(os.path.join(web, "brana", "worker.js")):
         # Web ze starší šablony: nový web je jiný celý, slučovat soubory nemá smysl. Starý jde celý do zálohy
         # (i s vlastními úpravami), nový se nakopíruje čistý. Data v data/ zůstávají, web si je vezme sám.
         novy_web = os.path.join(zaloha, "web_stary")
         os.makedirs(zaloha, exist_ok=True)
         shutil.move(web, novy_web)
         shutil.rmtree(os.path.join(dst, SABLONA, "web"), ignore_errors=True)
-    aktualizuj(sablona_webu, dst, "web", sorted(soubory(sablona_webu)), zaloha, vysl, stary and not novy_web, cek)
+    if not jen_nastroje:
+        aktualizuj(sablona_webu, dst, "web", sorted(soubory(sablona_webu)), zaloha, vysl, stary and not novy_web, cek)
     if novy_web:
         print("Web: nový rodinný web (Strom, Příběhy, Místa, Archiv, Kdo jsi?, Doplnit) nahradil starý. Starý web i s vlastními\n"
               f"  úpravami je v {novy_web}; vlastní úpravy vzhledu je potřeba udělat znovu (reference/web.md). Data zůstala.\n"
@@ -462,21 +470,22 @@ def main():
             data = cti(p)
             if b"\r\n" in data:
                 zapis(p, data.replace(b"\r\n", b"\n"))
-    for d in ("vyrezy", "zdroje", "dokumenty", "pracovni"):
-        os.makedirs(os.path.join(dst, d), exist_ok=True)
-    os.makedirs(os.path.join(dst, ".claude"), exist_ok=True)
-    for name in ("CLAUDE.md", ".gitignore", ".gitattributes", "poznamky_pro_skill.md", os.path.join(".claude", "launch.json")):
-        out = os.path.join(dst, name)
-        if not os.path.lexists(out) and not mimo(dst, out) and not kolize(dst, out):   # ne přes odkaz mimo projekt
-            copy(os.path.join(SKILL, "template", name), out)
-    pisma = os.path.join(SKILL, "template", "kniha", "pisma")   # písma tištěné knihy (tools/kniha.py), OFL
-    if os.path.isdir(pisma):
-        for name in sorted(os.listdir(pisma)):
-            out = os.path.join(dst, "kniha", "pisma", name)
-            if not os.path.lexists(out) and not mimo(dst, out) and not kolize(dst, out):
-                os.makedirs(os.path.dirname(out), exist_ok=True)
-                copy(os.path.join(pisma, name), out)
-    nastaveni(dst, True if "--hlidac" in sys.argv else False if "--bez-hlidace" in sys.argv else None)
+    if not jen_nastroje:
+        for d in ("vyrezy", "zdroje", "dokumenty", "pracovni"):
+            os.makedirs(os.path.join(dst, d), exist_ok=True)
+        os.makedirs(os.path.join(dst, ".claude"), exist_ok=True)
+        for name in ("CLAUDE.md", ".gitignore", ".gitattributes", "poznamky_pro_skill.md", os.path.join(".claude", "launch.json")):
+            out = os.path.join(dst, name)
+            if not os.path.lexists(out) and not mimo(dst, out) and not kolize(dst, out):   # ne přes odkaz mimo projekt
+                copy(os.path.join(SKILL, "template", name), out)
+        pisma = os.path.join(SKILL, "template", "kniha", "pisma")   # písma tištěné knihy (tools/kniha.py), OFL
+        if os.path.isdir(pisma):
+            for name in sorted(os.listdir(pisma)):
+                out = os.path.join(dst, "kniha", "pisma", name)
+                if not os.path.lexists(out) and not mimo(dst, out) and not kolize(dst, out):
+                    os.makedirs(os.path.dirname(out), exist_ok=True)
+                    copy(os.path.join(pisma, name), out)
+        nastaveni(dst, True if "--hlidac" in sys.argv else False if "--bez-hlidace" in sys.argv else None)
     if not kolize(dst, os.path.join(dst, ".skill_verze")):   # SKILL.md podle něj nabídne aktualizaci; odkaz nahradí
         zapis(os.path.join(dst, ".skill_verze"), cti(os.path.join(SKILL, "VERZE")))
     print("Projekt připraven:", dst)

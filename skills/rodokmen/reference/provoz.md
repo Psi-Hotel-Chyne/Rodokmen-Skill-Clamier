@@ -1,6 +1,6 @@
 # Velký projekt: víc sezení, kola, předávání a kontroly
 
-Malý rodokmen zvládne jedno sezení s pomocníky (SKILL.md). Tento návod je pro projekt, který přeroste do desítek
+Malý rodokmen zvládne jedno sezení s pomocníky (SKILL.md, `pomocnici.md`). Tento návod je pro projekt, který přeroste do desítek
 sezení a stovek předků. Vznikl na skutečném projektu (92 sezení za tři týdny, 230 předků do 9. generace).
 Čti ho, když uživatel chce pracovat ve víc sezeních naráz, když `STAV.md` přesáhne ~300 řádků nebo když se
 sezení začnou navzájem přepisovat.

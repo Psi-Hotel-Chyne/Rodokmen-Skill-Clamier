@@ -53,6 +53,9 @@ try:
     r = spust(tmp, "tools/vyrez.py", snimek, "zaklad", "0,0,1,1")
     zdroj = os.path.join(tmp, "zdroje", "zaklad.jpg")
     ma("vyrez.py bez --kontrast uloží výřez", r.returncode == 0 and os.path.exists(zdroj), r.stderr)
+    ma("vyrez.py poprvé nehlásí přepsání", "už existoval" not in r.stdout, r.stdout)
+    r = spust(tmp, "tools/vyrez.py", snimek, "zaklad", "0,0,1,1")
+    ma("vyrez.py hlásí přepsání existujícího výřezu", "pozor: výřez zaklad už existoval, přepsán (box 0,0,1,1)" in r.stdout, r.stdout)
     s_zaklad = rozptyl(zdroj) if os.path.exists(zdroj) else 0
 
     # vyrez.py s přepínačem za oblastí: zdroje/ i vyrezy/ mají vyšší kontrast

@@ -273,6 +273,11 @@ a obec“ bez vysvětlení nestačí.
 - Nemanželské dítě nese příjmení matky; otec chybí nebo je dopsán později (legitimace na okraji).
 - Stejný předek dvakrát v rodokmenu (vzdálení příbuzní se vzali) – v datech `SAME`.
 - Index nenašel ≠ zápis neexistuje. Zapiš, co přesně jsi prošel.
+- **Index našel ≠ doklad.** Rejstřík oddaných vedený pod ženichem jako „X × Y“ může jmenovat jeho rodiče, ne nevěstu:
+  rok a jméno z rejstříku jsou jen vodítko, než otevřeš zápis.
+- Před skokem podle folia nebo strany z opisu či rejstříku ověř jedním snímkem rok a stránkování: sloupec „str.“ opisu
+  mohl ukazovat na rejstřík, ne na zápis. U knih po obcích hledej poznámku „Fortsetzung“ (pokračování oddílu jinde
+  v knize, třeba až za jinou vsí). Seznam domů na začátku knihy („Nro Domorum“) není jmenný rejstřík.
 - Velké kurentové **W** na začátku příjmení se snadno přečte jako „St“. Když nejisté příjmení nesedí do žádného
   rejstříku, porovnej první písmeno s jistým slovem téhož písaře na stejném řádku a hledej i pod W.
 - Rejstřík řazený v rámci písmene chronologicky a s obcemi promíchanými (sloupec Locus) – čti celé písmeno, ne jen začátek.

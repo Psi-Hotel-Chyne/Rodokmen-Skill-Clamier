@@ -6,6 +6,32 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 1.4.0 – 20. 12. 2026
+
+**Nové**
+- Než Claude otevře snímek v archivu, zeptá se `tools/precteno.py` (bez sítě), jestli už ho nemá: najde zápisy,
+  výřezy, přepisy, řádky deníku a pracovní soubory ke svazku nebo snímku. U ZA Opava a MZA šetří denní limit.
+- Aktualizace jen nástrojů: `novy_projekt.py <projekt> --jen-nastroje` pro projekty s vlastním webem; web zůstane
+  beze změny. Nabídne ji i kontrola verze.
+- `tests/run_all.py` spustí všechny testy jedním příkazem.
+
+**Opravy**
+- Na začátku sezení Claude čte jen začátek `STAV.md` a konec deníku, ne celé soubory. Pravidlo „`STAV.md` pod
+  ~300 řádky“ platí pro každý projekt a `kontrola.py` upozorní na přerostlý `STAV.md` i deník (upstream #204).
+- `kontrola.py` vypíše nejvýš 15 upozornění (všechna přes `--vse`) a hlídá štítky záporných výsledků v novém deníku.
+- `vyrez.py` upozorní, když přepisuje existující výřez.
+- ZA Opava: denní limit sjednocen na ~24 načtení aplikace za 24 h (návod si protiřečil). AHMP: starý katalog skončil.
+
+**Návody**
+- Záporný výsledek v deníku začíná štítkem NENALEZENO-DOKLAD nebo NENALEZENO-ORIENT; jen DOKLAD znamená „znovu
+  nehledat“. Opakované hledání nejdřív přečte, co pokrylo předchozí. I tvrzení o fondu archivu je záporný výsledek.
+- Rejstřík a opis jsou vodítko, ne doklad (rejstřík oddaných může pod ženichem jmenovat jeho rodiče); folio z opisu
+  ověř jedním snímkem, hledej „Fortsetzung“.
+- Než půjdeš o generaci výš, posil nejslabší vazbu s nejvíc předky nad sebou.
+- Rozpočet snímků obrazovky: listovat v malém měřítku, číst z uložených výřezů, ~12 dvojstran za sezení.
+- SKILL.md je kratší: zadání pomocníků je v `reference/pomocnici.md`, poznámky pro správce v `reference/sprava.md`,
+  web a kniha odkazem; velké návody se čtou po oddílech.
+
 ## 1.3.0 – 20. 12. 2026
 
 **Nové**
