@@ -122,7 +122,8 @@ Základní smyčka pro každou osobu:
    Nová obec předků → `tools/mista.py pridej "Obec" "Obec" "Obec, okres X"` (mapa; s okresem, holý název geokodér dá
    jinam), nový pradědeček nebo prababička (8–15) → rod do `LINES`.
 6. **Zapiš hledání do deníku** `data/research_log.md` – i neúspěšné, s rozsahem (které roky / snímky jsi prošel).
-   Pramen piš v pevném tvaru `<id svazku nebo signatura>, sn. 12–15`, ať ho `precteno.py` najde. Záporný výsledek začni
+   Pramen piš v pevném tvaru `<id svazku nebo signatura>, sn. 12–15`, ať ho `precteno.py` najde (obrázky z jiného
+   portálu, třeba FamilySearch, jako `FS obr. N`, ne `sn.`). Záporný výsledek začni
    štítkem **NENALEZENO-DOKLAD** (každý snímek přečten ve zvětšení, rozsah dat, rejstřík knihy použit, má-li ho) nebo
    **NENALEZENO-ORIENT** (cokoli méně); „znovu nehledat“ platí jen pro DOKLAD (`metodika.md` → Kdy je „nenalezeno“
    opravdu nenalezeno). Před opakovaným hledáním přečti pokrytí předchozího řádku, hledej jen to, co chybělo, a do

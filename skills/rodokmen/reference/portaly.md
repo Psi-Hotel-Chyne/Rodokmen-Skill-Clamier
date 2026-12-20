@@ -487,7 +487,10 @@ svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
   30–60 s mezi snímky a jedním dotazem do indexu za ~15 s. Seznam snímků filmu ber jedním voláním (výše), nikdy
   snímek po snímku (70 kliknutí na další/předchozí stačilo na blokaci). Velkou dávku jen tehdy, když není levnější
   cesta, a předem to řekni uživateli. Při 401, 403, 429, stránce „Pardon Our Interruption“ nebo CAPTCHA pro ten den
-  skonči (SKILL.md → brzda).
+  skonči (SKILL.md → brzda). **CAPTCHA může přijít mnohem dřív** (už po ~18 načteních, hlavně na hledání v katalogu):
+  svazky a filmy si najdi jednou a ulož, další snímky otevírej přímou adresou, katalog prohledávej co nejméně.
+- **Čísla obrázků FamilySearch nejsou čísla snímků archivu** (posun 0, ±1 i víc, kniha od knihy). Do deníku je piš
+  jako `FS obr. N = <signatura> sk. M` (sk. jen ověřené podle folia), ať je `precteno.py` nepočítá jako snímky archivu.
 - **Najdi správný snímek bez listování:** stáhni 2–5 vzorových snímků, spočítej vztah číslo snímku → rok či strana
   (třeba „levá strana = 2 × snímek − 24“) a stáhni jen vypočítaný úsek. Pod snímkem bývá tabulka „Image Index“
   (jména, věky, rodiče, rok celé strany), což je rychlé vodítko.
