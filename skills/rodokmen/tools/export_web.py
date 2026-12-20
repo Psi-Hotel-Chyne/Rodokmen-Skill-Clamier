@@ -710,6 +710,13 @@ def main():
             os.remove(os.path.join(gen_dir, f))
     for f in extra_stories:
         write(os.path.join(gen_dir, f), strip_comments(open(os.path.join(DATA, f), encoding="utf-8-sig").read()))
+    # Jak se žilo: data/jak_se_zilo_<slug>.md -> stránka /pribehy/jak-se-zilo/<slug>/
+    lived = sorted(f for f in os.listdir(DATA) if re.fullmatch(r"jak_se_zilo_[a-z0-9-]+\.md", f))
+    for f in os.listdir(gen_dir):
+        if re.fullmatch(r"jak_se_zilo_[a-z0-9-]+\.md", f) and f not in lived:
+            os.remove(os.path.join(gen_dir, f))
+    for f in lived:
+        write(os.path.join(gen_dir, f), strip_comments(open(os.path.join(DATA, f), encoding="utf-8-sig").read()))
 
     hrefs = os.path.join(gen_dir, "fan_hrefs.json")
     json.dump({k: f"/osoba/{s}/" for k, s in slugs.items()}, open(hrefs, "w", encoding="utf-8", newline="\n"))
@@ -746,7 +753,7 @@ def main():
 
     # odkazy v textech, které nikam nevedou (adresa osoby se změní třeba doplněním roku narození: jan-novak → jan-novak-1798)
     targets = dict(osoba=set(people) | set(living), zdroj=recs, rod=lines, rodina=families)   # žijící mají /osoba/ taky
-    texts = {f: open(os.path.join(gen_dir, f), encoding="utf-8").read() for f in ("pribeh.md", "zajimavosti.md", *extra_stories)}
+    texts = {f: open(os.path.join(gen_dir, f), encoding="utf-8").read() for f in ("pribeh.md", "zajimavosti.md", *extra_stories, *lived)}
     texts["web.json"] = json.dumps(cfg, ensure_ascii=False)
     texts["osoby.py (hypotézy)"] = json.dumps(hypotheses, ensure_ascii=False)
     broken = [(f, m.group(0)) for f, t in texts.items()

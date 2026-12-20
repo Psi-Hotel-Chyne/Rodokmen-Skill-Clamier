@@ -2,15 +2,19 @@
 // thirty-line renderer does it at build time: no Markdown package, and the plain-language pass (no "čp.", "*",
 // "†", dotted "?") runs on the text before it becomes HTML. Person links become a.plink with data-slug; the first
 // mention of an ancestor per chapter carries their years.
-import { STORY_KEYS, type StoryKey } from './story-keys';
+import { LIVED_KEYS, STORY_KEYS, type StoryKey } from './story-keys';
+import { splitFigures, type StoryFigure } from './story-figures';
 import { link } from './links';
 import { who, yearsOf } from './people';
 import { esc, plainHtml } from './plain';
 import { storyMarkdown } from './translations';
 import type { Lang } from '../i18n';
 
-export interface Chapter { i: number; title: string; when: string; html: string; people: string[]; sources: boolean; tail: boolean }
+/** parts: the chapter's text runs (HTML) and pictures in reading order; html: all its text, for search and mentions. */
+export interface Chapter { i: number; title: string; when: string; html: string; parts: (string | StoryFigure)[]; people: string[]; sources: boolean; tail: boolean }
 export interface Story extends StoryKey { title: string; lead: string; intro: string; chapters: Chapter[]; words: number;
+  /** "Jak se žilo" front matter: years spanned, the Příběhy card text, the doby.json picture that opens the page */
+  years: string; card: string; plate: string;
   /** cz: an English page shows the Czech original; draft: the English text is a draft (preklady/) */
   cz: boolean; draft: boolean }
 
@@ -71,21 +75,28 @@ export function story(k: StoryKey, lang: Lang): Story {
     const m = head.match(/^(.*?)\s*\(([^()]*\d[^()]*)\)\s*$/);
     const title = m ? m[1] : head;
     const seen = new Set<string>();
-    // The opening words of a chapter in tracked caps (no drop caps: háčky on Č, Š, Ž, Ř collide).
-    const html = blocks(nl < 0 ? '' : part.slice(nl + 1), lang, seen)
-      .replace(/^<p>([^<\s]+\s+[^<\s]+\s+[^<\s]+)/, '<p><span class="st-open">$1</span>');
+    // The opening words of a chapter in tracked caps (no drop caps: háčky on Č, Š, Ž, Ř collide). A paragraph that
+    // opens in bold gets the same run-in: "Jak se žilo" marks where the story crosses to the other region.
+    const parts = splitFigures(nl < 0 ? '' : part.slice(nl + 1))
+      .map((x) => (typeof x === 'string' ? blocks(x, lang, seen).replace(/<p><strong>([^<]+)<\/strong>/g, '<p><span class="st-open">$1</span>') : x));
+    const first = parts.findIndex((x) => typeof x === 'string');
+    if (first >= 0) parts[first] = (parts[first] as string).replace(/^<p>([^<\s]+\s+[^<\s]+\s+[^<\s]+)/, '<p><span class="st-open">$1</span>');
+    const html = parts.filter((x): x is string => typeof x === 'string').join('\n');
     const sources = /^(Prameny|Zdroje|Sources)/.test(title);
     const tail = sources || /^(Co zatím nevíme|Na co se ještě ptáme|Dnes|What we don't know yet|What we are still asking|Today)$/.test(title);
     const people = [...seen].filter((s) => !who(s)?.living);
-    return { i, title, when: m ? plainHtml(m[2], lang).replace(/<[^>]+>/g, '') : '', html, people, sources, tail };
+    return { i, title, when: m ? plainHtml(m[2], lang).replace(/<[^>]+>/g, '') : '', html, parts, people, sources, tail };
   });
   return {
     ...k, md, title: front(md, 'title') || k.key, lead: front(md, 'lead'), intro: blocks(introMd, lang, new Set()),
-    chapters, words: body.split(/\s+/).length, cz, draft,
+    chapters, words: body.replace(/^!\[.*$/gm, '').split(/\s+/).length, cz, draft,
+    years: front(md, 'roky'), card: front(md, 'karta'), plate: front(md, 'obrazek'),
   };
 }
 
 export const STORIES = STORY_KEYS;
+/** "Jak se žilo": only researched topics have a file, so there are never empty cards. */
+export const LIVED = LIVED_KEYS;
 export const storyByKey = (key: string) => STORY_KEYS.find((x) => x.key === key);
 
 /** Period images that fit a chapter (index of the chapter they follow), only images with credits in doby.json. */

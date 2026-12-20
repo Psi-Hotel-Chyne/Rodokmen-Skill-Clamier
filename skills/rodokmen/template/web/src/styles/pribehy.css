@@ -26,7 +26,7 @@
 .st-body { max-width: var(--measure); font: 400 var(--fs-body)/var(--lh-body) var(--font-serif); color: var(--ink); hanging-punctuation: first; }
 .st-body p { margin: 0 0 1em; text-wrap: pretty; }
 .chap { scroll-margin-top: var(--sp-5); }
-.chap + .chap, .st-era + .chap { margin-top: var(--sp-8); }
+.chap + .chap, .st-era + .chap, .chap .st-era + p { margin-top: var(--sp-8); }
 .chap-intro p:first-child { font-size: var(--fs-lead); color: var(--ink-2); }
 .st-when { font: 600 var(--fs-meta)/1 var(--font-sans); letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--ink-3); margin: 0 0 var(--sp-2) !important; }
 .st-body h2 { font-size: var(--fs-h2); line-height: 1.15; margin: 0 0 var(--sp-4); }

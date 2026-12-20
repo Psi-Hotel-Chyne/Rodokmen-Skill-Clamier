@@ -9,6 +9,10 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
 ## 1.4.0 – 20. 12. 2026
 
 **Nové**
+- **Jak se žilo**: nový segment v Příbězích. Jedno téma (práce a mzdy, nemoc, škola…) na jedné stránce, napříč jednou
+  generací a na lidech ze dvou rodů, se stejnou stránkou jako rodový příběh a výstřižky z novin přímo v kapitolách.
+  Ceny se srovnávají se mzdou („pytel mouky stál padesát dní otcovy mzdy“), každá věta má pramen v souboru faktů.
+  Postup v `reference/pribehy.md` → Jak se žilo, ukázka „Mouka na lístky“ v `--ukazka`.
 - Než Claude otevře snímek v archivu, zeptá se `tools/precteno.py` (bez sítě), jestli už ho nemá: najde zápisy,
   výřezy, přepisy, řádky deníku a pracovní soubory ke svazku nebo snímku. U ZA Opava a MZA šetří denní limit.
 - Aktualizace jen nástrojů: `novy_projekt.py <projekt> --jen-nastroje` pro projekty s vlastním webem; web zůstane

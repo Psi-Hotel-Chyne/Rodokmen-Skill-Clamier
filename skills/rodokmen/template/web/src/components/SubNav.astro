@@ -1,8 +1,9 @@
 ---
-// Sub-nav under a destination title: four or five segments (Příběhy: five; Archiv: Co přibylo, Co hledáme, Zápisy,
-// Fotky a dokumenty). Desktop and phone alike a chip row (it scrolls sideways on a phone); the current segment carries
-// aria-current.
+// Sub-nav under a destination title: four to six segments (Příběhy: five, six once a "Jak se žilo" topic exists;
+// Archiv: Co přibylo, Co hledáme, Zápisy, Fotky a dokumenty). Desktop and phone alike a chip row (it scrolls sideways
+// on a phone); the current segment carries aria-current.
 import { link } from '../lib/links';
+import { LIVED_KEYS } from '../lib/story-keys';
 import { useT, type Key, type Lang } from '../i18n';
 
 export type Section = 'stories' | 'archive';
@@ -14,6 +15,7 @@ const ITEMS: Record<Section, { id: string; label: Key; href: string }[]> = {
     { id: 'lines', label: 'sub.stories_lines', href: link.stories(lang) },
     { id: 'memories', label: 'sub.stories_memories', href: link.memories(lang) },
     { id: 'times', label: 'sub.stories_times', href: link.era(lang) },
+    ...(LIVED_KEYS.length ? [{ id: 'lived', label: 'sub.stories_lived' as Key, href: link.lived(lang) }] : []),
     { id: 'facts', label: 'sub.stories_facts', href: link.facts(lang) },
     { id: 'names', label: 'sub.stories_names', href: link.names(lang) },
   ],

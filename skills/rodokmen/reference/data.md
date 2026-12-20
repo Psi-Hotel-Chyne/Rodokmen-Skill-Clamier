@@ -143,6 +143,9 @@ nebo `{244@}` (odkaz i s věkem v době události). `kontrola.py` hlídá vzpom�
   web podle pravidel (osoba musí prokazatelně žít a být v té době v místě, matka u porodu dítěte jen doložená), nikdy ručně.
 - `pribeh_<rod>.md` – další rodové příběhy vedle `pribeh.md`: stejný tvar s frontmatterem `title`, `lead`, `rod: 12`;
   stránka `/pribehy/<rod>/`.
+- `jak_se_zilo_<slug>.md` – téma Jak se žilo (`pribehy.md` → Jak se žilo): tvar rodového příběhu, frontmatter `title`,
+  `lead`, `karta`, `roky`, `rody: 13, 12`, `obrazek`; výstřižky jako řádek `![popisek](/osa/soubor.jpg "zdroj")`;
+  stránka `/pribehy/jak-se-zilo/<slug>/`.
 - `web.json` navíc: `"sourozenci": {"nadpis", "text", "osoby": [1, "petr"]}` (sourozenci jako společný kořen webu),
   `"dnes": {"nadpis", "uvod", "vetve": [{"nadpis", "predci": [4, 5]}]}` (strom Naše rodina dnes),
   `"vejir": {"stred": ["Ema", "Petr"], "stred_titulek", "stred_odkaz"}` (víc jmen uprostřed vějíře).

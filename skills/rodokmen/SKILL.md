@@ -228,6 +228,8 @@ Podrobně `reference/pribehy.md`. Tohle rodina na webu čte nejradši – nenech
   `data/pribeh_<rod>.md`. Hlas a pravidla psaní (nejistota, žádné citové tečky na konci, každý fakt jednou): `pribehy.md`.
 - **Kontext** (obce, řemesla, velké události, časová osa, karty příjmení, domy na starých mapách) dělá z rodokmenu
   čtení: nabídni ho, když je hlavní kostra hotová (`provoz.md` → Kontextové kolo, formáty v `data.md`).
+- **Jak se žilo**: témata (práce a mzdy, nemoc, škola…) napříč jednou generací na dvou rodech, stránka jako rodový
+  příběh, ceny přes mzdu, každá věta se zdrojem v souboru faktů. Nabídni, až je kontext; postup `pribehy.md` → Jak se žilo.
 
 ## Fáze 4 – Web
 Postup, nastavení a hlášky v `reference/web.md`. Nezapomeň:
@@ -272,7 +274,7 @@ v `reference/sprava.md`. **Nic sám neposílej.**
 ## Soubory projektu
 `data/`: `STAV.md` (vstupní bod), `osoby.py` (předci, `LINES`, `SIDE`, `ISSUES`, `HYPOTEZY`, `SAME`), `zaznamy.json`,
 `svazky.json`, `prepisy.json`, `zvyrazneni.json`, `research_log.md` (deník), `udaje_od_rodiny.md`, `archivni_dotazy.md`,
-`zajimavosti.md`, `pribeh.md` (a `pribeh_<rod>.md`), `web.json`, `dokumenty.json`, `mista.json`, volitelně `vzpominky.json`,
+`zajimavosti.md`, `pribeh.md` (a `pribeh_<rod>.md`, témata `jak_se_zilo_<slug>.md`), `web.json`, `dokumenty.json`, `mista.json`, volitelně `vzpominky.json`,
 `domy.json`, `casova_osa.json`, `koreny.json`, `kontext.json` (formát `reference/data.md`), `sdileni.json` (souhlas se sdílením a co už odešlo),
 `STAV_archiv.md` (starší odrážky ze `STAV.md`). Dál `vyrezy/`
 a `zdroje/` (výřezy pro web / plné rozlišení), `dokumenty/` (originály od rodiny), `pracovni/` (nejde na web),

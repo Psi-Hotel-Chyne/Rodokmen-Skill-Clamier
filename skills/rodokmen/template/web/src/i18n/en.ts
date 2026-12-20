@@ -473,6 +473,7 @@ export default {
   'sub.stories_names': 'Names',
   'sub.stories_times': 'Times',
   'sub.stories_memories': 'Family memories',
+  'sub.stories_lived': 'How they lived',
   'stories.all_memories': 'All family memories',
   'memories.title': 'Family memories',
   'search.g_question': 'Open questions',

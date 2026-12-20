@@ -475,6 +475,7 @@ export default {
   'sub.stories_names': 'Jména',
   'sub.stories_times': 'Doby',
   'sub.stories_memories': 'Vzpomínky',
+  'sub.stories_lived': 'Jak se žilo',
   'stories.all_memories': 'Všechny vzpomínky',
   'memories.title': 'Vzpomínky',
   'search.g_question': 'Otázky',

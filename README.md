@@ -107,7 +107,7 @@ i anglicky (`/en/`). Výzkumný deník na web nejde, protože jmenuje i cizí li
 |---|---|
 | **Domů** | kdo jsme a odkud, dveře do stromu, příběhů, míst a doby, výročí dne, vzpomínka dne |
 | **Strom** | vějíř předků (na telefonu žebřík), karta osoby; stránka osoby se shrnutím, vzpomínkami, „co prožil“, životní cestou se zdroji a „Jak to víme“ |
-| **Příběhy** | rodové příběhy, Vzpomínky, Doby a události, Zajímavosti, Jména |
+| **Příběhy** | rodové příběhy, Vzpomínky, Doby a události, Jak se žilo, Zajímavosti, Jména |
 | **Místa** | mapa obcí s rody a sňatky mezi nimi; stránka obce s domy na starých mapách a posuvníkem tehdy/dnes |
 | **Archiv** | Co přibylo (z historie gitu), Co hledáme s přehledem pokrytí, Zápisy, Fotky |
 
@@ -173,6 +173,7 @@ Web i kniha fungují s původními daty; každý nový soubor jen přidá část
 | `kontext.json` | ověřené pozadí obcí, řemesel a událostí (epidemie, války) se zdroji | úvod obce, „Co prožil“ |
 | `koreny.json` | karty příjmení a krajů: nejstarší předek, význam jména jen se zdrojem | Jména |
 | `pribeh_<rod>.md` | další rodové příběhy vedle hlavního | Příběhy, kniha |
+| `jak_se_zilo_<slug>.md` | téma Jak se žilo: jak se žila jedna stránka života za jedné generace, na dvou rodech | Příběhy |
 | `ZIJICI` | žijící příbuzní, jen s povolenými poli (nezletilí jen křestním jménem) | „Kdo jsi?“, Naše rodina dnes |
 | `PARTNERI` | zemřelí příbuzní mimo přímou linii (druhý manžel, sourozenec předka) | vlastní stránka |
 | `OSLOVENI` | jak se v rodině skutečně oslovují („táta“ místo „otec“) | „Kdo jsi?“, kniha |

@@ -21,6 +21,8 @@ export const link = {
   /** A lineage story by its export key ("pribeh", "pribeh_kucerovi"); osoba = scroll to where it names that person. */
   story: (lang: Lang, key: string, osoba?: string | null) =>
     href(lang, `/pribeh/${storySlug(key)}/`) + (osoba ? `?osoba=${encodeURIComponent(osoba)}` : ''),
+  /** "Jak se žilo": the topic cards, or one topic story by its slug. */
+  lived: (lang: Lang, slug?: string | null) => href(lang, '/pribehy/jak-se-zilo/') + (slug ? `${slug}/` : ''),
   /** Family memories, all on one page, grouped by person. */
   memories: (lang: Lang) => href(lang, '/pribehy/vzpominky/'),
   facts: (lang: Lang, id?: string | null) => href(lang, '/pribehy/zajimavosti/') + (id ? `#${id}` : ''),
