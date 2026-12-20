@@ -1,4 +1,25 @@
-# Rodokmen Matrika
+<h1 align="center">Rodokmen Matrika</h1>
+
+<p align="center"><b>Rodokmen z českých matrik, rodinný web a tištěná kniha.</b><br>
+Skill pro Claude Code: vy znáte rodinu, Claude čte matriky.</p>
+
+<p align="center">
+  <a href="https://github.com/lunashirley/rodokmen-matrika/releases/latest"><img src="https://img.shields.io/github/v/release/lunashirley/rodokmen-matrika?label=verze" alt="Nejnovější verze"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/lunashirley/rodokmen-matrika?label=licence" alt="Licence MIT"></a>
+  <img src="https://img.shields.io/badge/Claude_Code-skill-4A0404" alt="Skill pro Claude Code">
+</p>
+
+<p align="center">
+  <a href="#jak-začít"><b>Jak začít</b></a> ·
+  <a href="#co-z-toho-budete-mít">Co umí</a> ·
+  <a href="#co-je-jinak-než-v-původním-skillu">Co je jinak</a> ·
+  <a href="#soukromí">Soukromí</a> ·
+  <a href="CHANGELOG.md">Změny</a>
+</p>
+
+<p align="center">
+  <img src="docs/matrika/banner.jpg" width="880" alt="Rodokmen Matrika: úvodní stránka rodinného webu a obálka tištěné knihy Odkud pocházíme, z ukázky s vymyšlenou rodinou Novákových">
+</p>
 
 **Rodokmen z českých matrik, soukromý rodinný web a tištěná kniha, které s vámi postaví Claude.** Vy znáte rodinu,
 Claude čte matriky: najde zápisy v digitalizovaných archivech, přečte kurent i latinu a ke každému předkovi uloží
@@ -14,14 +35,6 @@ Výzkumné postupy verze 1.1.0 a základ tištěné knihy pocházejí z forku
 family website and a printed family book. It speaks Czech and works with Czech archives. A fork of
 [sarsonj/rodokmen-skill](https://github.com/sarsonj/rodokmen-skill) (MIT) with a new multi-page website, a print
 book, a richer data model, stricter research rules and more sources.*
-
-<table>
-<tr>
-<td width="68%"><img src="docs/matrika/domu.png" alt="Úvodní stránka rodinného webu"></td>
-<td width="32%"><img src="docs/matrika/kniha_obalka.png" alt="Obálka tištěné rodinné knihy"></td>
-</tr>
-<tr><td>Rodinný web Matrika</td><td>Tištěná kniha</td></tr>
-</table>
 
 *Všechny snímky jsou z ukázky s vymyšlenou rodinou Novákových.*
 
