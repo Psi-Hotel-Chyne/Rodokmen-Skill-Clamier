@@ -1,6 +1,8 @@
 # Portály archivů a jak z nich dostat snímky
 
-Matriky jsou online u osmi státních archivů – podle toho, **kde předci žili** (dnešní kraje zhruba odpovídají):
+Matriky jsou online u osmi státních archivů – podle toho, **kde předci žili**. Rozhodují kraje z let
+1960–2000, ne dnešní: okresy **Semily a Havlíčkův Brod → Zámrsk, Pelhřimov → Třeboň, Prostějov → MZA Brno, Vsetín → ZA Opava**.
+Když obec v portálu není, ověř nejdřív okres, pak teprve piš „není online“.
 
 | Archiv | Oblast | Portál s matrikami | Vyzkoušeno se skillem |
 |---|---|---|---|
@@ -9,7 +11,7 @@ Matriky jsou online u osmi státních archivů – podle toho, **kde předci ži
 | SOA Plzeň | západní Čechy | Porta fontium – portafontium.eu | **ano – nástroj `portafontium.py`** |
 | SOA Třeboň | jižní Čechy | digi.ceskearchivy.cz | **jen v prohlížeči** – archiv nástroj od 2. 11. 2026 odmítá (postup níže) |
 | SOA Litoměřice | severní Čechy | Digitální badatelna – digi.soalitomerice.cz | **částečně – `soal_zoomify.py`** (knihu najdi v prohlížeči) |
-| AHMP | hl. m. Praha | Archivní katalog digi.ahmp.cz/pragapublica (starý katalog.ahmp.cz skončil 30. 11. 2026) | **jen v prohlížeči** (Claude in Chrome, postup jako ZA Opava); `ahmp_search.sh` a `ahmp_scan.py` už jen ohlásí konec |
+| AHMP | hl. m. Praha | Archivní katalog digi.ahmp.cz/pragapublica (starý katalog.ahmp.cz skončil 30. 11. 2026) | **jen v prohlížeči** (Claude in Chrome, postup jako ZA Opava) |
 | MZA Brno | jižní Morava, Vysočina z části (Zlínský kraj: okresy Zlín, Kroměříž, Uherské Hradiště; **okres Vsetín patří pod ZA Opava**) | Acta Publica – www.mza.cz/actapublica | **jen v prohlížeči** – snímek obrazovky přiblíženého zápisu (postup níže) |
 | ZA Opava | severní Morava a Slezsko, Olomoucko a Litovelsko | Digitální badatelna – digi.archives.cz/da/ | **jen v prohlížeči, Claude in Chrome** – snímek obrazovky přiblíženého zápisu, celý snímek z mezipaměti prohlížeče (postup níže; CAPTCHU řeší uživatel) |
 | Národní archiv | židovské matriky (HBMa), soupisy; pražské policejní přihlášky 1850–1914 | HBMa: VadeMeCum NA – vademecum.nacr.cz (Digitální badatelna → Matriky židovských náboženských obcí; stará adresa badatelna.eu už nepatří archivu); digi.nacr.cz/prihlasky2 | přihlášky **ano – `policie_prihlasky.py`** |
@@ -178,12 +180,9 @@ Adresy u nevyzkoušených portálů ověř při prvním použití (portály se m
   Denní údržba portálu kolem 4:44 (asi 2 minuty); večer a v noci bývá nedostupná (zhruba 22:45–0:45 a kolem 2:00).
 
 ## AHMP Praha – jen v prohlížeči (Claude in Chrome)
-**Starý katalog katalog.ahmp.cz archiv 30. 11. 2026 ukončil** (oznámení na katalogu a na www.ahmp.cz, novinka
-z 25. 8. 2026); nástroje teď skončí hláškou. Pro staré odkazy v datech, jak fungovaly:
-- `bash tools/ahmp_search.sh "Smíchov"` → svazky Sbírky matrik: popis | farnost | (XID, id, počet snímků).
-- `python3 -I tools/ahmp_scan.py <XID> <snímek> pracovni/x.jpg [1] [x0,y0,x1,y1]` → snímek (1 = poloviční rozlišení).
-- Trvalý odkaz `https://katalog.ahmp.cz/pragapublica/permalink?xid=<XID>&scan=<N>` – archiv slibuje, že staré odkazy
-  přesměruje do nového katalogu (zatím neověřeno, jestli i na stejný snímek).
+**Starý katalog katalog.ahmp.cz archiv 30. 11. 2026 ukončil** (oznámení na www.ahmp.cz, novinka z 25. 8. 2026).
+Staré trvalé odkazy v datech (`https://katalog.ahmp.cz/pragapublica/permalink?xid=<XID>&scan=<N>`) nech být: archiv
+slibuje, že je přesměruje do nového katalogu (zatím neověřeno, jestli i na stejný snímek).
 
 **Nový Archivní katalog `https://digi.ahmp.cz/pragapublica/`** – stejný software jako ZA Opava (platí tamní postup
 a pasti: `vysledekDetail` přímou adresou, `showZoomifySeparate`, tlačítko „Uložit obrázek“ nefunguje). Nástroje
@@ -388,7 +387,7 @@ svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
 - Prohlížeč je OpenSeadragon v proměnné `viewer`: `viewer.goToPage(n-1)`, `viewer.viewport.goHome(true)` a snímek okna
   (scale css) – rok a měsíc v záhlaví. U nalezeného zápisu odečti z aktuálního snímku okna rohy zápisu a přibliž ho
   úryvkem (browser_evaluate); pak ulož snímek prvního prvku `.openseadragon-container` v rozlišení zařízení do
-  `pracovni/mza_<kniha>_<snímek>.png` (Playwright ukládá jen do složky projektu) a dál `vyrez.py` jako u jiných portálů:
+  `pracovni/mza_<kniha>_<snímek>.png` (klíč svazku ve `svazky.json` je `mza_<kniha>`, podle něj snímek najde `precteno.py`; Playwright ukládá jen do složky projektu) a dál `vyrez.py` jako u jiných portálů:
   ```js
   async () => {
     const [x0, y0, x1, y1] = [145, 435, 595, 500];   // rohy zápisu na snímku okna (CSS px)
@@ -405,7 +404,7 @@ svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
   ověření nepustí nebo MZA hlásí chybu, skonči a řekni to uživateli.
 - **Limit: počítej jen s 10–15 snímky denně.** Limit je na IP adresu – sdílí ho všichni ve stejné síti a platí i pro
   běžný prohlížeč uživatele; každé přiblížení se počítá (stahuje nové dlaždice). Než začneš, vyber s uživatelem snímky,
-  které opravdu potřebuješ (rejstřík, odhad snímku podle let), a do limitu se vejdi.
+  které opravdu potřebuješ (rejstřík, odhad snímku podle let), a do limitu se vejdi. Nejdřív zkus jmenný index PM Genealogie (níže).
 - **Blokace snímků (403/429):** stránka i ověření projdou, ale snímek zůstane bílý a dlaždice vrací 403 nebo 429.
   **Není to pomalé načítání – okamžitě přestaň**, nezkoušej znovu a řekni to uživateli. MZA počítá za delší dobu:
   blokace může přijít hned na první snímek i po dni klidu. Pauza aspoň celý den, pak zkus nejvýš jeden snímek.
@@ -470,9 +469,34 @@ svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
   a prázdné `data` – zkus jen jedno příjmení bez křestního jména a užší roky. Stránkování opakuje řádky.
 - Skeny některých polských far jsou i na Matricule (výše) nebo FamilySearch (níže).
 
+## PM Genealogie – jmenný index matrik (pmgenealogie.cz)
+Dobrovolnický index narozených, zemřelých a oddaných, zdarma a bez přihlášení. V prosinci 2026 asi 1,13 milionu záznamů
+(narození 564 tisíc, úmrtí 316 tisíc, sňatky 254 tisíc) z asi 1 080 knih: dvě třetiny MZA, dál SOA Praha (161),
+SOA Zámrsk (v indexu „SOA HK“, 122) a ZA Opava („ZAO“, 48); jižní, severní a západní Čechy skoro nic. Záznam uvádí rok, jména (u narození i rodiče), obec, **signaturu, stranu nebo folio** a archiv,
+takže vede rovnou ke knize a straně. U MZA (10–15 snímků denně) se vyplatí zeptat se nejdřív tady.
+- **Je kniha v indexu?** `https://pmgenealogie.cz/seznammatrik` (původce = farnost, signatura, roky, druh, archiv).
+  Index pokrývá jen vybrané knihy. Když tam kniha není, prázdný výsledek neříká nic.
+- **Dotaz** (nebo stejný formulář v prohlížeči); `Birth` = narození, `Death` = úmrtí, `Marriage` = sňatky:
+  ```bash
+  python3 -I tools/slusne.py curl -sS -G 'https://pmgenealogie.cz/Birth' --data-urlencode 'SearchString=Novotn_' \
+    --data-urlencode 'SearchString3=Babice' --data-urlencode 'SearchString4=1790' --data-urlencode 'SearchString5=1800' \
+    -o pracovni/pmg.html
+  ```
+  `SearchString` příjmení, `SearchString2` křestní jméno, `3` lokalita, `4` a `5` od roku a do roku, `6` signatura,
+  u narození `8` otec a `7` matka. `IsChecked=true` hledá i obdoby křestních jmen (Jan/Johann).
+- **Příjmení:** na diakritice nezáleží, `%` zastoupí cokoli, `_` jedno písmeno (`Dolež_l`). Když nic nenajdeš, zkus
+  `%Novák%`, jinak vypadnou příjmení s otazníkem nebo dovětkem. Ženy vede někdo jako Novák, jiný jako Nováková.
+  U křestních jmen `%` nefunguje.
+- **Zásah je vodítko, ne doklad.** Index píší lidé a příjmení v něm bývá převedené na dnešní tvar. Zápis přečti na
+  snímku, do té doby `prob`. Do deníku piš „index PM Genealogie, dotaz …“; prázdný výsledek je vždy jen
+  **NENALEZENO-ORIENT**.
+- **Šetrně:** soukromý web jednoho člověka, podmínky dalšího užití neuvádí. Jen jednotlivé dotazy na konkrétní rodinu
+  a obec, žádné stahování celých knih ani procházení všech stran výsledků. Záznamy z něj neposílej do indexu matrik;
+  tam patří jen to, co jsi sám přečetl na snímku.
+
 ## FamilySearch (přes uživatelův přihlášený prohlížeč)
 - Přihlášení je potřeba i na hledání v indexech. České matriky tam skoro zindexované nejsou (Slovensko ano, hlavně křty).
-- Jen když ho má uživatel otevřený a sám nabídne. Z kontextu stránky lze volat JSON API
+- Smíš ho navrhnout; pracuj jen v kartě, kterou uživatel otevřel a kde se sám přihlásil. Z kontextu stránky lze volat JSON API
   `https://www.familysearch.org/service/search/hr/v2/personas?q.surname=…&q.givenName=…&q.fatherGivenName=…&count=20`
   (`fetch(…, {credentials:'include'})`); výsledky v `entries[].content.gedcomx`.
 - Užitečné na indexy matrik a hroby (BillionGraves, Find a Grave). Výsledek je vodítko – ověř v matrice.
@@ -582,8 +606,8 @@ A když osoba „chybí“ v očekávaných matrikách (stěhovala se se službo
   „Hromadko Wenzel, Inft., IR. Nr. 98, 4. Marschkomp., Rokosnitz, 1881, Schuß …“. Pořadí je „Příjmení Jméno“, německy
   (Wenzel, Johann) a zkus i bez háčků; shodu potvrď obcí a ročníkem. Běžná příjmení mají tisíce výskytů – hledej
   vzácným příjmením nebo domovskou obcí v německém tvaru. Krajské noviny otiskovaly seznamy padlých okresu.
-  Padlí na frontě v domovské matrice zemřelých často nejsou. Kartotéka padlých VÚA je jen v Digitální badatelně MO
-  po registraci (stará databáze VÚA už neexistuje).
+  Padlí na frontě v domovské matrice zemřelých často nejsou. Neúplná databáze padlých VÚA je veřejná (výše,
+  Padlí v 1. světové válce), celá kartotéka jen v Digitální badatelně MO po registraci.
 - **Rizika:** jména se opakují a fulltext šumí („Winter“ = i zima, „Novák“ = nový obyvatel). Ztotožni jen při shodě víc údajů (bydliště,
   funkce navazující na matriku, časová posloupnost). Zdroj je „J“ (jiný pramen) – vodítko a příběh, ne náhrada matriky.
 - Výstřižky jsou skvělé na web: ulož do `dokumenty/noviny/`, přes `vyrez.py` a do `dokumenty.json`.

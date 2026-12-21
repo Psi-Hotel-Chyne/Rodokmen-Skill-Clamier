@@ -84,7 +84,9 @@ def ramec(kn):
     ys = [kniha.merc(b["lon"], b["lat"], Z)[1] for b in body.values()]
     cx0, cx1, cy0, cy1 = min(xs), max(xs), min(ys), max(ys)
     A = kniha.MAPA_W / kniha.MAPA_H
-    H = max((cy1 - cy0) / 0.56, (cx1 - cx0) / 0.80 / A)
+    lat = sum(b["lat"] for b in body.values()) / len(body)
+    H = max((cy1 - cy0) / 0.56, (cx1 - cx0) / 0.80 / A,
+            kniha.MAPA_MIN_KM / (40075.017 * math.cos(math.radians(lat)) / 2 ** Z))
     W = H * A
     x0 = (cx0 + cx1) / 2 - W / 2
     y0 = cy0 - 0.10 * H
@@ -100,6 +102,9 @@ def relief(kn):
     if not r:
         return
     x0, y0, x1, y1 = r
+    if (x1 - x0) * (y1 - y0) > 600:   # obec za mořem: tisíce dlaždic a na mapě stejně nic nepoznáš
+        print("  reliéf: obce jsou příliš daleko od sebe, mapa v knize bude bez něj")
+        return
     tiles = {}
     for tx in range(int(x0), int(x1) + 1):
         for ty in range(int(y0), int(y1) + 1):

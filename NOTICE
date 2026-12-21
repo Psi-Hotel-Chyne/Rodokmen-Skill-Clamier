@@ -15,6 +15,10 @@ Výzkumné postupy forku rodokmen v2 zčásti přebírají z genealogy-research
   https://github.com/sliday/genealogy-research
   Copyright (c) 2026 Stas Kulesh – MIT License.
 
+Seznam zaměnitelných písmen kurentu (reference/matriky.md) vychází z nástroje tools/quizgen/similarity.py projektu
+  https://github.com/MarkusNeusinger/kurrentschrift
+  (kód pod licencí MIT), doplněný o záměny už popsané v návodu.
+
 Mapové podklady tištěné knihy (tools/kniha_podklady.py, ukázka v skills/rodokmen/template/ukazka_kniha/):
   II. vojenské mapování (1836–1852), CENIA, https://gis.cenia.cz;
   reliéf z Mapzen/AWS Terrain Tiles (https://registry.opendata.aws/terrain-tiles/, zdroje dat SRTM, Copernicus a další);

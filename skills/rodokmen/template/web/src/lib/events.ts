@@ -92,7 +92,7 @@ function impliedRecord(p: Life, e: LifeEvent, lang: Lang): { record: RecordEntry
   if (e.date?.q === 'before' && e.type === 'death') {
     const r = one(mine.filter((x) => x.kind === 'O' && yearOf(x) === e.date!.y && !own.has(x.key)));
     if (!r) return null;
-    const note = lang === 'cs' ? `Ve sňatku z roku ${yearOf(r)} je uveden jako zemřelý.` : `The marriage of ${yearOf(r)} names ${p.sex === 'F' ? 'her' : 'him'} as already dead.`;
+    const note = lang === 'cs' ? `Ve sňatku z roku ${yearOf(r)} je ${p.sex === 'F' ? 'uvedena jako zemřelá' : 'uveden jako zemřelý'}.` : `The marriage of ${yearOf(r)} names ${p.sex === 'F' ? 'her' : 'him'} as already dead.`;
     return { record: r, note };
   }
   if (/poznámk\w*[^)]*\b(?:křtu|křtě)/.test(raw)) {
@@ -115,7 +115,7 @@ function impliedRecord(p: Life, e: LifeEvent, lang: Lang): { record: RecordEntry
 function sourceOf(p: Life, e: LifeEvent, lang: Lang): Row['source'] {
   const cs = lang === 'cs';
   // A register entry on a probable person fits, but we do not know for sure that it is about him or her.
-  const probNote = cs ? 'Zápis sedí, ale jistě nevíme, že je o něm.' : 'The entry fits, but we are not sure it is about this person.';
+  const probNote = cs ? `Zápis sedí, ale jistě nevíme, že je o ${p.sex === 'F' ? 'ní' : 'něm'}.` : 'The entry fits, but we are not sure it is about this person.';
   const withRecord = (record: RecordEntry, note?: string): Row['source'] => p.st === 'prob'
     ? { kind: 'prob', record, note: [note, probNote].filter(Boolean).join(' ') }
     : { kind: 'doc', record, note };

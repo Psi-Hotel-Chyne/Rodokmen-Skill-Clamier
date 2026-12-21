@@ -4,7 +4,7 @@
 // (src/pages/strom/karta/), so record text and life rows never travel with the fan.
 import { site } from './site';
 import { joinNames } from '../i18n/relations';
-import { ROOTS, VIEWER_IDS, relationText, who, yearsOf } from './people';
+import { ROOTS, VIEWER_IDS, relationText, rootsWord, who, yearsOf } from './people';
 import { createFan, type FanData, type FanPerson } from './fan-core';
 import { link } from './links';
 import { href, useT, type Key, type Lang } from '../i18n';
@@ -55,9 +55,9 @@ export function fanData(lang: Lang): FanData {
   S.us = joinNames(three.map((w) => firstName(w.given)), lang);
   S.us_life = t('strom.us_life', { years: joinNames(born.map(String), lang) });
   if (ROOTS.length === 1) S.us_short = S.us;
-  else S.us_short = t('strom.us_short', { n: lang === 'cs' ? ({ 2: 'dva', 3: 'tři', 4: 'čtyři', 5: 'pět' } as Record<number, string>)[ROOTS.length] ?? String(ROOTS.length) : ({ 2: 'two', 3: 'three', 4: 'four', 5: 'five' } as Record<number, string>)[ROOTS.length] ?? String(ROOTS.length) });
-  S.us_stats = t('strom.us_stats', {
-    ancestors: t.n('n.ancestors', anc.length),
+  else S.us_short = t('strom.us_short', { n: rootsWord(lang) });
+  S.us_stats = !anc.length ? '' : t('strom.us_stats', {
+    ancestors: t.n('n.ancestors_acc', anc.length),
     generations: t.n('n.generations_in', Math.max(...anc.map((p) => p.gen))),
     documented: t.num(anc.filter((p) => p.st === 'doc').length),
   });

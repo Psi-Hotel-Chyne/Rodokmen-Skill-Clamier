@@ -1,10 +1,67 @@
 # Co je nového
 
 Změny ve skillu rodokmen, nejnovější verze nahoře. Každá verze má na GitHubu i
-[vydání (Releases)](https://github.com/sarsonj/rodokmen-skill/releases) – kdo chce dostávat upozornění,
+[vydání (Releases)](https://github.com/lunashirley/rodokmen-matrika/releases) – kdo chce dostávat upozornění,
 dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
+
+## 1.4.3 – 21. 12. 2026
+
+Oprava soukromí žijících lidí, kontrola celého skillu a lepší hledání předků. **Kdo má web, ať projekt aktualizuje a web
+znovu nasadí.** Po aktualizaci může `kontrola.py` nebo stavba webu hlásit CHYBU u lidí, které dřív pustila; hláška řekne, co doplnit.
+
+**Bádání**
+- **`doc` potřebuje dvě věci:** zápis přečtený na snímku a dva nezávislé znaky, že je to náš člověk. Dobře přečtený křest
+  jiného Jana Nováka zůstává `prob`. Kandidáti stejného jména se zapisují do tabulky i s tím, čím jsou vyloučení.
+- **Který archiv:** okresy Semily, Havlíčkův Brod, Pelhřimov a Prostějov patří jinam než dnešní kraj. Dřív návod posílal
+  hledání do špatného archivu.
+- **Věk při úmrtí** nikoho sám nevylučuje a křest se podle něj hledá v širším okně.
+- Nový postup, když znáš příjmení, ale ne obec. Příjmení po gruntu, prarodiče v matrikách a úřední výpisy popsané přesněji.
+- `precteno.py` najde i snímky obrazovky z MZA a Třeboně (`mza_1234_16.png`), takže se nestahují podruhé, a u řádků deníku
+  ukáže výsledek. `kontrola.py` hlásí CHYBU u osoby `doc` jen podle rejstříku.
+- `ged_import.py` dá přednost pokrevním rodičům před adoptivními a dvojí rodiče ohlásí.
+
+**Soukromí**
+- Import z GEDCOM (`ged_import.py --osoby`) dá u žijících jen jméno a rok narození. Dřív šly do dat, a tak i na web, všechny
+  údaje ze stromu.
+- Předek narozený v posledních 100 letech bez úmrtí má na webu jen základní údaje, i když u něj chybí poznámka „Žijící“;
+  `kontrola.py` ho hlásí jako CHYBU. Kdo zemřel neznámo kdy, má `y="1930–?"`.
+- Dítě do 18 let v `ZIJICI` bez `minor=True` zastaví stavbu webu.
+- Obrázek vyřazený z dat zmizí i z webu. Stránka Co přibylo neukazuje změny jmen žijících.
+- Kontrola citlivých slov zná i rozvedený, nemoc, onemocněl, dlužil a čte texty Jak se žilo.
+- Export do GEDCOM chrání i boční příbuzné bez roku, lidi mimo zvolený kořen a jejich fotky a zápisy.
+
+**Opravy webu**
+- Web nového projektu bez míst, příběhu a zajímavostí jde postavit; prázdné oddíly se neukážou.
+- Víc odpovědí na rodinnou otázku funguje i na Netlify, v Dockeru a na Apache (dřív se tam nepřihlásil nikdo).
+- Mapa míst ukáže i obce mimo české země; obec za mořem přitom ostatní z mapy nevytlačí.
+- Úložiště pro Doplnit na Cloudflare se jmenuje podle webu, takže se dva rodokmeny na jednom účtu nepopletou.
+- Čeština u malých stromů a u žen („Naši 3 předci žili“, „uvedena jako zemřelá“), „vy dva“ podle počtu sourozenců.
+
+**Opravy knihy**
+- Dlouhá vzpomínka z knihy nezmizí, vytiskne se v kapitole; vzpomínky mimo knihu nástroj vypíše.
+- Správně 2. pád (Zdeňka, Marcela, Soni), věk v otázkách pro rodinu, tvary pro ženy a měřítko mapy u blízkých obcí.
+- Příbuzný, který může žít, má v knize jen jméno, i když je rok jen v textu.
+
+**Opravy nástrojů**
+- Brzda: když archiv odmítne jeden proces, zastaví se i ty, které už čekají; tři chyby spojení se počítají i mezi
+  samostatnými příkazy a `curl --retry` ji neobejde. Hlídač pozná i `py -3.12`, plnou cestu k Pythonu a adresu bez https.
+- `sdileni.py` po odeslání nechá ve frontě, co neodešlo. `ftb_export.py` nepřepíše hotový soubor. `ramecek.py` nemaže poznámku.
+- GEDCOM: data křtu a pohřbu zůstanou křtem a pohřbem, „† po 1990“ už není rok úmrtí, čte i měsíce psané „Jan“.
+- `aron_img.py` a `anno_snap.py` neuloží chybovou odpověď archivu do mezipaměti.
+- Nástroje starého pražského katalogu (`ahmp_*`) jsou pryč, katalog skončil 30. 11. 2026.
+
+**Návody**
+- **Hledání podle příjmení v PM Genealogie** (pmgenealogie.cz): dobrovolnický index asi 1,1 milionu záznamů, ze dvou
+  třetin z knih MZA Brno. Dá signaturu a stranu dřív, než otevřeš první snímek, a šetří denní limit MZA. Zásah je
+  vodítko, zápis se vždy čte na snímku.
+- **Kniha bez rejstříku:** kdy se vyplatí nechat ji strojově přečíst přes index matrik, jakou přesnost čekat, co se
+  přitom zveřejní a které archivy do OCR služeb neposílat. Formulář odesílá vždy uživatel.
+- **Čtení kurentu:** seznam písmen, která se snadno zamění, na zkoušení jiných podob příjmení. Jména, na kterých stojí
+  ztotožnění, se čtou dvakrát.
+- **Lhůty:** knihy zemřelých jdou do archivu po 75 letech, ne po 30; po 30 letech vydá zápis komukoli matriční úřad.
+- Náhled webu běží na portu 4340. Návod k webu (`RUNBOOK.md`) odpovídá tomu, jak se web opravdu nasazuje.
 
 ## 1.4.2 – 21. 12. 2026
 

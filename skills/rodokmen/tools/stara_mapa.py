@@ -15,7 +15,7 @@ Web obrázek umístí stejně jako výřezy: afinně podle tří rohů (src/scri
 (EPSG:5514), proto převod WGS84 <-> S-JTSK níže (Křovák, Helmert podle ČÚZK; ověřeno na adresních bodech RÚIAN,
 odchylka pod 1 m). Když se domy obce změní, spusť nástroj pro tu obec znovu.
 """
-import glob, json, math, os, shutil, subprocess, sys, tempfile, urllib.request
+import glob, json, math, shutil, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
 
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import slusne  # noqa: E402,F401 – brzda (tools/slusne.py)

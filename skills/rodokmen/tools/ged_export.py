@@ -228,7 +228,10 @@ def parse_fact(fact, places, partner_names=()):
     tag = MARKERS.get(fact[:1])
     if not tag:
         return None
-    tokens = re.sub(r"(\d)\(\?\)", r"\1 (?)", fact[1:]).split()   # „1913(?)“ = „1913 (?)“
+    # „* (křest) 14. 2. 1861 Holice“, „† (pohřeb) …“ z importu stromu: datum patří křtu/pohřbu, ne narození/úmrtí
+    m = re.match(r"\s*\((křest|pohřeb)\)\s*(?=\S)", fact[1:])
+    gtag = {"křest": "CHR", "pohřeb": "BURI"}[m[1]] if m else tag
+    tokens = re.sub(r"(\d)\(\?\)", r"\1 (?)", fact[1 + (m.end() if m else 0):]).split()   # „1913(?)“ = „1913 (?)“
     i, unsure = 0, False
     def nxt_date(j):   # samotné „–“ nebo „(?)“ patří k datu, jen když za ním datum pokračuje
         return j < len(tokens) and DATE_TOKEN.match(tokens[j]) and re.search(r"\d", tokens[j])
@@ -329,7 +332,7 @@ def parse_fact(fact, places, partner_names=()):
         if plac and not plac[:1].isupper():            # „v Holicích“ – nejde o název obce, jen poznámka
             notes.append(plac)
             plac = ""
-    return dict(tag=tag, date=date, date_ok=ok, date_text=date_text, plac=plac, place=entry, addr=addr,
+    return dict(tag=tag, gtag=gtag, date=date, date_ok=ok, date_text=date_text, plac=plac, place=entry, addr=addr,
                 notes=notes, extra=extra.strip(), cause=cause, unclear=unclear, raw=fact, year=year(date_text))
 
 
@@ -358,12 +361,13 @@ def coord(v, pos, neg):
 
 def life_years(p, events):
     by = next((e["year"] for e in events if e["tag"] == "BIRT" and e["year"]), None)
-    dy = next((e["year"] for e in events if e["tag"] == "DEAT" and e["year"]), None)
+    # „† po 1990“ = kdy zemřel, se neví: rok není rok úmrtí, rozhodne narození
+    dy = next((e["year"] for e in events if e["tag"] == "DEAT" and e["year"] and not e["date"].startswith("AFT")), None)
     died = any(e["tag"] == "DEAT" for e in events)
     y = (p.get("y") or "").strip()
     head, dash, tail = y.partition("–")
     if y.startswith("†"):
-        died, dy = True, dy or year(y)
+        died, dy = True, dy or (None if re.search(r"\bpo\b", y) else year(y))
     elif dash and year(tail) and not re.search(r"\bpo\b", tail):
         died, dy = True, dy or year(tail)
     if by is None and not y.startswith(("†", "?")) and year(head):
@@ -386,11 +390,17 @@ def is_protected(p, events, now, est_birth=None):
     return now - by < LIVING_BIRTH_YEARS
 
 
-def side_protected(n, now):
-    """Boční příbuzný „Josef Novák (1865–1920)“: chráněný, když může žít nebo zemřel nedávno."""
+def side_protected(n, now, t="", anchor_birth=None):
+    """Boční příbuzný „Josef Novák (1865–1920)“: chráněný, když může žít nebo zemřel nedávno. Z popisu `t` bere jen
+    „* rok“ (jiné roky bývají o rodičích či manželovi); bez roku rozhoduje věk předka, u kterého je zapsaný (dítě
+    bývá až o 45 let mladší)."""
+    if re.search(r"(?i)\bžij", f"{n} {t}"):
+        return True
     ys = [int(x) for x in re.findall(r"\b\d{4}\b", n)]
     if not ys:
-        return False
+        ys = [int(x) for x in re.findall(r"\*\s*[\d.\s]*?(\d{4})", t)[:1]]
+    if not ys:
+        return anchor_birth is not None and now - anchor_birth < LIVING_BIRTH_YEARS + 45
     if len(ys) == 1 and "†" not in n:
         return now - ys[0] < LIVING_BIRTH_YEARS
     return now - ys[-1] < RECENT_YEARS
@@ -436,6 +446,7 @@ class Export:
                 self.warn.append(f"SAME {a} -> {c}: osoba {c} je zástupná nebo chybí, alias vynechán")
                 del SAME[a]
         self.persons = [k for k in sorted(P) if k not in SAME and not placeholder(P[k])]
+        self.everyone = list(self.persons)   # i mimo --koren: ochrana sdílených zápisů a fotek platí pro celý projekt
         if self.root is not None:
             r = SAME.get(self.root, self.root)
             if r not in P or placeholder(P[r]):
@@ -505,7 +516,7 @@ class Export:
     # --- příprava osob ---
     def prepare(self):
         self.info = {}
-        for k in self.persons:
+        for k in self.everyone:
             p = self.P[k]
             facts = [f for f in p.get("f", []) if not f.startswith("TÁŽ OSOBA")]
             events, free, marr = [], [], []
@@ -517,9 +528,9 @@ class Export:
                     marr.append(e)
                 else:
                     events.append(e)
-                if e is not None and not e["date_ok"]:
+                if e is not None and not e["date_ok"] and k in self.pset:
                     self.unparsed.append(f"{k} {p['n']}: datum „{e['date_text']}“ ve faktu „{f}“")
-                if e is not None and e["unclear"]:
+                if e is not None and e["unclear"] and k in self.pset:
                     self.unclear.append(f"{k} {p['n']}: „{f}“")
             by, dy, died = life_years(p, events)
             est = None
@@ -533,9 +544,10 @@ class Export:
                     est = self.now
             prot = not self.living and is_protected(p, events, self.now, est)
             recent = not self.living and (dy or by or est or 0) > self.now - RECENT_YEARS
-            self.info[k] = dict(events=events, free=free, marr=marr, protected=prot, recent=recent, died=died)
+            self.info[k] = dict(events=events, free=free, marr=marr, protected=prot, recent=recent, died=died,
+                                birth=by or est or (dy - 60 if dy else None))
             if prot:
-                self.stats["protected"] += 1
+                self.stats["protected"] += k in self.pset
                 self.stats["rec_protected"].update(self.records_of(k))
 
     # --- rodiny ---
@@ -684,7 +696,7 @@ class Export:
 
     # --- výstup ---
     def event_lines(self, e, recs, st, level=1):
-        out = [f"{level} {e['tag']}"]
+        out = [f"{level} {e['gtag']}"]
         if e["date"]:
             out.append(f"{level + 1} DATE {e['date']}")
         if e["plac"]:
@@ -712,14 +724,17 @@ class Export:
             return L
         clean = re.sub(r"\s+", " ", re.sub(r"\([^)]*\)", "", p["n"]).replace("?", "")).strip()
         parts = clean.split()
+        suffix = parts.pop() if len(parts) > 2 and parts[-1] in ("ml.", "st.", "mladší", "starší") else ""
         given, surname = " ".join(parts[:-1]), parts[-1] if parts else ""
         if len(parts) == 1:
             given, surname = parts[0], ""
-        L += [f"1 NAME {given} /{surname}/".replace("  ", " ")]
+        L += [f"1 NAME {given} /{surname}/ {suffix}".replace("  ", " ").rstrip()]
         if given:
             L.append(f"2 GIVN {given}")
         if surname:
             L.append(f"2 SURN {surname}")
+        if suffix:
+            L.append(f"2 NSFX {suffix}")
         st = p.get("st", "unk")
         self._cited = []
         by_event, used = self.match_records(k)
@@ -771,7 +786,7 @@ class Export:
         for s in self.SIDE:
             if self.canon(s.get("k")) != k:
                 continue
-            if not self.living and side_protected(s.get("n", ""), self.now):
+            if not self.living and side_protected(s.get("n", ""), self.now, s.get("t", ""), self.info[k]["birth"]):
                 self.stats["side_skipped"] += 1
                 continue
             L += gtext(1, "NOTE", "Příbuzný: " + s.get("n", "") + (" – " + s["t"] if s.get("t") else ""))
@@ -816,6 +831,13 @@ class Export:
                 L += self.citation(2, r, st)
         return L
 
+    def doc_protected(self, o):
+        """Osoba na fotce či dokumentu je chráněná: číslo předka i mimo --koren, nebo id žijícího ze ZIJICI."""
+        if not isinstance(o, int):
+            return True
+        inf = self.info.get(self.SAME.get(o, o))
+        return bool(inf and inf["protected"])
+
     def documents(self):
         """Rodinné fotky a dokumenty (dokumenty.json) → OBJE u osob; portrét s _PRIM Y."""
         self.portrait, self.doc_links = {}, {}
@@ -828,7 +850,7 @@ class Export:
             persons = list(dict.fromkeys(c for c in (self.canon(k) for k in d.get("osoby", [])) if c))
             if not persons:
                 continue
-            if not self.living and any(self.info[c]["protected"] for c in persons):
+            if not self.living and any(self.doc_protected(o) for o in d.get("osoby", [])):
                 self.stats["docs_skipped"] += 1
                 continue
             if is_portrait(key):
@@ -1053,7 +1075,7 @@ class Export:
             ind, out = self.tree_ind[self.P[k]["ged"]], []
             for tag, label in (("BIRT", "narození"), ("DEAT", "úmrtí")):
                 ty = next((year(s["val"]) for e in self.tree_sub(ind, tag) for s in e["_sub"] if s["tag"] == "DATE"), None)
-                oy = next((e["year"] for e in self.info[k]["events"] if e["tag"] == tag and e.get("year")), None)
+                oy = next((e["year"] for e in self.info[k]["events"] if e["gtag"] == tag and e.get("year")), None)
                 if ty and oy and ty != oy:
                     out.append(f"{label}: strom {ty} × projekt {oy}" + (" (doloženo zápisem)" if self.P[k].get("st") == "doc" else ""))
             return out

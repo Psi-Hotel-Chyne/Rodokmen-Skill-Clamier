@@ -265,6 +265,21 @@ def pockej(url_nebo_host, obrazek=None):
         _uloz(path, st)
     if slot > ted:
         time.sleep(slot - ted)
+        if _stopka_mezitim(path):   # archiv mezitím odmítl jiný proces nebo vlákno
+            with _Zamek(path + ".lock"):
+                st = _nacti(path)
+            if st.get("stop", 0) > time.time():
+                _ohlas(skupina, st)
+                raise Zastaveno(KOD)
+
+
+def _stopka_mezitim(path):
+    """Bez zámku: na Windows se na něj čeká po celé sekundě a zpožděné dotazy by pak odešly naráz. Konec stopky proto
+    drží i čas souboru <stav>.stop; po odblokování může být starší, rozhoduje vždy stav pod zámkem."""
+    try:
+        return os.stat(path + ".stop").st_mtime > time.time()
+    except OSError:
+        return _pamet.get(path, {}).get("stop", 0) > time.time()
 
 
 def zastav(host, duvod):
@@ -280,20 +295,35 @@ def zastav(host, duvod):
             st.update(stop=ted + STOPKY[min(len(odm), len(STOPKY)) - 1], duvod=duvod,
                       kdy=time.strftime("%Y-%m-%d %H:%M"), odmitnuti=odm, poradi=len(odm))
             _uloz(path, st)
+            if not path.startswith("pamet:"):
+                open(path + ".stop", "w").close()
+                os.utime(path + ".stop", (st["stop"], st["stop"]))
     _ohlas(skupina, st)
     raise Zastaveno(KOD)
 
 
-_selhani = {}
-
-
 def _spojeni_selhalo(host, e):
+    """Počítadlo je v souboru: každý `slusne.py curl` je nový proces a v paměti by začínal vždy od nuly."""
     skupina, _ = _skupina(host)
     if not skupina:
         return
-    _selhani[skupina] = _selhani.get(skupina, 0) + 1
-    if _selhani[skupina] >= 3:
+    path = _cesta(skupina)
+    with _Zamek(path + ".lock"):
+        ted = time.time()
+        casy = [t for t in _nacti(path + ".selhani").get("casy", []) if t > ted - STOPKY[0]] + [ted]
+        _uloz(path + ".selhani", {"casy": casy})
+    if len(casy) >= 3:
+        _zapomen_selhani(path)
         zastav(host, f"3 nepovedená spojení za sebou ({type(e).__name__}) – archiv neodpovídá nebo nás zablokoval")
+
+
+def _zapomen_selhani(path):
+    _pamet.pop(path + ".selhani", None)
+    if os.path.exists(path + ".selhani"):
+        try:
+            os.remove(path + ".selhani")
+        except OSError:   # právě ho drží jiný proces; smaže ho další odpověď
+            pass
 
 
 # Kramerius: 403 u stránek, OCR a obrázků neveřejného díla (autorský zákon, licence) není blokace – dílo jen není
@@ -306,7 +336,7 @@ def kontroluj_odpoved(host, status, obrazek, telo=None, cesta=None):
     skupina, _ = _skupina(host)
     if not skupina:
         return
-    _selhani.pop(skupina, None)
+    _zapomen_selhani(_cesta(skupina))
     if status == 403 and cesta and KRAMERIUS.search(host or "") and KRAMERIUS_DILO.search(cesta):
         print(f"slusne: HTTP 403 u {host} – dílo není veřejně dostupné (licence), nejde o blokaci; web nezastavuji. "
               "Neveřejná díla jdou číst jen v badatelně knihovny.", file=sys.stderr)
@@ -622,6 +652,8 @@ def _curl(args):
         extra = []
     else:
         extra = ["-w", (vlastni or "") + znacka]
+    if any(a.startswith("--retry") for a in args):   # opakování po 429/503 by šlo mimo brzdu
+        extra += ["--retry", "0"]
     p = _bez_prepisu(subprocess.run, [real, *args, *extra], stderr=subprocess.PIPE)
     err = p.stderr.decode("utf-8", "replace").replace("\r\n", "\n")   # curl na Windows píše do stderr \r\n
     kody = re.findall(r"^@@slusne (\d+) (\S*)$", err, re.M)
@@ -745,7 +777,7 @@ def _odblokuj(web=None):
 
 
 def main(argv):
-    for s in (sys.stdout, sys.stderr):   # hlášky česky i na Windows bez -X utf8 (např. z curl() v ahmp_search.sh)
+    for s in (sys.stdout, sys.stderr):   # hlášky česky i na Windows bez -X utf8 (např. z curl() v matricula_dl.sh)
         if hasattr(s, "reconfigure"):
             s.reconfigure(encoding="utf-8", errors="replace")
     if hasattr(sys.stdin, "reconfigure"):   # kód ze vstupu („slusne.py -“) je UTF-8, na Windows ne cp1250

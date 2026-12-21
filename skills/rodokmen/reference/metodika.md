@@ -9,7 +9,9 @@ z nich brát snímky: `portaly.md`, formát dat: `data.md`.
   tatáž usedlost. **Přečíslování** (po požáru, novou výstavbou, ve městech a předměstích) rozdělí ves; jeden dům mívá
   v čase dvě čísla. Pochybnost ověř na indikační skice stabilního katastru 1824–43 (`portaly.md` → Starší prameny).
 - **Jméno po chalupě (vulgo).** „Wenzel Schmid vulgo Bauer“ – jméno gruntu přežije výměnu držitele a přejde i na
-  zetě, který se přiženil. **Není to příjmení:** když se „příjmení“ při převzetí statku změní, vysvětlí to gruntovní kniha.
+  zetě, který se přiženil. V matrice se
+  ale příjmením stát může: když se „příjmení“ při převzetí statku změní, vysvětlí to gruntovní kniha. U přiženěného
+  muže hledej křest pod jménem jeho otce z oddacího zápisu, ne pod jménem gruntu; do dat piš obě jména.
 - **Kmotři a svědci (okruh rodiny a sousedů).** Stejné tři kmotrovské páry u osmi křtů 1790–1810 = jedna rodina;
   změna kmotrů může znamenat nové manželství. Pozor: kmotři často pocházeli z ustálených „kmotrovských“ rodin, nejsou
   to nutně příbuzní. **Protitest:** stejný kmotrovský pár spojí dvě domácnosti, jen když ho **nepoužívá i soupeřící
@@ -44,10 +46,13 @@ z nich brát snímky: `portaly.md`, formát dat: `data.md`.
 - **Nezávislý znak = jiný řetěz, ne jiná adresa.** Zápis, jeho řádek v indexu FamilySearch, AI přepis a strom
   opsaný z indexu jsou jeden pramen. Tři zápisy se stejným oznamovatelem se počítají jednou.
 - **Věky napříč událostmi musí sedět** (sňatek, úmrtí, sčítání): odvozený rok narození o 6–10 let jinak je
-  podezřelý, víc než 10 let = dva lidé, ne „trochu jiný věk“. Totéž ověř u sňatků v týž den (dva otcové stejného
+  podezřelý, u sňatku a sčítání je víc než 10 let silný znak dvou lidí. **Věk starého člověka při úmrtí** bývá
+  o 5–10 let vyšší, výjimečně o 15–20, a sám nikoho nevylučuje (`matriky.md` → Odhad roků). Totéž ověř u sňatků v týž den (dva otcové stejného
   jména mohli oženit děti týž den).
 - **Příbuzenství se staví po jednotlivých vazbách:** dítě nepřipiš otcově manželce, dokud není doložené, že je
   matkou; společné bydlení ≠ manželství; stejné příjmení ≠ sourozenci.
+- **Víc kandidátů stejného jména:** než vybereš, sepiš je do tabulky v `data/kandidati.md` – křest, rodiče, dům, manželka, úmrtí
+  a **čím je vyloučený**. Vybraný je `doc`, až když jsou ostatní vyloučení zápisem; „tenhle sedí nejlíp“ je `prob`.
 - **Bratranci stejného jména v jedné vsi:** dům sám nestačí (bydleli vedle sebe i v jednom domě) – žádej rodiče **a** manželku.
 - **Vdova znovu vdaná** vystupuje pod dvěma příjmeními po mužích: spojuj podle **rodného příjmení a jména otce**
   v obou oddacích zápisech.
@@ -101,7 +106,7 @@ neoznačené negativy hromadí (stovka řádků, z nich pár s rozlišením) a p
 po neoznačeném kole našla, co první kolo minulo (jiná farnost, přeskočený snímek, nepoužitý rejstřík).
 
 **Tvrzení o fondu je taky záporný výsledek.** „Archiv X má jen tyto farnosti“ nebo „matriky obce Y nejsou online“
-zapiš s dotazem, kterým jsi to zjistil, a ověř podle tabulky příslušnosti v `portaly.md` (rozhoduje okres, ne farnost).
+zapiš s dotazem, kterým jsi to zjistil, a ověř podle tabulky příslušnosti v `portaly.md` (rozhoduje okres, ne farnost ani dnešní kraj).
 Takové tvrzení bez dotazu jednou poslalo hledání na týden do špatného archivu.
 
 Než zapíšeš záporný výsledek, ověř:
@@ -149,7 +154,7 @@ Hledání, které se stejnými parametry nic nenašlo, neopakuj. **Nejdřív hle
 - **Sňatek nenalezen:** fara nevěsty, městská fara, roky před začátkem knihy, druhé sňatky (*viduus / vidua*) obou.
 - **Jeden otec, dvě manželky:** stejný muž je otcem ve dvou manželstvích → hledej jeho sňatek jako vdovce. Může to
   schovávat i předka, který je v rodokmenu dvakrát.
-- **Slova o příbuzenství v zápisu:** *gener, socer, privignus, vitricus* (slovníček v `matriky.md`), *generis N.*
+- **Slova o příbuzenství v zápisu:** *gener, socer, privignus, vitricus* (slovníček v `matriky.md`), *generi N.* (zeť N.)
 - **Sňatky v týž den:** děti jednoho otce se často braly v jeden den (ale ověř věky, viz výše).
 - **Pod jakým příjmením je žena zapsaná:** vlastním, matčiným, po domě, nebo omylem písaře. Rozhoduje oddací zápis.
 - **Soupisy duší** (*status animarum*) a **biřmovací matriky** (děti 7–14 let s kmotrem, někdy s otcem a vsí) zařadí
@@ -167,6 +172,14 @@ Hledání, které se stejnými parametry nic nenašlo, neopakuj. **Nejdřív hle
 - **Index vždy dočti na snímku:** indexy vynechávají roky, pletou data a pokrývají jen část druhů zápisů.
 - **Pastevci, čeledíni a deputátníci:** sepiš všechny události domácnosti podle dvorů panství, pak hledej v dalších
   dvorech téhož majitele a jejich farách, mezi kmotry stejného řemesla a v knihách jiného vyznání.
+
+### Znáš příjmení, ale ne obec
+Od nejlevnějšího, snímky z archivu s denním limitem až nakonec:
+1. **Rodinné doklady a nejmladší úmrtí:** domovský list, vojenská knížka, oddací list, parte; úmrtní zápis 20. století
+   uvádí místo narození i rodiče.
+2. **Jmenné indexy bez snímků:** `sdileni.py hledej "Příjmení" --vse`, na Moravě PM Genealogie bez obce (`portaly.md`).
+3. **Kde se jméno drží:** kdejsme.cz po okresech; u vzácného příjmení napoví farnost, u běžného nic neznamená.
+4. **Teprve pak matriky** obcí, na které ukázaly aspoň dvě stopy. Obec jen z rozšíření jména je domněnka, ne vazba.
 
 ## Mrtvé body – co zkusit, v tomto pořadí
 - **Před 1784 (staré matriky chybí nebo nestačí):** 1. starší společné knihy N/O/Z přečíst celé (nejen rejstřík)

@@ -42,12 +42,42 @@ Ve smyčce Fáze 2, krok 3 (Najdi svazek), **před otevřením knihy**:
 Mapa i index jsou jen nápověda: odhad snímku může být o pár snímků vedle a cizí čtení může být chybné.
 Nemá-li mapa obec ani knihu, postupuj jako dřív (portály v `portaly.md`).
 
+## Kniha bez rejstříku: strojové čtení celé knihy
+
+Index matrik umí nechat přečíst celou knihu: někdo přepíše 70 řádků jednoho písaře, model se na nich naučí jeho ruku
+a přečte zbytek. Vyplatí se u knihy, do které se budeš vracet (rod žil ve vsi několik generací, rejstřík chybí). Na
+jeden zápis se známým rokem je rychlejší listovat.
+
+1. **Není už přečtená?** `sdileni.py kniha <klíč>` ukáže přečtené zápisy, `sdileni.py shody` prohledá i strojový text
+   knih z obcí projektu.
+2. **Nabídni to uživateli, sám nic neodesílej.** Na stránce [Pomoci číst](https://pe-pan.github.io/matriky-index/cist.html)
+   si vybere knihu. Připraví se kniha z Východočeských archivů (SOA Zámrsk, několik hodin) a z Porta fontium
+   (schvaluje správce, i několik dní). Řekni mu předem: žádost je veřejná na GitHubu bez jeho jména, přepis vyjde pod
+   CC BY 4.0 se jménem, které si napíše, a e-mail je nepovinný. Formulář odesílá on.
+3. **Přepis 70 řádků** udělá uživatel na stránce, nebo Claude. Claudův přepis je drahý (autoři indexu uvádějí
+   5–20 milionů tokenů na písaře, většinou levnější opakované čtení; v cenách API asi 3–9 USD), proto se předem zeptej. Každý písař se přepisuje zvlášť.
+4. **Výsledek je hledáček, ne doklad.** Najdi v něm snímek, zápis přečti sám. Prázdné hledání je **NENALEZENO-ORIENT**.
+
+Co čekat ([pokusy indexu](https://github.com/pe-pan/matriky-index/blob/main/docs/STROJOVE-CTENI.md), prosinec 2026;
+malé vzorky, vzorem byl většinou přepis Clauda, který člověk nekontroloval):
+
+| Písmo | Správně přečtené znaky, model naučený na písaře | PERO OCR bez učení |
+|---|---|---|
+| čeština 17.–18. století | 76–90 % | 56–62 % |
+| latina 18. století, souvislý text | 81–89 % | 75–82 % |
+| německý kurent 19. století (jediný písař) | 70–73 % | 66 % |
+
+**Jiné archivy:** snímky z archivů, které nástroje nepouštějí nebo stahování omezují (SOA Třeboň, SOA Praha, ZA Opava,
+MZA, AHMP), do OCR služeb neposílej. [PERO OCR](https://pero-ocr.fit.vutbr.cz/) (VUT Brno) je pro osobní použití zdarma,
+ale chce účet a nahrané snímky může použít k učení. Rozhodnutí i nahrání nech na uživateli a předem s ním ověř podmínky
+archivu.
+
 ## Zápis (automaticky, bez ptaní)
 
 - **Body ze zápisů** se vytvoří samy: každý zápis v `data/zaznamy.json` (svazek + snímek + druh + rok) je orientační
   bod. Nic dalšího nedělej.
 - **Body z listování** zapiš jen tam, kde se v knize orientuješ a nic nezapisuješ – začátek roku nebo vsi, začátek
-  rejstříku, skok ve stránkování: `python3 -I tools/sdileni.py bod <klíč svazku> <snímek> rok=1785 ves=Lhota strana=fol. 12`
+  rejstříku, skok ve stránkování: `python3 -I tools/sdileni.py bod <klíč svazku> <snímek> rok=1785 ves=Lhota "strana=fol. 12"`
   (`rejstrik=A–C` u rejstříku). Jeden příkaz na snímek, který jsi stejně otevřel; bez jmen osob.
 - **Zápisy pro index** jsou zápisy se záznamem v `zaznamy.json` a přepisem v `prepisy.json`, starší lhůt indexu
   (narození 100 let, sňatky a úmrtí 75 let). Zápis, který už v indexu je od někoho jiného nebo čtený jiným modelem,

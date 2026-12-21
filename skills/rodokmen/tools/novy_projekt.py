@@ -478,6 +478,14 @@ def main():
             out = os.path.join(dst, name)
             if not os.path.lexists(out) and not mimo(dst, out) and not kolize(dst, out):   # ne přes odkaz mimo projekt
                 copy(os.path.join(SKILL, "template", name), out)
+        nahled = os.path.join(dst, ".claude", "launch.json")   # do 1.4.2 měl špatný port
+        stary = {"version": "0.0.1", "configurations": [{"name": "web", "runtimeExecutable": "npm",
+                 "runtimeArgs": ["--prefix", "web", "run", "dev"], "port": 4321}]}
+        try:
+            if json.loads(cti(nahled)) == stary and not mimo(dst, nahled):
+                copy(os.path.join(SKILL, "template", ".claude", "launch.json"), nahled)
+        except (OSError, ValueError):
+            pass
         pisma = os.path.join(SKILL, "template", "kniha", "pisma")   # písma tištěné knihy (tools/kniha.py), OFL
         if os.path.isdir(pisma):
             for name in sorted(os.listdir(pisma)):

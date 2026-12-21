@@ -46,8 +46,31 @@ def ma_snimek(n, text):
 
 
 def stejny(a, b):
-    a, b = str(a).strip(), str(b).strip()
+    a, b = (re.sub(r"(?<=\d)\s*\(.*$", "", str(x).strip()) for x in (a, b))   # „57 (str. 62)“ = snímek 57
     return a == b or (a.isdigit() and b.isdigit() and int(a) == int(b))
+
+
+def soubory(i, snimek):
+    """Soubory v pracovni/ ke svazku (a snímku): pracovni/mza_1234/16.png i pracovni/mza_1234_16.png."""
+    out = []
+    for base, _, files in os.walk(os.path.join(ROOT, "pracovni")):
+        for f in files:
+            rel = os.path.relpath(os.path.join(base, f), ROOT).replace(os.sep, "/")
+            m = re.search(re.escape(i) + r"(?!\d)(.*)", rel, re.I)
+            if m and (not snimek or (re.search(rf"(?<!\d)0*{int(snimek)}(?!\d)", m[1]) if snimek.isdigit() else slovo(snimek, rel))):
+                out.append(rel)
+    return sorted(out)
+
+
+def vypis_souboru(nalezene):
+    for rel in nalezene[:MAX]:
+        print("  soubor", rel)
+    if len(nalezene) > MAX:
+        print(f"  … a {len(nalezene) - MAX} dalších souborů")
+
+
+def radek(c):
+    return f"  # {c[1]} {c[2]}: {(c[3] + ' ' + c[4])[:120]}" + (f" → {c[6][:80]}" if c[6] else "")
 
 
 def radky_deniku():
@@ -91,27 +114,21 @@ def main():
         rows = []
         for l, c in radky_deniku():
             if (slovo(i, l) or (sig and slovo(sig, l))) and (not snimek or ma_snimek(snimek, l)):
-                rows.append(f"  # {c[1]} {c[2]}: {(c[3] + ' ' + c[4])[:120]}")
+                rows.insert(0, radek(c))   # nejnovější první
         print("\n".join(rows[:MAX]) + (f"\n  … a {len(rows) - MAX} dalších" if len(rows) > MAX else ""))
         nalezeno = nalezeno or bool(rows)
-        soubory = []
-        for base, _, files in os.walk(os.path.join(ROOT, "pracovni")):
-            for f in files:
-                rel = os.path.relpath(os.path.join(base, f), ROOT).replace(os.sep, "/")
-                if i in rel and (not snimek or slovo(snimek, rel)):
-                    soubory.append(rel)
-        nalezeno = nalezeno or bool(soubory)
-        for rel in sorted(soubory)[:MAX]:
-            print("  soubor", rel)
-        if len(soubory) > MAX:
-            print(f"  … a {len(soubory) - MAX} dalších souborů")
-    if not ids:   # svazek ještě není v svazky.json (rejstřík, kniha jen listovaná): aspoň deník
-        rows = [f"  # {c[1]} {c[2]}: {(c[3] + ' ' + c[4])[:120]}" for l, c in radky_deniku()
-                if slovo(hledane.lower(), l.lower()) and (not snimek or ma_snimek(snimek, l))]
+        obrazky = soubory(i, snimek)
+        nalezeno = nalezeno or bool(obrazky)
+        vypis_souboru(obrazky)
+    if not ids:   # svazek ještě není v svazky.json (rejstřík, kniha jen listovaná): aspoň deník a soubory
+        rows = [radek(c) for l, c in radky_deniku()
+                if slovo(hledane.lower(), l.lower()) and (not snimek or ma_snimek(snimek, l))][::-1]
         print(f"svazek „{hledane}“ není v data/svazky.json" + ("; deník:" if rows else ", ani v deníku nic"))
         if rows:
             print("\n".join(rows[:MAX]) + (f"\n  … a {len(rows) - MAX} dalších" if len(rows) > MAX else ""))
-        nalezeno = bool(rows)
+        obrazky = soubory(hledane, snimek)
+        vypis_souboru(obrazky)
+        nalezeno = bool(rows or obrazky)
     sys.exit(0 if nalezeno else 1)
 
 

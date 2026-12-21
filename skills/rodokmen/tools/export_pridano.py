@@ -10,7 +10,7 @@ Co přibude v site.json:
                         Dům se stavem „cekame“ (hledáno, nenalezeno) se nepočítá, přibude v den, kdy se najde.
                         Položka, která v gitu ještě není (rozpracované kolo), dostane den exportu.
   changes[] {date, slug, field, from, to}
-                        opravy u osob: field "name" (jméno n, i u žijících) nebo "status" (stav doložení st,
+                        opravy u osob: field "name" (jméno n; u žijících ne, staré jméno by zůstalo na webu) nebo "status" (stav doložení st,
                         jen předci). Porovnává se stav na konci dne s posledním známým stavem osoby, takže den
                         přidání ani změna tam a zpět během jednoho dne se nepočítá.
   novinky {den: {cs, en}}
@@ -145,9 +145,7 @@ def pridej(site, slugs, root, today=None):
     for s, p in site.get("people", {}).items():
         if s in by_slug:
             p["added"] = by_slug[s]
-    lslug = {}
-    for s, z in site.get("living", {}).items():
-        lslug[z.get("id")] = s
+    for z in site.get("living", {}).values():
         if z.get("id") in h["living"]:
             z["added"] = h["living"][z["id"]]
     for r in site.get("records", []):
@@ -176,8 +174,8 @@ def pridej(site, slugs, root, today=None):
                 e["added"] = h["events"][u["nadpis"]]
     out = []
     for c in h["changes"]:
-        s = lslug.get(c["id"]) if c["kind"] == "living" else slugs.get(c["id"])
-        if s and (s in site.get("people", {}) or s in site.get("living", {})):
+        s = None if c["kind"] == "living" else slugs.get(c["id"])
+        if s in site.get("people", {}) and not (c["field"] == "name" and site["people"][s].get("living")):
             out.append(dict(date=c["date"], slug=s, field=c["field"], **{"from": c["from"], "to": c["to"]}))
     site["changes"] = sorted(out, key=lambda c: c["date"], reverse=True)
     notes = os.path.join(root, "data", "novinky.json")

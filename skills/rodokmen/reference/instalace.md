@@ -39,18 +39,18 @@ Python z python.org po instalaci nemá certifikáty (`CERTIFICATE_VERIFY_FAILED`
   (další pasti při práci: `matriky.md` → Technické pasti (Windows)).
 
 ## Prohlížeč pro Clauda
-Potřebuješ ho pro archivy, které nástroje nepouštějí (SOA Praha, MZA Brno, SOA Třeboň, ZA Opava, hledání v SOA
+Potřebuješ ho pro archivy, které nástroje nepouštějí (SOA Praha, MZA Brno, SOA Třeboň, ZA Opava, AHMP Praha, hledání v SOA
 Litoměřice). Když předci žili tam a nemáš nástroje `mcp__…playwright…`, nabídni doplněk Playwright:
 `/plugin install playwright@claude-plugins-official` (dej ho uživateli s `!` jako
 `claude plugin install playwright@claude-plugins-official`), pak restart Claude Code. Jinou možností je Claude in Chrome
 (`/chrome`); postupy v `portaly.md` jsou vyzkoušené hlavně s Playwrightem (snímek obrazovky do souboru), **ZA Opava
-jde jen v Claude in Chrome** (Playwright tamní ochrana proti robotům od 11/2026 nepustí).
+a AHMP jdou jen v Claude in Chrome** (Playwright tamní ochrana proti robotům od 11/2026 nepustí).
 Bez prohlížeče ať uživatel posílá snímky obrazovky.
 
 ## Založení projektu
 1. Zeptej se, kde má projekt být (navrhni `~/Rodokmen`), a založ ho: `python3 -I SKILL_DIR/tools/novy_projekt.py <složka>`.
    Chce-li uživatel nejdřív vidět, jak web vypadá, založ vedle ukázku: `… novy_projekt.py ~/Rodokmen-ukazka --ukazka`,
-   pak `cd web && npm install && npm run nahled` (na pozadí) a pošli mu odkaz http://localhost:4321.
+   pak `cd web && npm install && npm run nahled` (na pozadí) a pošli mu odkaz http://localhost:4340.
 2. Zeptej se, jestli zapnout **hlídač sítě** (`… novy_projekt.py <složka> --hlidac`, vypnutí `--bez-hlidace`).
    Vysvětli jednou větou: archivy blokují IP adresu po sérii rychlých dotazů. Hlídač je malý skript v projektu
    (`tools/hlidac_site.py`), který před každým příkazem zkontroluje, že stahování jde přes brzdu, a jinak ho zamítne;

@@ -95,14 +95,15 @@ Základní smyčka pro každou osobu:
    snoubenců), a teprve z nich křest. **Nikdy nehledej křest naslepo** po stovkách snímků bez rejstříku, když je známé
    úmrtí nebo sňatek. Není-li nejmladší událost online, začni nejmladším svazkem, který online je (křty sourozenců,
    sňatek rodičů, rejstříky), a chybějící zápis dej do `archivni_dotazy.md`.
-   **Slabá vazba má přednost:** než půjdeš o generaci výš, posil nejslabší vazbu (`prob`, `mh`), nad kterou stojí nejvíc
+   **Slabá vazba má přednost:** než půjdeš o generaci výš, posil nejslabší vazbu (`prob`, `mh`, v zápisu neověřené `fam`), nad kterou stojí nejvíc
    předků. Nad nevyřešeným jmenovcem nehledej, jinak stavíš rod na předcích, kteří možná nejsou vaši.
 2. **Ověř přístupnost**: matriky jsou v archivu až po uplynutí lhůty od *posledního* zápisu ve svazku (narození 100 let,
-   sňatky 75, úmrtí 30; `matriky.md` → Lhůty). Mladší údaje jsou na matričním úřadě – zápis starší lhůty tam
-   dostane kdokoli, mladší jen rodina (`matriky.md` → Lhůty); zapiš do `data/archivni_dotazy.md`.
+   sňatky a úmrtí 75). Mladší svazky jsou na matričním úřadě – zápis starší 100 / 75 / 30 let (narození / sňatek /
+   úmrtí) tam dostane kdokoli, mladší jen rodina (`matriky.md` → Lhůty); zapiš do `data/archivni_dotazy.md`.
 3. **Najdi svazek**: nejdřív se zeptej sdílené mapy a indexu – `python3 -I tools/sdileni.py najdi "Obec" rok N`
    (kde v knize začíná rok či ves, kolik zápisů už někdo přečetl; `reference/sdileni.md`) a podle jména
-   `sdileni.py hledej "Příjmení"` (osoby projektu naráz: `sdileni.py shody`). Jinak podle obce → farnost → archiv. ARON: `python3 -I tools/aron_search.py "Obec"`, SOA Plzeň:
+   `sdileni.py hledej "Příjmení"` (osoby projektu naráz: `sdileni.py shody`). Hlavně u rodin z Moravy zkus i jmenný index
+   PM Genealogie (`portaly.md`): dá signaturu a stranu dřív, než utratíš snímky z denního limitu MZA. Jinak podle obce → farnost → archiv. ARON: `python3 -I tools/aron_search.py "Obec"`, SOA Plzeň:
    `python3 -I tools/portafontium.py obec "Obec"`; Praha (AHMP), SOA Praha, MZA Brno a SOA Třeboň
    jen v prohlížeči, ostatní v `reference/portaly.md`. Sňatek hledej nejdřív ve farnosti nevěsty. Je-li ke svazku
    rejstřík, začni jím.
@@ -117,8 +118,10 @@ Základní smyčka pro každou osobu:
    3. výřez: `python3 -I tools/vyrez.py pracovni/<stránka>.jpg <klíč> x0,y0,x1,y1` (zlomky 0–1 stránky; velkoryse – celý zápis s hlavičkou sloupců a okrajovými poznámkami),
    4. rámeček čteného místa: `python3 -I tools/ramecek.py <klíč> x0,y0,x1,y1` (zlomky 0–1 **výřezu** `vyrezy/<klíč>.jpg`, ne stránky) a **prohlédni si** `pracovni/ramecek_<klíč>.jpg`,
    5. přepis originálu a český překlad do `data/prepisy.json` (nejistá místa „(?)“, nečitelná „[…]“),
-   6. osobu/osoby do `data/osoby.py` (`f` fakta, `r` klíč zápisu, `st="doc"`), sourozence a kmotry-příbuzné do `SIDE`;
+   6. osobu/osoby do `data/osoby.py` (`f` fakta, `r` klíč zápisu, `st`), sourozence a kmotry-příbuzné do `SIDE`;
       klíč zápisu k existující osobě přidej `python3 -I tools/zapis.py odkaz <číslo osoby | část jména z SIDE> <klíč>`.
+      **`st="doc"` jen když jsi zápis četl na snímku a zároveň dva nezávislé znaky** (rodiče, dům, manžel(ka), přesné
+      datum…) potvrzují, že je to náš člověk (`metodika.md` → Ztotožnění). Jinak `prob` a do `note` ostatní kandidáti.
    Nová obec předků → `tools/mista.py pridej "Obec" "Obec" "Obec, okres X"` (mapa; s okresem, holý název geokodér dá
    jinam), nový pradědeček nebo prababička (8–15) → rod do `LINES`.
 6. **Zapiš hledání do deníku** `data/research_log.md` – i neúspěšné, s rozsahem (které roky / snímky jsi prošel).
@@ -142,7 +145,8 @@ Pravidla, která chrání kvalitu:
   (objekt napiš do `pracovni/x.json`, nástroj změní jen tu položku; `--sloucit` změní jen uvedená pole); odkaz na zápis u osoby v `osoby.py` přes
   `tools/zapis.py odkaz` (ohlídá uvozovky a čárky), ostatní úpravy `osoby.py` a markdown nástrojem pro úpravu souborů.
   Nikdy `sed -i` ani skript, který soubor přepíše celý – rozbije formát a v historii je pak změněný celý soubor.
-- **`doc` jen to, co jsi četl přímo na snímku.** Shoda jména a doby bez přímého dokladu = `prob` + poznámka proč.
+- **`doc` = četl jsi to přímo na snímku a víš, že je to náš člověk.** Dobře přečtený křest jiného Jana Nováka je
+  pořád cizí předek. Shoda jména a doby bez přímého dokladu = `prob` + poznámka proč.
   Údaje, které u doložené osoby pocházejí odjinud (strom, rodina), označ zdrojem **u faktu** (`* 1862 Holice (podle
   stromu)`). Opis jiného badatele (gruntovní knihy, popisy duší) je stopa: `doc` až po přečtení na skenu (druh G, `data.md`).
 - **Rejstřík a opis jsou vodítko, ne doklad.** Řádek rejstříku nebo opisu, na kterém stojí ztotožnění, ověř na zápisu;
@@ -233,7 +237,7 @@ Podrobně `reference/pribehy.md`. Tohle rodina na webu čte nejradši – nenech
 
 ## Fáze 4 – Web
 Postup, nastavení a hlášky v `reference/web.md`. Nezapomeň:
-- Náhled: `cd web && npm install` (jednou), pak `npm run nahled` **na pozadí** → http://localhost:4321. Pouští-li si ho
+- Náhled: `cd web && npm install` (jednou), pak `npm run nahled` **na pozadí** → http://localhost:4340. Pouští-li si ho
   uživatel sám, svůj předtím ukonči. V cloudovém prostředí (claude.ai) localhost neuvidí: pošli snímky stránek.
 - `data/web.json`: název, úvod, kontakt a **přihlašovací otázka a odpověď** (web je jen pro rodinu).
 - Po každé změně dat `npm run data && npm run build`; hlášky `POZOR: nefunkční odkaz` oprav hned, po větším kole
@@ -287,7 +291,6 @@ a `zdroje/` (výřezy pro web / plné rozlišení), `dokumenty/` (originály od 
 | `portafontium.py` | SOA Plzeň (Porta fontium) bez prohlížeče – matriky i gruntovní knihy |
 | `sdileni.py` | Mapa matrik a index matrik: kde v knize hledat, co už je přečtené; sdílení bodů a zápisů (`reference/sdileni.md`) |
 | `ebadatelna.py` | SOA Praha: trvalý odkaz, náhled a výřez ze snímku uloženého z prohlížeče (stahovat nesmí) |
-| `ahmp_search.sh`, `ahmp_scan.py` | starý katalog AHMP skončil 30. 11. 2026, nástroje už jen ohlásí konec; Praha jen v prohlížeči (`portaly.md`) |
 | `policie_prihlasky.py` | pražské policejní přihlášky 1850–1914 |
 | `soal_zoomify.py` | snímek SOA Litoměřice (knihu najdi v prohlížeči); ZA Opava jen v prohlížeči (`portaly.md`) |
 | `matricula_dl.sh`, `matricula_batch.sh` | snímky z Matriculy (Rakousko, Bavorsko, Polsko…) |

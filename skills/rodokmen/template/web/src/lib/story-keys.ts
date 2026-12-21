@@ -10,7 +10,9 @@ const defaultRod = Number(site.config?.pribeh?.rod ?? 8);
 /** kind 'lived' = a "Jak se žilo" topic story (about one generation, the rody in front matter "rody: 12, 9"). */
 export interface StoryKey { key: string; slug: string; rod: number; md: string; kind: 'line' | 'lived'; rody: number[] }
 
-export const STORY_KEYS: StoryKey[] = Object.entries(files).map(([file, md]) => {
+const hasText = (md: string) => !!md.replace(/^\s*---[\s\S]*?\n---/, '').trim();   // a project without data/pribeh.md exports only the front matter
+
+export const STORY_KEYS: StoryKey[] = Object.entries(files).filter(([, md]) => hasText(md)).map(([file, md]) => {
   const key = file.split('/').pop()!.replace(/\.md$/, '');
   const rod = Number(md.match(/^rod:\s*(\d+)/m)?.[1]) || (key === 'pribeh' ? defaultRod : 0);
   const line = Object.values(site.lines).find((l) => l.k === rod);

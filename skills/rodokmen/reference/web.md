@@ -17,7 +17,7 @@ Vzhled, pravidla a co kde je: `web/RUNBOOK.md` (anglicky, pro Clauda).
 | `npm install` | jednou na začátku (stáhne knihovny, ~1 minuta) |
 | `npm run data` | převede data do webu (vždy po změně dat; `scripts/data.mjs` si sám najde funkční Python 3) |
 | `npm run build` | sestaví web do `dist/` |
-| `npm run nahled` | data + build + náhled na http://localhost:4321 (Ctrl+C ukončí; hledání funguje jen tady) |
+| `npm run nahled` | data + build + náhled na http://localhost:4340 (Ctrl+C ukončí; hledání funguje jen tady) |
 | `npm run dev` | vývojový režim při úpravách vzhledu (http://127.0.0.1:4340) |
 | `npm test` | testy webu (vztahy, karty, brána, Doplnit); po `npm run data && npm run build` |
 | `npm run doplneni` | stáhne nové příspěvky ze schránky Doplnit do `dokumenty/<datum>_doplneni/` (`-- --zpracovano <id>` po zapracování) |
@@ -163,7 +163,7 @@ náhled. Řekni to uživateli hned při prvním zveřejnění.
 **Pozor:** „Netlify Drop“ (přetažení složky v prohlížeči) neumí Edge Functions → web by byl bez přihlášení. Nepoužívat.
 
 ## Náhled v Claude desktop
-Projekt má `.claude/launch.json` – náhled webu v Claude desktop spustí `npm --prefix web run dev` (port 4321). Data se
+Projekt má `.claude/launch.json` – náhled webu v Claude desktop spustí `npm --prefix web run dev` (port 4340). Data se
 předtím musí vyexportovat (`cd web && npm run data`). Když náhled nenaběhne (třeba na Windows, kde je `npm` jako `npm.cmd`),
 zkus v `launch.json` `"runtimeExecutable": "node"` a `"runtimeArgs": ["web/node_modules/astro/bin/astro.mjs", "dev", "--root", "web"]`
 (Astro 7 má spouštěč `astro.mjs`, ne `astro.js`). Server běží jen na tomto počítači – nepřidávej `--host`.

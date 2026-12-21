@@ -73,6 +73,7 @@ export default {
   'notfound.text': 'Na téhle adrese nic není.',
 
   'n.ancestors': { one: '{n} předek', few: '{n} předci', many: '{n} předka', other: '{n} předků' },
+  'n.ancestors_acc': { one: '{n} předka', few: '{n} předky', many: '{n} předka', other: '{n} předků' },
   'n.generations_in': { one: '{n} generaci', few: '{n} generacích', many: '{n} generace', other: '{n} generacích' },
   'n.lines': { one: '{n} rod', few: '{n} rody', many: '{n} rodu', other: '{n} rodů' },
   'n.places': { one: '{n} místo', few: '{n} místa', many: '{n} místa', other: '{n} míst' },
@@ -436,8 +437,8 @@ export default {
 
   // ---------- home; _m / _f = the oldest ancestor is a man / a woman
   'n.places_in': { one: 'na {n} místě', few: 'na {n} místech', many: 'na {n} místa', other: 'na {n} místech' },
-  'home.lead_ours': 'Našich {n} předků žilo {places} {region}.',
-  'home.lead_yours': 'Tvých {n} předků žilo {places} {region}.',
+  'home.lead_ours': { one: 'Zatím známe {n} předka, žil {places} {region}.', few: 'Naši {n} předci žili {places} {region}.', many: 'Našich {n} předků žilo {places} {region}.', other: 'Našich {n} předků žilo {places} {region}.' },
+  'home.lead_yours': { one: 'Zatím známe {n} tvého předka, žil {places} {region}.', few: 'Tvoji {n} předci žili {places} {region}.', many: 'Tvých {n} předků žilo {places} {region}.', other: 'Tvých {n} předků žilo {places} {region}.' },
   'home.region_wide': 'v různých krajích',
   'home.region_home': 'v jednom kraji',
   'home.cold': 'Jsi z rodiny?',
@@ -453,6 +454,7 @@ export default {
   'home.here': 'Tady',
   'home.doors': 'Kam dál',
   'home.door_tree': 'Tvůj strom',
+  'home.door_tree_t0': 'Kdo je kdo v rodině',
   'home.door_tree_t': 'Kdo je kdo, od tebe až do roku {year}',
   'home.door_places': 'Kde žili',
   'home.door_times': 'Co prožili',
@@ -493,8 +495,8 @@ export default {
   'sub.archive_photos': 'Fotky a dokumenty',
   'sub.archive_open': 'Co hledáme',
   'sub.archive_news': 'Co přibylo',
-  'stories.all_facts': 'Všech {n}',
-  'stories.all_names': 'Všech {n} příjmení',
+  'stories.all_facts': { one: 'Číst {n} zajímavost', few: 'Všechny {n} zajímavosti', many: 'Všech {n} zajímavosti', other: 'Všech {n} zajímavostí' },
+  'stories.all_names': { one: 'Číst o {n} příjmení', few: 'Všechna {n} příjmení', many: 'Všech {n} příjmení', other: 'Všech {n} příjmení' },
   'story.eyebrow': 'Rodový příběh',
   'story.minutes': 'asi {n} min čtení',
   'story.chapters': 'Kapitoly',

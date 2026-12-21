@@ -59,6 +59,7 @@
 /* The year strip ("Pásek zápisů"): circle = baptism, diamond = marriage, square = death; colour = line.
    HTML marks positioned in % (an SVG stretched to the width would squash the shapes on a phone). */
 .ystrip { position: relative; margin: 0 0 var(--sp-5); padding: var(--sp-3) var(--sp-4) var(--sp-2); background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r-2); }
+.ystrip[hidden] { display: none; }
 .ys-plot { position: relative; height: calc(var(--rows, 8) * 8px + 26px); cursor: crosshair; touch-action: none; user-select: none; }
 .ys-plot .m { position: absolute; width: 7px; height: 7px; margin-left: -3.5px; bottom: calc(22px + var(--lv) * 8px); background: var(--c); border-radius: 50%; transition: opacity var(--dur-hover); }
 .ys-plot .m.k-O { border-radius: 0; rotate: 45deg; width: 6px; height: 6px; margin-left: -3px; }

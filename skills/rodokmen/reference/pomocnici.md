@@ -26,10 +26,11 @@ tolik neubývají.
 - **Jejich čtení vždy ověř sám na snímku** (`python3 -I tools/overit.py <snímek> x0,y0,x1,y1 pracovni/over`, zlomky
   0–1, rozdělí zápis na dvě čitelné poloviny), než ho zapíšeš jako `doc`. Uživateli to vysvětli správně: je to stejný
   model, jde o princip čtyř očí – pomocník nemá kontext (dvě rodiny stejného jména ve vsi).
-- **Celý rejstřík klíčové knihy:** když se k jedné knize (třeba úmrtní knize farnosti) vracíš pořád, stáhni ji jednou,
-  v tempu archivu, a nech pomocníky sepsat úplný rejstřík (`pracovni/pom_<kniha>_rejstrik/`: místo, dům, datum,
+- **Celý rejstřík klíčové knihy:** když se k jedné knize (třeba úmrtní knize farnosti) vracíš pořád, nech pomocníky
+  sepsat úplný rejstřík ze snímků, které čteš (jen ARON a Porta fontium, jeden snímek po druhém přes brzdu, po částech
+  a se souhlasem uživatele; ostatní archivy to nedovolují) (`pracovni/pom_<kniha>_rejstrik/`: místo, dům, datum,
   jméno, stav, věk, poznámka). Další otázky pak hledají v rejstříku, ne ve snímcích. Vybíral-li pomocník jen část
   (třeba dospělé nad 30 let), napiš filtr na začátek souboru; počty z takového rejstříku jsou jen minimum.
 - Na špatně čitelné knihy (kurent 1. poloviny 19. století, vybledlé snímky) pomocníky nepouštěj, nebo jim dej přesný
-  snímek; ARON a Porta fontium zvládají dobře. Prohlížeč může mít najednou jen jeden pomocník, proto dávej přednost
-  nástrojům bez prohlížeče.
+  snímek; ARON a Porta fontium zvládají dobře. Prohlížeč pomocníkům nedávej, čteš v něm jen ty
+  (SKILL.md, Šetrně k archivům).

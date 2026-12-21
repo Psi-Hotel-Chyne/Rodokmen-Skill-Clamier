@@ -94,3 +94,19 @@ def test_estimates_and_leftovers_are_not_reads(tmp_path):
         f.write("| 5 | 2026-12-05 | Xov Z IX 99 | zbývá (sn. ~56–73); I-O asi sn. 80–90 | x | NENALEZENO-ORIENT | - |\n")
     assert run(p, "xov1", "60")[0] == 1
     assert run(p, "xov1", "85")[0] == 1
+
+
+def test_screenshot_named_with_underscores_is_found(tmp_path):
+    p = projekt(tmp_path)
+    (p / "pracovni").mkdir(exist_ok=True)
+    for f in ("mza_1234_16.png", "mza_12345_17.png"):
+        (p / "pracovni" / f).write_bytes(b"x")
+    code, out = run(p, "mza_1234", "16")
+    assert code == 0 and "mza_1234_16.png" in out
+    assert run(p, "mza_1234", "17")[0] == 1   # jiná kniha
+    assert run(p, "mza_1234", "6")[0] == 1
+
+
+def test_diary_row_shows_its_result(tmp_path):
+    _, out = run(projekt(tmp_path), "xov1", "97")
+    assert "NENALEZENO-DOKLAD" in out

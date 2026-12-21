@@ -97,7 +97,7 @@ T = {
                  "ze zápisů, ti nejvzdálenější jeden řádek: jméno, roky, obec a řemeslo."),
   p_rejstrik="Rejstřík jmen",
   gen={1: "Rodiče", 2: "Prarodiče", 3: "Praprarodiče", 4: "Prapraprarodiče"}, gen_n="{g}. pokolení",
-  gen_pod="{n} předků, narozeni zhruba {a}–{b}",
+  gen_pod="{n} {slovo}, narozeni zhruba {a}–{b}",
   rodice="Rodiče: {x}", nezn_o="otec neznámý", nezn_m="matka neznámá",
   dvakrat="v rodokmenu dvakrát", zije="žije", side="Sourozenci a blízcí",
   snimek="snímek", zapisy="Zápisy:", tab=("č.", "jméno", "roky", "s."),
@@ -152,7 +152,7 @@ T = {
                  "zo zápisov, tí najvzdialenejší jeden riadok: meno, roky, obec a remeslo."),
   p_rejstrik="Register mien",
   gen={1: "Rodičia", 2: "Starí rodičia", 3: "Prastarí rodičia", 4: "Praprastarí rodičia"}, gen_n="{g}. pokolenie",
-  gen_pod="{n} predkov, narodení zhruba {a}–{b}",
+  gen_pod="{n} {slovo}, narodení zhruba {a}–{b}",
   rodice="Rodičia: {x}", nezn_o="otec neznámy", nezn_m="matka neznáma",
   dvakrat="v rodokmeni dvakrát", zije="žije", side="Súrodenci a blízki",
   snimek="snímka", zapisy="Zápisy:", tab=("č.", "meno", "roky", "s."),
@@ -362,6 +362,7 @@ def nacti(konf):
     j = lambda n, dflt: jload(os.path.join(ROOT, "data", n), dflt)
     d = dict(P=ns["P"], SIDE=ns.get("SIDE", []), LINES=ns.get("LINES", {}), SAME=ns.get("SAME", {}),
              ISSUES=ns.get("ISSUES", []), Z={z["klic"]: z for z in j("zaznamy.json", [])}, SVAZKY=j("svazky.json", {}),
+             PRIBUZNI={x["id"]: x["n"] for x in [*ns.get("ZIJICI", []), *ns.get("PARTNERI", [])] if x.get("id")},
              ZVYR=j("zvyrazneni.json", {}), DOK=j("dokumenty.json", []), MISTA=j("mista.json", {}),
              VZP=j("vzpominky.json", {}).get("vzpominky", []))
     d["BIO"] = {}
@@ -405,18 +406,32 @@ def zije(p):
     if re.search(r"Žij[íú]c", p.get("note", "") + " " + p.get("y", "")):
         return True
     y = p.get("y", "")
+    if "†" in y:   # „† 1940“: známe jen úmrtí
+        return False
     otevreny = re.search(r"\d{4}\s*[–-]\s*$", y)   # „1960–“: konec neznámý, může žít
-    if not otevreny and ("–" in y or "-" in y.strip("* ") or any("†" in f for f in p.get("f", []))):
+    if not otevreny and ("–" in y or "-" in y.strip("* ") or any(str(f).lstrip().startswith("†") for f in p.get("f", []))):
         return False
     m = re.search(r"\b(1[5-9]\d\d|20\d\d)\b", y)
     return bool(m) and int(m.group(1)) > datetime.date.today().year - 100
 
 
-def side_zije(x):
-    """Sourozenec ze SIDE, který může žít: rok narození v posledních 100 letech a žádné úmrtí v textu."""
-    t = str(x.get("n", "")) + " " + str(x.get("t", ""))
-    ys = [int(y) for y in re.findall(r"\b(1[5-9]\d\d|20\d\d)\b", t)]
-    return bool(ys) and min(ys) > datetime.date.today().year - 100 and not re.search(r"†|\d{4}\s*[–-]\s*\d{4}|zemř|zomr", t)
+def side_zije(x, P):
+    """Příbuzný ze SIDE, který může žít. Rozhoduje jméno („Hana (* 1952)“); z popisu jen „žije“ a „* rok“, protože ostatní
+    roky a „zemřel“ v něm bývají o rodičích či manželovi. Bez roku podle předka, u kterého je zapsaný (dítě bývá až
+    o 45 let mladší)."""
+    n, t, letos = str(x.get("n", "")), str(x.get("t", "")), datetime.date.today().year
+    if re.search(r"(?i)\bžij", n + " " + t):
+        return True
+    ys = re.findall(r"\b(1[5-9]\d\d|20\d\d)\b", n)
+    if ys:
+        return int(ys[0]) > letos - 100 and len(ys) == 1 and "†" not in n
+    ys = re.findall(r"\*\s*[\d.\s]*?(1[5-9]\d\d|20\d\d)", t)
+    if ys:
+        return int(ys[0]) > letos - 100
+    k = x.get("k", 0)
+    predek = P.get(k, {})
+    nar = rok_nar(predek) or (rok_umr(predek) or letos) - 60
+    return nar > letos - 145 if re.search(r"\d{4}", predek.get("y", "")) else gen(k) < 5
 
 
 def rok_nar(p):
@@ -709,6 +724,8 @@ def zdroj_obrazku(meno):
 
 def priprav(kn, zdroj, cil, crop=None, sirka=2200):
     """Zmenší (a ořízne) obrázek do výstupní složky. crop = (x0, y0, x1, y1) ve zlomcích."""
+    if crop:   # změněný výřez = jiný soubor, jinak by zůstal starý obrázek s novou polohou značky
+        cil = "_".join([os.path.splitext(cil)[0], *(f"{v * 1000:.0f}" for v in crop)]) + os.path.splitext(cil)[1]
     ciel = os.path.join(VYSTUP, kn.vid, "img", cil)
     if os.path.exists(ciel) and os.path.getmtime(ciel) > os.path.getmtime(zdroj):
         return "img/" + cil
@@ -804,6 +821,11 @@ def obsah(kn, kapitoly):
 
 
 # ───────────────────────── česká jména a vztahy ke čtenáři ─────────────────────────
+def bez_otazniku(jm):
+    """„Marie Bílá (?)“ → „Marie Bílá“; samotné „(?)“ nech, ať je co vypsat."""
+    return re.sub(r"\s+", " ", re.sub(r"\([^)]*\)|\?", "", jm or "")).strip() or (jm or "?")
+
+
 def krestni(jm):
     return (jm or "").replace("?", "").split()[0] if (jm or "").split() else ""
 
@@ -813,10 +835,16 @@ def genitiv(j, zena):
     if not j:
         return j
     if zena:
+        if j[-2:] in ("ňa", "ďa", "ťa"):   # Soňa → Soni
+            return j[:-2] + {"ň": "ni", "ď": "di", "ť": "ti"}[j[-2]]
+        if j.endswith("a") and j[-2:-1] in tuple("šžčřj"):   # Máša → Máši
+            return j[:-1] + "i"
         return j[:-1] + "y" if j.endswith("a") and not j.endswith("ia") else j
     if j.endswith("í"):
         return j + "ho"
-    if j.endswith(("el", "ek")) and len(j) > 3 and j[-3] not in "aeiouyáéíóúůý":
+    if j[-3:] in ("něk", "děk", "těk"):   # Zdeněk → Zdeňka, Luděk → Luďka
+        return j[:-3] + {"n": "ň", "d": "ď", "t": "ť"}[j[-3]] + "ka"
+    if j in ("Karel", "Pavel", "Havel") or j.endswith("ek") and len(j) > 3 and j[-3] not in "aeiouyáéíóúůý":   # ne Marcel
         return j[:-2] + j[-1] + "a"
     if j[-1] in "šžčřjcť":
         return j + "e"
@@ -911,7 +939,9 @@ def zivot_vety(kn, n):
         if not f or f[0] in "*×†" or re.match(r"^(provd|rod\.|roz\.)", f):
             continue
         f = f.rstrip(".")
-        if f[0].islower():
+        if re.match(r"(?!\w*(?:tel|král|manžel|sokol)\b)\w+la?\b", f):   # „padl 1945 u Ostravy“ už sloveso má
+            vety.append(f[0].upper() + f[1:] + ".")
+        elif f[0].islower():
             byl = ("Bol" if muz else "Bola") if sk else ("Byl" if muz else "Byla")
             vety.append(f"{byl} {f}.")
         else:
@@ -924,11 +954,13 @@ def kdo_vypravi(kn, v):
     """„Vyprávěl tvůj táta Josef, 2026“ podle vypravi (číslo předka nebo křestní jméno) a kdy."""
     kdo = v.get("vypravi")
     n = None
+    if isinstance(kdo, str) and kdo.strip() in kn.d["PRIBUZNI"]:   # id ze ZIJICI/PARTNERI není křestní jméno předka
+        kdo = {"jmeno": kn.d["PRIBUZNI"][kdo.strip()]}
     if isinstance(kdo, int):
         n = kn.kanon(kdo) if kn.kanon(kdo) in kn.d["P"] else None
     elif isinstance(kdo, str) and kdo.strip():
-        n = next((x for x in sorted(kn.d["P"]) if x <= (kn.ego << 3) and krestni(kn.d["P"][x]["n"]).lower()
-                  == kdo.strip().lower()), None)
+        n = next((x for x in sorted(kn.d["P"]) if x <= (kn.ego << 3) and zije(kn.d["P"][x])
+                  and krestni(kn.d["P"][x]["n"]).lower() == kdo.strip().lower()), None)
     rok = (re.findall(r"(19\d\d|20\d\d)", str(v.get("kdy", ""))) or [""])[0]
     sk = kn.L.j == "sk"
     if n is not None and (n == kn.ego or v_strome(n, kn.ego)):
@@ -936,6 +968,8 @@ def kdo_vypravi(kn, v):
         sloveso = ("Rozprával" if muz else "Rozprávala") if sk else ("Vyprávěl" if muz else "Vyprávěla")
         kdo_t = f"{vztah_tvuj(kn, n)} {krestni(kn.meno(n))}" if n != kn.ego else kn.meno(n)
         return f"{sloveso} {kdo_t}" + (f", {rok}" if rok else "")
+    if isinstance(kdo, dict):
+        return kdo["jmeno"] + (f", {rok}" if rok else "")
     if isinstance(kdo, str) and kdo.strip():
         return kdo.strip().capitalize() + (f", {rok}" if rok else "")
     return rok
@@ -944,7 +978,7 @@ def kdo_vypravi(kn, v):
 def vzpominka(kn, v, trida=""):
     podpis = kdo_vypravi(kn, v)
     podpis = f'<span class="vz-kdo">{E(podpis)}</span>' if podpis else ""
-    txt = inline(v.get("text", ""), kn)
+    txt = inline(re.sub(r"\{(\d+)@?\}", r"[[\1]]", v.get("text", "")), kn)   # {244} = odkaz na osobu jako na webu
     txt = f"„{txt}“" if v.get("doslova") else txt
     return f'<blockquote class="vzpominka {trida}"><p>{txt}</p>{podpis}</blockquote>'
 
@@ -1015,7 +1049,7 @@ def nazev_rodu(kn, k):
     if k in kn.d["LINES"]:
         nz = kn.d["LINES"][k][0]
     else:
-        nz = kn.meno(muzska_linie(kn, k)[-1]).split()[-1]
+        nz = bez_otazniku(kn.meno(muzska_linie(kn, k)[-1])).split()[-1]
     return re.sub(r"ové\b", "ovi", nz) if kn.L.j == "cs" else nz
 
 
@@ -1281,19 +1315,23 @@ def vejir_kresba(kn, max_g=7):
 def rozdel_vzpominky(kn):
     """Vzpomínka patří rodu, ve kterém je její nejvzdálenější osoba (3. pokolení a dál); jinak do části I."""
     hlavy = {kn.kanon(k): k for k in rody(kn)}
-    kn.vzp_rod, kn.vzp_i, kn.vzp_zbyle = {}, {}, []
+    kn.vzp_rod, kn.vzp_i, kn.vzp_zbyle, mimo = {}, {}, [], []
     for v in kn.d["VZP"]:
         osoby = [kn.kanon(o) for o in v.get("osoby", []) if isinstance(o, int) and kn.kanon(o) in kn.mnoz]
-        if not osoby and v.get("osoby"):
+        if not osoby and v.get("osoby"):   # jiná větev, nebo jen příbuzní ze ZIJICI/PARTNERI
+            mimo.append(str(v.get("id", "?")))
             continue
         hl = max(osoby, key=kn.rel_gen) if osoby else None
         rod = next((hlavy[h] for h in hlavy if hl is not None and (hl == h or v_strome(hl, h))), None)
         if rod is not None:
             kn.vzp_rod.setdefault(rod, []).append(v)
-        elif hl is not None:
+        elif hl is not None and 1 <= kn.rel_gen(hl) <= 2:   # část I ukazuje jen rodiče a prarodiče
             kn.vzp_i.setdefault(hl, []).append(v)
         else:
             kn.vzp_zbyle.append(v)
+    if mimo and not getattr(kn, "mimo_hlaseno", False):
+        kn.mimo_hlaseno = True
+        print(f"  vzpomínky mimo knihu (žádný předek z téhle knihy v `osoby`): {', '.join(mimo)}")
 
 
 def stara_mapa_rodu(kn, k):
@@ -1386,6 +1424,9 @@ def kontext_rodu(kn, k):
     return veta
 
 
+HLAS_MAX = 320   # znaků: delší vzpomínka by se na pevnou stranu otvíráku nevešla a zmizela by celá
+
+
 def hlas_rodu(kn, k, vz, clenove, pouzite):
     """Jeden hlas rodiny na otvíráku: vzpomínka, jinak řádek zápisu z matriky."""
     t = kn.t
@@ -1434,7 +1475,7 @@ def prouzek(kn, h):
 def mini_portrety(kn, h, lin):
     """Rod bez příběhu: jeden odstavec po mužské linii (kdo, roky, řemeslo) a jeden lidský detail ze SIDE."""
     t, P = kn.t, kn.d["P"]
-    vety, minule, detail = [], None, ""
+    vety, minule, detail = [], None, False
     for i, n in enumerate(lin[:4]):
         p = P[n]
         if zije(p) or stav(p) == "unk":
@@ -1454,10 +1495,12 @@ def mini_portrety(kn, h, lin):
             vety.append(f"{kdo}.")
         minule = pv
         if not detail:
-            sd = [x for x in kn.d["SIDE"] if x.get("k") == n and not side_zije(x) and x.get("t")]
-            detail = (kn.L.cisti(sd[0]["t"]).rstrip(".") + ".") if sd else (kn.d["BIO"].get(n) or "")
-    if detail:
-        vety.append(detail)
+            sd = [x for x in kn.d["SIDE"] if x.get("k") == n and not side_zije(x, P) and x.get("t")]
+            veta = (f'{x_["n"]}: {kn.L.cisti(x_["t"]).rstrip(".")}.' if (x_ := next(iter(sd), None))
+                    else kn.d["BIO"].get(n) or "")   # hned za větou o předkovi a se jménem, ať nepadne na jiného
+            if veta:
+                vety.append(veta)
+                detail = True
     return f'<p class="prvni">{inline(" ".join(vety), kn)}</p>' if vety else ""
 
 
@@ -1481,6 +1524,8 @@ def dum_blok(kn, dum, mapa):
             rada = []
         s_ = t["dum_prizenil" if druh == "p" else "dum_po" if druh == "o" else "dum_koupil" if druh == "k" else "dum_jinak"]
         s_ = s_.format(rok=rok, kdo=kdo, jak=jak)
+        if re.search(r"á$", bez_otazniku(kdo)):   # Anna Zelená → koupila, převzala
+            s_ = re.sub(r"\b(koupil|kúpil|převzal|prevzal)\b", r"\1a", s_)
         cast.append(s_ if not cast else s_[0].lower() + s_[1:])
         minule = (druh, prij)
     if rada:
@@ -1575,7 +1620,8 @@ def rod_kapitola(kn, k, i, pouzite_z):
                 if r not in pouzite_z and os.path.exists(os.path.join(ROOT, "vyrezy", r + ".jpg"))), None)
     if zap:
         pouzite_z.add(zap)
-    hlas = hlas_rodu(kn, k, vz, [n for n in lin], pouzite_z)
+    kratka = next((v for v in vz if len(v.get("text", "")) <= HLAS_MAX), None)
+    hlas = hlas_rodu(kn, k, [kratka] if kratka else [], [n for n in lin], pouzite_z)
     h_ = [otvirak_rodu(kn, k, i, nazev, mapa, dum if dum and dum.get("obec") == (mapa or {}).get("obec") else None, hlas)]
     lead = kn.d["LINES"][k][1] if k in kn.d["LINES"] and len(kn.d["LINES"][k]) > 1 else ""
     if not lead and pribeh and pribeh[1].get("lead"):
@@ -1590,8 +1636,7 @@ def rod_kapitola(kn, k, i, pouzite_z):
         telo.append(md(kn.fmt(pribeh[2]), kn))
     else:
         telo.append(mini_portrety(kn, h, lin))
-    for v in vz[1:3]:
-        telo.append(vzpominka(kn, v))
+    telo += [vzpominka(kn, v) for v in vz if v is not kratka]
     if dum:
         telo.append(dum_blok(kn, dum, mapa if mapa and dum.get("obec") == mapa["obec"] else None))
     if zap:
@@ -1626,6 +1671,9 @@ def dalsi_pribehy(kn):
 
 
 # ───────────────────────── část III: kraj a doba ─────────────────────────
+MAPA_MIN_KM = 25   # výška mapy v terénu: sousední (nebo jediné společné) vsi by jinak daly nulové či nesmyslné měřítko
+
+
 def mapa_strana(kn):
     t = kn.t
     body = body_mapy(kn)
@@ -1649,7 +1697,8 @@ def mapa_strana(kn):
         z = 11
         xs = [merc(b["lon"], b["lat"], z)[0] for b in body.values()]
         ys = [merc(b["lon"], b["lat"], z)[1] for b in body.values()]
-        Hm = max((max(ys) - min(ys)) / 0.56, (max(xs) - min(xs)) / 0.8 / (W / H))
+        km_dlazdice = 40075.017 * math.cos(math.radians(zmerc(xs[0], ys[0], z)[1])) / 2 ** z
+        Hm = max((max(ys) - min(ys)) / 0.56, (max(xs) - min(xs)) / 0.8 / (W / H), MAPA_MIN_KM / km_dlazdice)
         fx0, fy0 = (min(xs) + max(xs)) / 2 - Hm * W / H / 2, min(ys) - 0.1 * Hm
         s = H / Hm
         P_ = lambda lon, lat: ((merc(lon, lat, z)[0] - fx0) * s, (merc(lon, lat, z)[1] - fy0) * s)
@@ -1797,10 +1846,12 @@ def mapa_strana(kn):
                      + svg_text(f'x="{x + 1.4:.2f}" y="{y + fs * .32:.2f}"', "m-mesto" + (" velke" if mst["druh"] == "city" else ""), E(mst["jmeno"]), .25))
     # měřítko
     lat_c = zmerc(fx0, fy0 + dolni / s, z)[1]
-    km10 = 10 / (40075.017 * math.cos(math.radians(lat_c)) / 2 ** z) * s
+    mm_km = s / (40075.017 * math.cos(math.radians(lat_c)) / 2 ** z)
+    delka = next((d for d in (50, 20, 10, 5, 2) if d * mm_km <= W * 0.3), 1)
+    km10 = delka * mm_km
     mx = W - 12 - km10 if vpravo else 12
     o.append(f'<line x1="{mx:.2f}" y1="{dolni - 4:.2f}" x2="{mx + km10:.2f}" y2="{dolni - 4:.2f}" stroke="#3A3E44" stroke-width=".35"/>'
-             f'<text x="{mx:.2f}" y="{dolni - 5.4:.2f}" class="m-mer">10 km</text></svg>')
+             f'<text x="{mx:.2f}" y="{dolni - 5.4:.2f}" class="m-mer">{delka} km</text></svg>')
     leg = "".join(f'<li><span class="bod" style="background:{kn.barva_rodu[k]}"></span>{E(nazev_rodu(kn, k))}</li>'
                   for k in rody(kn) if k in kn.barva_rodu)
     zdroj = t["mapa_zdroj"] if rel else t["mapa_zdroj_bez"]
@@ -1908,7 +1959,7 @@ def osoba_sloupec(kn, n, rodic, kompakt=False):
         fk = f'<ul class="rl-fakty">{fk}</ul>' if fk else ""
     side = ""
     if not kompakt:
-        sd = [x for x in kn.d["SIDE"] if x.get("k") == n and not side_zije(x)]
+        sd = [x for x in kn.d["SIDE"] if x.get("k") == n and not side_zije(x, kn.d["P"])]
         if sd:
             side = (f'<div class="rl-side"><span class="mini">{E(t["side"])}</span> '
                     + "; ".join(inline(kn.L.cisti(kn.L.preloz(x["n"])), kn) for x in sd[:5]) + "</div>")
@@ -1978,7 +2029,7 @@ def kapitola_predkove(kn, c):
         k = f"g{g}"
         kap.append((k, nz))
         roky = [rok_nar(kn.d["P"][n]) for n in lide if rok_nar(kn.d["P"][n])]
-        pod = (f'<p class="gen-pod">{E(t["gen_pod"].format(n=len(lide), a=min(roky), b=max(roky)).replace(f"{min(roky)}–{min(roky)}", str(min(roky))))}</p>'
+        pod = (f'<p class="gen-pod">{E(t["gen_pod"].format(n=len(lide), slovo=sklon(len(lide), PREDCI[kn.L.j]), a=min(roky), b=max(roky)).replace(f"{min(roky)}–{min(roky)}", str(min(roky))))}</p>'
                if roky and g >= 3 else "")
         if g >= 5:   # nejvzdálenější pokolení: jeden řádek na předka, bez nového listu pro každé pokolení
             if radky_od is None:
@@ -1994,6 +2045,22 @@ def kapitola_predkove(kn, c):
         out.append(f'<div class="listy{" kompakt" if g >= 4 else ""}">' + "\n".join(listy) + "</div></div>")
     out.append("</section>")
     return "\n".join(out), kap
+
+
+PREDCI = {"cs": ("předek", "předci", "předků"), "sk": ("predok", "predkovia", "predkov")}
+MESICE_UDALOSTI = {1914: 8, 1918: 10, 1929: 10, 1939: 3, 1944: 8, 1945: 5, 1948: 2, 1968: 8, 1989: 11}
+
+
+def vek_pri(p, rok):
+    """(věk, přesně) při události z UDALOSTI, nebo None. Bez celého data narození je věk jen „asi“."""
+    nar = rok_nar(p)
+    if not nar:
+        return None
+    m = next((m for f in p.get("f", []) if (m := re.match(rf"\*\s*\d{{1,2}}\.\s*(\d{{1,2}})\.\s*{nar}\b", f))), None)
+    mesic = MESICE_UDALOSTI.get(rok)
+    if not m or not mesic or int(m[1]) == mesic:
+        return rok - nar, False
+    return rok - nar - (int(m[1]) > mesic), True
 
 
 # ── závěr: teď je řada na tobě ──
@@ -2013,17 +2080,19 @@ def otazky_rodina(kn):
             if not nar or nar < 1855 or n in pouzity:
                 continue
             umr = rok_umr(p)
-            vek = rok - nar
-            if vek < 8 or vek > 85 or (umr and umr < rok):
+            vek, presne = vek_pri(p, rok)
+            # v roce úmrtí se neví, jestli se události dožil; bez známého úmrtí jen do 50 let
+            if vek < 8 or vek > (85 if umr or zije(p) else 50) or (umr and umr <= rok):
                 continue
-            kand.append((kn.rel_gen(n), 0 if 14 <= vek <= 45 else 1, abs(vek - 25), n, vek))
+            kand.append((kn.rel_gen(n), 0 if 14 <= vek <= 45 else 1, abs(vek - 25), n, vek, presne))
         if not kand:
             continue
-        *_, n, vek = min(kand)
+        *_, n, vek, presne = min(kand)
         pouzity.add(n)
         muz = n % 2 == 0
         jm = P[n]["n"]
         rs = sklon(vek, t["roky_slova"])
+        vek = vek if presne else f"asi {vek}"
         if cs:
             veta = f"{kdy} {co}. {kn.vztah(n).capitalize()} {jm} tehdy {'měl' if muz else 'měla'} {vek} {rs}."
             dodatek = f" Zeptej se {'ho' if muz else 'jí'}." if zije(P[n]) else ""
@@ -2081,19 +2150,19 @@ def otazky_rodina(kn):
     if jmena:
         j, c = max(jmena.items(), key=lambda x: (x[1], x[0]))
         if c >= 3:
-            q.append((9998, f"Jméno {j} nese v rodokmenu {c} předků. Víte, po kom dostali jména rodiče, prarodiče a ty?"
-                      if cs else f"Meno {j} nesie v rodokmeni {c} predkov. Viete, po kom dostali mená rodičia, starí rodičia a ty?"))
+            q.append((9998, f"Jméno {j} {'nesou' if c < 5 else 'nese'} v rodokmenu {c} {sklon(c, PREDCI['cs'])}. Víte, po kom dostali jména rodiče, prarodiče a ty?"
+                      if cs else f"Meno {j} {'nesú' if c < 5 else 'nesie'} v rodokmeni {c} {sklon(c, PREDCI['sk'])}. Viete, po kom dostali mená rodičia, starí rodičia a ty?"))
     rem = {}
     for n in kn.osoby:
-        x = povolani(P[n])
+        x = None if zije(P[n]) else povolani(P[n])
         if x:
             rem[x] = rem.get(x, 0) + 1
     if rem:
         x, c = max(rem.items(), key=lambda y: (y[1], y[0]))
         if c >= 3:
-            q.append((9999, f"Řemeslo „{x}“ má v rodokmenu {c} předků. Zůstalo v rodině něco po jejich práci: nářadí, "
+            q.append((9999, f"Řemeslo „{x}“ {'mají' if c < 5 else 'má'} v rodokmenu {c} {sklon(c, PREDCI['cs'])}. Zůstalo v rodině něco po jejich práci: nářadí, "
                             f"zvyk, přezdívka nebo dům?" if cs else
-                            f"Remeslo „{x}“ má v rodokmeni {c} predkov. Zostalo v rodine niečo po ich práci: náradie, "
+                            f"Remeslo „{x}“ {'majú' if c < 5 else 'má'} v rodokmeni {c} {sklon(c, PREDCI['sk'])}. Zostalo v rodine niečo po ich práci: náradie, "
                             f"zvyk, prezývka alebo dom?"))
     return [txt for _, txt in q][:9]
 
@@ -2116,7 +2185,7 @@ def pribeh_otazky(kn):
     P, cs = kn.d["P"], kn.L.j == "cs"
     rem = {}
     for n in kn.osoby:
-        x = povolani(P[n])
+        x = None if zije(P[n]) else povolani(P[n])
         if x:
             rem[x] = rem.get(x, 0) + 1
     top_r = [x for x, _ in sorted(rem.items(), key=lambda y: -y[1])[:3]]
@@ -2229,13 +2298,13 @@ def kapitola_konec(kn, c):
 def kapitola_prilohy(kn):
     P, t, K = kn.d["P"], kn.t, kn.d["KONF"]
     def klic(n):
-        cast = P[n]["n"].replace("?", "").split()
+        cast = bez_otazniku(P[n]["n"]).split()
         return (sazba_klic(cast[-1] if cast else ""), sazba_klic(" ".join(cast[:-1])), kn.cislo(n))
     polozky, pis = [], None
     for n in sorted(kn.osoby, key=klic):
         if stav(P[n]) == "unk":
             continue
-        cast = P[n]["n"].split()
+        cast = bez_otazniku(P[n]["n"]).split()
         prij, jm = (cast[-1], " ".join(cast[:-1])) if len(cast) > 1 else (P[n]["n"], "")
         p1 = pismeno_abecedy(prij)
         if p1 != pis:

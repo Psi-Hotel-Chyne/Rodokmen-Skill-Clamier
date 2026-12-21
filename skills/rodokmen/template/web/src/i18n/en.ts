@@ -71,6 +71,7 @@ export default {
   'notfound.text': 'There is nothing at this address.',
 
   'n.ancestors': { one: '{n} ancestor', other: '{n} ancestors' },
+  'n.ancestors_acc': { one: '{n} ancestor', other: '{n} ancestors' },
   'n.generations_in': { one: '{n} generation', other: '{n} generations' },
   'n.lines': { one: '{n} family line', other: '{n} family lines' },
   'n.places': { one: '{n} place', other: '{n} places' },
@@ -434,8 +435,8 @@ export default {
 
   // ---------- home; _m / _f = the oldest ancestor is a man / a woman
   'n.places_in': { one: 'in {n} place', other: 'in {n} places' },
-  'home.lead_ours': 'Our {n} ancestors lived {places} {region}.',
-  'home.lead_yours': 'Your {n} ancestors lived {places} {region}.',
+  'home.lead_ours': { one: 'Our {n} known ancestor lived {places} {region}.', other: 'Our {n} ancestors lived {places} {region}.' },
+  'home.lead_yours': { one: 'Your {n} known ancestor lived {places} {region}.', other: 'Your {n} ancestors lived {places} {region}.' },
   'home.region_wide': 'in several regions',
   'home.region_home': 'in one region',
   'home.cold': 'Are you family?',
@@ -451,6 +452,7 @@ export default {
   'home.here': 'Here',
   'home.doors': 'Where to start',
   'home.door_tree': 'Your tree',
+  'home.door_tree_t0': 'Who is who in the family',
   'home.door_tree_t': 'Who is who, from you back to {year}',
   'home.door_places': 'Where they lived',
   'home.door_times': 'What they lived through',
@@ -491,8 +493,8 @@ export default {
   'sub.archive_photos': 'Photos and documents',
   'sub.archive_open': 'What we are looking for',
   'sub.archive_news': "What's new",
-  'stories.all_facts': 'All {n}',
-  'stories.all_names': 'All {n} surnames',
+  'stories.all_facts': { one: 'Read {n} curious fact', other: 'All {n} curious facts' },
+  'stories.all_names': { one: 'Read about {n} surname', other: 'All {n} surnames' },
   'story.eyebrow': 'Family line story',
   'story.minutes': 'about {n} min read',
   'story.chapters': 'Chapters',

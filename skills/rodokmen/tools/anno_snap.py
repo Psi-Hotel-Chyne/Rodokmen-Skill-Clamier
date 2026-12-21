@@ -28,7 +28,10 @@ for sp in stranky:
         y0=max(0,y-700); h=min(H-y0,hh+1400); x0=max(0,x-150); wd=min(W-x0,ww+300)
         reg=f'{x0},{y0},{wd},{h}'
     url2=url.split('&iiif=')[0]+f'&iiif={base}/{reg}/{w},/0/default.jpg'
-    open(out,'wb').write(urllib.request.urlopen(url2,timeout=120).read())
+    obr=urllib.request.urlopen(url2,timeout=120).read()
+    if obr[:3]!=b'\xff\xd8\xff':   # chybová stránka místo obrázku
+        sys.exit(f'ANNO nevrátilo obrázek JPEG, nic jsem neuložil. Začátek odpovědi: {obr[:120]!r}')
+    open(out,'wb').write(obr)
     print('saved',out,'page',sp['page'],sp['openURL']); break
 else:
     sys.exit(f'Shoda je jen na stránkách {", ".join(str(sp.get("pageLabel") or sp.get("page")) for sp in stranky)}, '

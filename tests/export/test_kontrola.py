@@ -87,3 +87,13 @@ def test_output_is_capped_unless_vse(tmp_path):
     (tmp_path / "b").mkdir()
     code, out = run(tmp_path / "b", mista=mista, args=["--vse"])
     assert out.count("upozornění:") >= 20 and "(--vse)" not in out
+
+
+def test_index_entry_alone_cannot_make_doc(tmp_path):
+    code, out = run(tmp_path, None, folio=None, druh="I")
+    assert code == 1 and "jen podle rejstříku" in out
+
+
+def test_lower_case_negative_with_czech_date_needs_a_tag(tmp_path):
+    _, out = run(tmp_path, log="| 1 | 1. 1. 2027 | Kniha | sn. 1 | Novák | nenalezeno | - |\n")
+    assert "bez štítku" in out

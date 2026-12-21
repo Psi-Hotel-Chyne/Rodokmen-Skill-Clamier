@@ -15,7 +15,7 @@ import { mapData, presence, stemOf, fold } from '../lib/map-data';
 import { FIT, fit, geometry, lineColor, placesOf, radii, svgInner } from '../lib/map-core';
 import { EVENTS, eraById, eraIn } from '../lib/eras';
 import { yearsEvery } from '../lib/time-core';
-import { eraIdAt } from '../lib/eras-core';
+import { ERA_STARTS, eraIdAt } from '../lib/eras-core';
 import { img, link } from '../lib/links';
 import { hasMap } from '../lib/house-map';
 import { who } from '../lib/people';
@@ -107,7 +107,7 @@ const others = d.places.filter((q) => q.slug !== slug)
   .sort((a, b) => Math.hypot(a.lon - p.lon, a.lat - p.lat) - Math.hypot(b.lon - p.lon, b.lat - p.lat));
 const nextPlace = others[0];
 const photo = placePhoto(slug);
-const era0 = first ? eraById.get(eraIdAt(first.y + 0.5)) : null;
+const era0 = first && first.y >= ERA_STARTS[0][1] ? eraById.get(eraIdAt(first.y + 0.5)) : null;
 const era = era0 ? eraIn(era0, lang) : null;
 ---
 <Base lang={lang} path={`/misto/${slug}/`} nav="places" title={p.name}>

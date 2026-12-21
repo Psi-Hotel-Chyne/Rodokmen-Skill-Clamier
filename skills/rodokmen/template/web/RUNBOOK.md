@@ -4,7 +4,7 @@ The family site of the rodokmen skill ("Matrika" design). Everything it shows co
 `npm run data`; site texts are in `src/i18n/`, site settings in `../data/web.json`.
 
 **Private.** The data includes living relatives. It goes online only behind the family login (see "Family login"),
-and only when the owner says so. Never add a git remote.
+and only when the owner says so. A git remote, if any, must be a private repository.
 
 ## Run it
 
@@ -88,8 +88,8 @@ root) takes every house in `data/domy.json` that has a map crop and control poin
 aerial photo through the network brake (open data, CC BY 4.0, credited "ČÚZK, year"), aligns it to the crop and
 writes `public/domy/dnes/<crop>.jpg` and `src/data/dnes_domy.json`. It fetches only what is missing; `--znovu`
 refetches all (a new ČÚZK photo: also update `ZDROJ` in the tool), `<house id>` refetches one (after its crop or
-control points change). A house without an entry keeps the plain picture. Tests: `python -I -X utf8 -m pytest
-tools/test_dnes_domy.py -q`.
+control points change). A house without an entry keeps the plain picture. Its tests are in the
+skill's repository (`tests/export/test_dnes_domy.py`).
 
 **Village map, then and now** (`/misto/<slug>/mapa/`, linked from the houses section of each village page that has
 a mapped house). `src/views/MapaView.astro` + `src/scripts/mapa.ts`, Leaflet 1.9.4 (npm, pinned). The same houses
@@ -108,8 +108,6 @@ villages; `--znovu` for all, or a village slug for one), then build. The service
 converts coordinates itself (tested in the skill's `tests/export/test_stara_mapa.py` on a RÚIAN address point). The map is coarse: it
 reads well at village zoom and goes soft at house zoom, where the crops take over. Sheet seams of the original are
 visible in places. A sharper layer (the imperial prints) needs ČÚZK's permission.
-
-`web/` is no longer the skill's template: a skill update (`novy_projekt.py`) must not merge the template into it.
 
 Per-device choices are in the browser's localStorage: `ft-viewer` (who picked "Kdo jsi?"), `ft-nudge` (the
 first-visit hint was shown; it appears 1.5 s after the first page loads, or at the first scroll). Language is in the URL (`/en/…`). One theme only: day (no night mode).
@@ -181,14 +179,13 @@ Anyone who has the link is in, like anyone who knows an answer. Share it in fami
 
 ### Deploying and checking
 
-**Deploying is the owner's call, never automatic.** When she says so: `npm run build`, then `npx wrangler@4 deploy`;
-the address is `https://rodokmen.VAS-UCET.workers.dev`. Check it in a private window: every page must show the
+**Deploying is the owner's call, never automatic.** On their word: `npm run nasadit-cloudflare`
+(export, build, upload, secrets, check); the address is `https://rodokmen.VAS-UCET.workers.dev`. Check it in a private window: every page must show the
 question first. `npm test` covers the gate locally (wrong and right answers, several answers, family link right,
 wrong and rotated, forged cookie, open redirect, old addresses, missing secrets, Doplnit).
 
-To try the real gate on this computer: the Claude Code preview config `web-brana` (`.claude/launch.json`) runs
-`wrangler dev` on http://127.0.0.1:4342 with made-up test values (answer "test", link
-`/vstup/mistni-test-odkaz-0123456789`) and local storage in `web/.wrangler/state` (gitignored). Build first.
+To try the real gate on this computer, build, put made-up values of the four secrets into `web/.dev.vars` (gitignored;
+`NAME=value` per line, the fingerprint from `npm run brana-otisk`) and run `npx wrangler@4 dev --port 4342`.
 
 Limits: a family question is a soft lock. Anyone who knows an answer, or guesses it, gets in; wrong answers are
 slowed down but not counted. Pick answers outsiders cannot look up.
@@ -204,7 +201,7 @@ about that page (`?o=`); elsewhere "O kom nebo o čem" picks from everyone and e
 sender is the "Kdo jsi?" person of that device, or no one; nobody types a name, relation or contact. The form has a
 short hint on what to write (who, when and where, how you know, what the photo shows), the text, and up to 5 photos
 or documents (JPG, PNG, HEIC, PDF; 10 MB each, 25 MB in all). It posts to the gate, which takes it only from a
-logged-in device and stores it in the Cloudflare KV namespace `rodokmen-doplneni` (binding `DOPLNENI` in
+logged-in device and stores it in the Cloudflare KV namespace `doplneni-<site name>` (binding `DOPLNENI` in
 `wrangler.jsonc`). The sender sees a thank-you page.
 
 Below the form, "Čeká na zpracování" lists what still waits to be sorted, **titles only**: about whom, who sent it,
@@ -215,7 +212,7 @@ how many files, which day. Each submission gets a small `cek:<id>` key whose met
 Limits in `brana/spolecne.js` (`LIMITS`): file types are judged by content, not name; 5 submissions per device per
 hour, 50 per day for the whole family (Cloudflare's free plan allows 1000 writes and 1000 lists a day).
 
-**Check the inbox** (from `web/`, logged in to Cloudflare as above). A session starts with this (project `CLAUDE.md`):
+**Check the inbox** (from `web/`, logged in to Cloudflare as above), best at the start of a session:
 
 ```bash
 npm run doplneni
@@ -254,7 +251,7 @@ Nothing goes on the site by itself. A later session integrates them under the us
 | An English page shows Czech text | That text has no entry in `preklady/` yet (`npm run preklady` lists it as untranslated). |
 | The deployed site says "The family login is not set up yet" | One of the three secrets is missing or `RODINA_OTISK` holds no valid fingerprint: `npx wrangler@4 secret list`, then set it (see "Family login"). |
 | Doplnit says "Posílání doplnění zatím není zapnuté" | The `DOPLNENI` binding is missing from `wrangler.jsonc` or the namespace was deleted: `npx wrangler@4 kv namespace list`, put its id back, deploy. |
-| "Čeká na zpracování" says the list could not be loaded | Normal in `npm run dev` and `npm run preview` (no gate there; use the `web-brana` preview). Live: the `DOPLNENI` binding is missing, or the day's 1000 free KV lists are used up (it works again the next day). |
+| "Čeká na zpracování" says the list could not be loaded | Normal in `npm run dev` and `npm run preview` (no gate there; see "Deploying and checking"). Live: the `DOPLNENI` binding is missing, or the day's 1000 free KV lists are used up (it works again the next day). |
 | `npm run doplneni` fails | Log in again: `npx wrangler@4 login`. It needs the `kv_namespaces` entry in `wrangler.jsonc`. |
 | `wrangler dev` stops with "Incorrect type for map entry" | Something that is not a function is exported from `brana/worker.js`; move it to `brana/spolecne.js`. |
 | Page transitions do not animate | Normal in Firefox and in a background tab; Chrome and Safari 18+ animate them. Reduced motion in the system settings shortens them to a fade on purpose. |

@@ -55,6 +55,12 @@ def volume(apu_id):
     path = os.path.join(CACHE, apu_id + ".json")
     if not os.path.exists(path):
         data = get(f"{API}/apu/{apu_id}")
+        try:
+            vol = json.loads(data)
+        except ValueError:
+            sys.exit(f"ARON nevrátil údaje svazku {apu_id}: {data[:200]!r}")
+        if not (isinstance(vol, dict) and vol.get("digitalObjects")):
+            return {**vol, "digitalObjects": []} if isinstance(vol, dict) else {}   # bez snímků nebo chybová odpověď: neukládat, svazek by pak nešel otevřít nikdy
         tmp = f"{path}.{os.getpid()}.tmp"
         with open(tmp, "w", encoding="utf-8", newline="\n") as f:
             f.write(data)

@@ -200,6 +200,9 @@ export function addMemRel(rel: ReturnType<typeof relationMap>, tellers: string[]
   return rel;
 }
 
+/** "tři" / "three" for the root siblings; a digit from six up. */
+export const rootsWord = (lang: Lang) => (lang === 'cs' ? { 2: 'dva', 3: 'tři', 4: 'čtyři', 5: 'pět' } : { 2: 'two', 3: 'three', 4: 'four', 5: 'five' } as Record<number, string>)[ROOTS.length as 2] ?? String(ROOTS.length);
+
 /** Steps from the viewer to target for "Cesta k tobě": [{slug, label}], viewer first. Empty if not connected. */
 export function pathSteps(viewerId: string, target: string, lang: Lang): { slug: string | null; label: string }[] {
   let chain: string[];
@@ -213,7 +216,7 @@ export function pathSteps(viewerId: string, target: string, lang: Lang): { slug:
   }
   if (chain.length < 2) return [];
   const first = viewerId === 'nobody'
-    ? { slug: null, label: lang === 'cs' ? 'vy tři' : 'you three' }
+    ? { slug: null, label: ROOTS.length === 1 ? who(ROOTS[0])?.called ?? '' : `${lang === 'cs' ? 'vy' : 'you'} ${rootsWord(lang)}` }
     : { slug: chain[0], label: who(chain[0])?.called ?? '' };
   return [first, ...chain.slice(1).map((s) => ({ slug: s, label: `${relationText(viewerId, s, lang)?.[0] ?? ''} ${who(s)?.called ?? ''}`.trim() }))];
 }

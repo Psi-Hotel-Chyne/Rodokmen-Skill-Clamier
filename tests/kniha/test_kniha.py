@@ -84,7 +84,7 @@ try:
     nejbl = h[h.index("QQk-nejblizsiQQ"):h.index("QQk-vejirQQ")]
     ok("žijící rodiče v části I jen jménem", "Josef Novák" in nejbl and "1952" not in nejbl and "1955" not in nejbl)
     ok("statická písma z kniha/pisma (ne variabilní: Type3 v PDF)", "Newsreader-Regular.ttf" in h and "font-variation-settings" not in h)
-    ok("zápis z kapitoly rodu se v rodinných listech neopakuje", h.count("img/z_ukazka_krest_jan_novak_1890.jpg") == 1)
+    ok("zápis z kapitoly rodu se v rodinných listech neopakuje", len(re.findall(r"img/z_ukazka_krest_jan_novak_1890[\w-]*\.jpg", h)) == 1)
     ok("prameny po archivech", h.count('class="pr-arch"') >= 1 and h.count("SOA Zámrsk") == 1)
     ok("obálka bez fotky má kresbu vějíře", 'class="ob-kresba"' in h)
     nevime = h[h.index("QQx-nevimeQQ"):h.index("QQx-otazkyQQ")]

@@ -21,7 +21,7 @@ const t = useT(lang);
 const cz = lang === 'cs' ? undefined : 'cs';
 const ic = (x: { cz: boolean }) => (x.cz ? 'cs' : undefined);
 const N = site.names;
-const head = localized('names:uvod', { nadpis: N.nadpis ?? t('names.title'), uvod: N.uvod ?? [], jak_cist: N.jak_cist ?? '' }, lang);
+const head = localized('names:uvod', { nadpis: N.nadpis || t('names.title'), uvod: N.uvod ?? [], jak_cist: N.jak_cist ?? '' }, lang);
 const card = (n: Surname) => localized(`names:card:${n.id}`, {
   typ: n.typ ?? '', vyznam: n.vyznam ?? '', text: n.text ?? '', dnes: n.dnes ?? '', zajimavost: n.zajimavost ?? '',
   pozor: n.pozor ?? '', nejstarsi: n.nejstarsi?.text ?? '' }, lang);

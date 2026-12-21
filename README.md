@@ -61,7 +61,7 @@ book, a richer data model, stricter research rules and more sources.*
 | 6. Kniha (volitelně) | řeknete, pro koho je | sestaví PDF k tisku u vás v počítači |
 
 Počítejte s několika večery a s placeným tarifem Claude (oddíl [Co budete potřebovat](#co-budete-potřebovat)).
-Matriky jsou online jen do určitého data: narození starší než 100 let, sňatky 75 a úmrtí 30 let. Mladší údaje se
+Matriky jsou online jen do určitého data: narození starší než 100 let, sňatky a úmrtí 75 let. Mladší údaje se
 žádají na matričním úřadě; Claude řekne, kdy je to potřeba.
 
 ## Jak začít
@@ -83,7 +83,7 @@ Matriky jsou online jen do určitého data: narození starší než 100 let, sň
 restartujte. Claude na začátku práce sám řekne, když vyjde nová verze, a rozpracovaný projekt nabídne aktualizovat;
 data i vlastní úpravy zůstanou.
 
-**Aktuální verze: 1.4.2 (21. 12. 2026),** vychází z původního skillu 0.12.3. Změny po verzích jsou
+**Aktuální verze: 1.4.3 (21. 12. 2026),** vychází z původního skillu 0.12.3. Změny po verzích jsou
 v [CHANGELOG.md](CHANGELOG.md).
 
 ## Co je jinak než v původním skillu
@@ -260,8 +260,8 @@ Váš rodokmen žije ve vlastní složce projektu (`data/`, `vyrezy/`, `web/`, `
 - **macOS nebo Windows** (Windows 11 s Pythonem z python.org a Git Bashem). Linux by měl fungovat, vyzkoušený není.
 - **Python 3, Node.js 22.12 nebo novější, ImageMagick a git.** Nemusíte je instalovat předem: Claude zkontroluje,
   co chybí, a pomůže (na Macu přes [Homebrew](https://brew.sh), na Windows přes winget).
-- **Prohlížeč pro Clauda** (doplněk Playwright) pro archivy, které stahovací nástroje nepouštějí: SOA Praha,
-  SOA Třeboň, MZA Brno, ZA Opava. Instalace: `/plugin install playwright@claude-plugins-official`, pak restart.
+- **Prohlížeč pro Clauda** pro archivy, které stahovací nástroje nepouštějí: doplněk Playwright pro SOA Praha,
+  SOA Třeboň a MZA Brno, [Claude in Chrome](https://claude.com/chrome) pro ZA Opava a Prahu (AHMP). Instalace Playwrightu: `/plugin install playwright@claude-plugins-official`, pak restart.
 - **Pro knihu:** Chrome nebo Edge a `pdftotext` (na Windows je součástí Git for Windows). Na mapy v knize
   a reliéf pod mapou webu Python balíky `numpy` a `Pillow`; Claude je nainstaluje, až je budete chtít.
 - Volitelně účet na [Cloudflare](https://www.cloudflare.com) (zdarma), pokud chcete web zveřejnit.

@@ -89,7 +89,8 @@ def first(node, tag, default=""):
 
 def cz_date(d):
     """'14 FEB 1890' -> '14. 2. 1890', 'ABT 1850' -> 'asi 1850'."""
-    d = d.strip()
+    d = re.sub(r"(?i)\b(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|ABT|EST|CAL|BEF|AFT|BET|AND)\b",
+               lambda m: m[0].upper(), d.strip())   # některé programy píšou „5 Jan 1960“
     pre = ""
     for k, v in (("ABT", "asi "), ("EST", "asi "), ("CAL", "asi "), ("BEF", "před "), ("AFT", "po "), ("BET", "mezi ")):
         if d.startswith(k):
@@ -134,12 +135,18 @@ def events(ind, recs):
 
 
 def parents(ind, recs):
-    for n in sub(ind, "FAMC"):
-        fam = recs.get(n["val"].strip())
-        if fam:
-            h, w = first(fam, "HUSB"), first(fam, "WIFE")
-            return recs.get(h), recs.get(w)
-    return None, None
+    """Pokrevní rodiče: rodina bez PEDI nebo s PEDI birth má přednost před adoptivní a pěstounskou."""
+    rodiny = [(first(n, "PEDI").lower() not in ("", "birth"), i, recs[n["val"].strip()])
+              for i, n in enumerate(sub(ind, "FAMC")) if n["val"].strip() in recs]
+    if not rodiny:
+        return None, None
+    nevlastni, _, fam = min(rodiny, key=lambda r: r[:2])
+    if (nevlastni or len(rodiny) > 1) and not ind.get("_hlaseno"):
+        ind["_hlaseno"] = True
+        print(f"POZOR: {name(ind)} ({ind['_id']}) má ve stromu " + ("jen adoptivní nebo pěstounské rodiče" if nevlastni else
+              f"{len(rodiny)} páry rodičů; beru " + " a ".join(name(p) for p in (recs.get(first(fam, "HUSB")), recs.get(first(fam, "WIFE"))) if p))
+              + " – ověř s rodinou.", file=sys.stderr)
+    return recs.get(first(fam, "HUSB")), recs.get(first(fam, "WIFE"))
 
 
 def ancestors(recs, start):
@@ -277,7 +284,7 @@ def main():
     tree = ancestors(recs, start)
     if "--ged-id" in sys.argv:
         return ged_id(recs, tree, "--zapsat" in sys.argv)
-    queue = []
+    queue, zijici, odhad = [], [], {}
     if as_py:
         print("P = {")
     for k in sorted(tree):
@@ -295,12 +302,20 @@ def main():
         notes = [(recs.get(t.strip(), {}).get("val", "") if re.fullmatch(r"\s*@[^@]+@\s*", t) else t) for t in notes]   # sdílená poznámka @N1@
         notes = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t)).strip() for t in notes]
         notes = [n for n in notes if n]
-        b = next((year(d) for t, d, p, x in ev if t == "BIRT"), None)
-        dd = next((year(d) for t, d, p, x in ev if t == "DEAT"), None)
+        b, dd = (next((year(d) for tag in tags for t, d, p, x in ev if t == tag and year(d)), None)
+                 for tags in (("BIRT", "CHR"), ("DEAT", "BURI")))
         y = f"{b}–{dd}" if b and dd else (f"* {b}" if b else (f"† {dd}" if dd else ""))
         if as_py:
+            letos, zemrel = datetime.date.today().year, any(t in ("DEAT", "BURI") for t, *_ in ev)
+            odhad[k] = b or odhad.get(k // 2, letos) - 30   # bez data narození podle dítěte, výchozí osoba asi žije
+            if odhad[k] > letos - 100 and zemrel and not dd:
+                y = f"{b}–?" if b else y
+            if odhad[k] > letos - 100 and not zemrel:
+                facts, notes = [], ["Žijící – údaje jen základní."]   # jen jméno a rok (reference/soukromi.md)
+                zijici.append(f"{k} {name(ind)}")
             note = " ".join(notes)   # !r = platný Python i pro uvozovky a „\“ ve jménech a poznámkách (osoby.py se spouští přes exec)
             ids = f", ged={ind['_id']!r}" + (f", uid={first(ind, '_UID').strip()!r}" if first(ind, "_UID").strip() else "")
+            ids += ', sex="F"' if k == 1 and first(ind, "SEX") == "F" else ""   # u předků plyne pohlaví z čísla
             print(f' {k}: dict(n={name(ind)!r}, y={y!r}, st="fam", f={facts!r}, r=[]' + ids
                   + (f', note={note[:300]!r}' if note else "") + "),")
         else:
@@ -318,13 +333,16 @@ def main():
                 break
     if as_py:
         print("}")
+        if zijici:
+            print(f"Zřejmě žijící ({len(zijici)}): {', '.join(zijici)}. Do kostry šlo jen jméno a rok narození, ostatní zůstává "
+                  "v GEDCOM. Kdo zemřel, tomu doplň úmrtí (neznámý rok: y=\"1930–?\") a poznámku smaž.", file=sys.stderr)
         return
-    print("\nFRONTA ZÁPISŮ (nejmladší známá událost s místem; lhůty pro archiv: narození 100, sňatky 75, úmrtí 30 let):")
+    print("\nFRONTA ZÁPISŮ (nejmladší známá událost s místem; lhůty pro archiv: narození 100, sňatky a úmrtí 75 let):")
     now = datetime.date.today().year
     for k, n, what, d, p in queue:
         y = year(d)
-        limit = {"úmrtí": 30, "sňatek": 75}.get(what, 100)
-        where = "" if not y else ("  → matriky online" if now - y > limit else "  → zatím jen matriční úřad (lhůta)")
+        limit = {"úmrtí": 75, "sňatek": 75}.get(what, 100)
+        where = "" if not y else ("  → matriky online" if now - y > limit else "  → matriční úřad (zápis starší 30 let vydá komukoli)" if what == "úmrtí" and now - y > 30 else "  → zatím jen matriční úřad (lhůta)")
         print(f"  {k:>4} {n}: {what} {d} {p}".rstrip() + where)
 
 

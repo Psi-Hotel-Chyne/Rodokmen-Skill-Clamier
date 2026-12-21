@@ -18,6 +18,23 @@ STITKY_OD = "2026-12-21"   # starší řádky deníku štítky -DOKLAD / -ORIENT
 MAX_VYPIS = 15
 
 
+def zije(p):
+    """Může žít: poznámka „Žijící“, nebo narození v posledních 100 letech bez úmrtí (stejně jako zije() v kniha.py)."""
+    y = p.get("y") or ""
+    if re.search(r"Žij[íú]c", (p.get("note") or "") + " " + y):
+        return True
+    otevreny = re.search(r"\d{4}\s*[–-]\s*$", y)   # „1960–“
+    if "†" in y or not otevreny and ("–" in y or "-" in y.strip("* ") or any(str(f).lstrip().startswith("†") for f in p.get("f", []))):
+        return False
+    m = re.search(r"\b(1[5-9]\d\d|20\d\d)\b", y)
+    return bool(m) and int(m.group(1)) > datetime.date.today().year - 100
+
+
+def nezletily(z, let=18):
+    m = re.search(r"\d{4}", str(z.get("y") or ""))
+    return bool(m) and datetime.date.today().year - int(m.group(0)) < let
+
+
 def jload(name, default):
     p = os.path.join(DATA, name)
     return json.load(open(p, encoding="utf-8-sig")) if os.path.exists(p) else default
@@ -78,8 +95,14 @@ def main():
         for r in p.get("r", []):
             if r not in keys:
                 err.append(f"osoba {k} ({p.get('n')}) cituje neexistující zápis '{r}'")
+        if zije(p) and "Žij" not in (p.get("note") or ""):
+            err.append(f"osoba {k} ({p.get('n')}): narozena v posledních 100 letech a bez úmrtí – žije-li, dej jí "
+                       f"note=\"Žijící – údaje jen základní.\" a fakta o ní přesuň do udaje_od_rodiny.md; "
+                       f"zemřela-li a rok není znám, doplň k roku narození „–?“ (y=\"1930–?\")")
         if st == "doc" and not p.get("r"):
             warn.append(f"osoba {k} ({p.get('n')}) je 'doc' (doloženo), ale necituje žádný zápis")
+        elif st == "doc" and all(druh_zaz.get(r, "?")[0] == "I" for r in p["r"]):
+            err.append(f"osoba {k} ({p.get('n')}) je 'doc' jen podle rejstříku; bez přečteného zápisu patří 'prob'")
         elif st == "doc" and all(druh_zaz.get(r) == ("G", "opis") for r in p.get("r", []) if r in druh_zaz):
             err.append(f"osoba {k} ({p.get('n')}) je 'doc' jen podle opisu gruntovní knihy; bez zápisu čteného "
                        f"na skenu patří 'prob'")
@@ -95,6 +118,10 @@ def main():
     for i, z in zij.items():
         if z.get("minor") and (z.get("y") or len(z.get("n", "").split()) != 1):
             err.append(f"žijící {i}: nezletilý smí mít jen křestní jméno a žádný rok")
+        elif not z.get("minor") and nezletily(z):
+            err.append(f"žijící {i}: narozen před méně než 18 lety – patří k němu minor=True, jen křestní jméno a žádný rok")
+        elif not z.get("minor") and nezletily(z, 19):
+            warn.append(f"žijící {i}: osmnáct mu je až letos; do narozenin má mít minor=True, jen křestní jméno a žádný rok")
         for r in z.get("rodice", []) + ([z["partner"]] if z.get("partner") else []):
             if (isinstance(r, int) and r not in P) or (isinstance(r, str) and r not in zij):
                 err.append(f"žijící {i}: odkaz na neexistující osobu {r!r}")
@@ -412,7 +439,7 @@ def main():
 
     # Citlivé věci, které jdou na web: ISSUES („Co hledáme“), poznámky a fakta osob, boční příbuzní, texty.
     citlive = re.compile(r"sebevra|vzal[a]? si život|oběsil|zastřelil[a]? se|utopil[a]? se|alkohol|uvěz|vězn|vězen|vězeň|kriminál|"
-                         r"rozvod|rozvedl|psychiatr|léčebn|duševn|rakovin|nemanželsk|cizoložst|dluh|exekuc|interrupc|potrat|"
+                         r"rozvod|rozved|nemoc(?!ni)|onemocn|psychiatr|léčebn|duševn|rakovin|nemanželsk|cizoložst|dluh|(?<!pro)dluž|exekuc|interrupc|potrat|"
                          r"příčina:", re.I)   # „† 1990 Praha, příčina: …“ – zdravotní údaj
 
     hranice = datetime.date.today().year - 100   # posledních ~100 let; staré matriční údaje (nemanželské dítě v 18. stol.) nevadí
@@ -447,7 +474,7 @@ def main():
         texty.append((f"boční příbuzný {s.get('n')}", text + (f" {hranice}" if roky and min(roky) >= 1870 else "")))
     texty += [(f"vzpomínka {v.get('id')}", f"{v.get('text', '')} {hranice}") for v in vzpominky]   # vždy nedávné
     texty += [(f"PARTNERI {i}", f"{z.get('n', '')} {z.get('t', '')} {hranice}") for i, z in partneri_web.items()]
-    pribehy = sorted(f for f in os.listdir(DATA) if re.fullmatch(r"pribeh(_[a-z0-9-]+)?\.md", f))
+    pribehy = sorted(f for f in os.listdir(DATA) if re.fullmatch(r"(pribeh(_[a-z0-9-]+)?|jak_se_zilo_[a-z0-9-]+)\.md", f))
     for f in ["zajimavosti.md"] + pribehy:
         if os.path.exists(os.path.join(DATA, f)):
             obsah = open(os.path.join(DATA, f), encoding="utf-8-sig").read()
@@ -490,7 +517,8 @@ def main():
         bez = []
         for l in open(log, encoding="utf-8-sig"):
             c = [x.strip() for x in l.split("|")]
-            if len(c) >= 7 and c[1].isdigit() and c[2] >= STITKY_OD and re.search(r"NENALEZENO(?!-DOKLAD|-ORIENT)", c[6]):
+            den = re.sub(r"^(\d+)\.\s*(\d+)\.\s*(\d{4})$", lambda m: f"{m[3]}-{int(m[2]):02}-{int(m[1]):02}", c[2]) if len(c) > 2 else ""
+            if len(c) >= 7 and c[1].isdigit() and den >= STITKY_OD and re.search(r"(?i)nenalezeno(?!-DOKLAD|-ORIENT)", c[6]):
                 bez.append(c[1])
         if bez:
             nahoru.append(f"deník: NENALEZENO bez štítku -DOKLAD nebo -ORIENT v řádcích {', '.join(bez[:5])}"

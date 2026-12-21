@@ -8,7 +8,7 @@ web/nginx.conf, web/apache.htaccess a web/netlify/edge-functions/brana.js.
 
 Spouští se z web/ příkazem `npm run data` (nebo přímo `python3 -I tools/export_web.py`, na Windows `python -I -X utf8 …`).
 """
-import hashlib, html, json, os, re, shutil, subprocess, sys, unicodedata
+import datetime, hashlib, html, json, os, re, shutil, subprocess, sys, unicodedata
 if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo pádu
     sys.exit(__doc__.strip())
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
@@ -186,6 +186,12 @@ def write(path, text):
         f.write(text)
 
 
+def odpovedi(login):
+    """Přijímané odpovědi na rodinnou otázku (jedna, nebo seznam), normalizované jako v prihlaseni.html."""
+    o = login.get("odpoved", "")
+    return list(dict.fromkeys(filter(None, (norm_answer(str(x)) for x in (o if isinstance(o, list) else [o]) if x is not None))))
+
+
 def login_files(cfg):
     """Přihlašovací brána: otázka na webu, na serveru (nginx i Netlify) jen otisk odpovědi (SHA-256).
     Stejný otisk spočítá přihlašovací stránka a uloží ho do cookie – samotná odpověď se nikam neukládá."""
@@ -193,7 +199,7 @@ def login_files(cfg):
     if not os.path.exists(tpl_path):   # nový web (od 2026-11-10) má vlastní bránu web/brana/worker.js, šablony starého webu nejsou
         return False
     login = cfg.get("prihlaseni") or {}
-    answer = norm_answer(str(login.get("odpoved", "")))   # i číslo („1923“ bez uvozovek)
+    answer = odpovedi(login)
     tpl = open(tpl_path, encoding="utf-8").read()
     if "rodokmen:" not in tpl:   # stará šablona (do 0.4.0) ukládá do cookie odpověď – s novou bránou by se nikdo nepřihlásil
         sys.exit("CHYBA: web/ má starou šablonu přihlášení. Aktualizujte projekt: python3 -I <skill>/tools/novy_projekt.py <složka projektu>")
@@ -210,9 +216,9 @@ def login_files(cfg):
 
     edge = os.path.join(WEB, "netlify", "edge-functions", "brana.js")
     if answer:
-        digest = hashlib.sha256(("rodokmen:" + answer).encode()).hexdigest()
-        nginx_map = f'  "{digest}" 1;'
-        write(edge, open(os.path.join(WEB, "netlify", "brana.sablona.js"), encoding="utf-8").read().replace("{{HASH}}", digest))
+        digests = [hashlib.sha256(("rodokmen:" + a).encode()).hexdigest() for a in answer]
+        nginx_map = "\n".join(f'  "{d}" 1;' for d in digests)
+        write(edge, open(os.path.join(WEB, "netlify", "brana.sablona.js"), encoding="utf-8").read().replace("{{HASH}}", ",".join(digests)))
     else:   # bez přihlášení – web je otevřený
         nginx_map = "  default 1;"
         if os.path.exists(edge):
@@ -225,11 +231,11 @@ def login_files(cfg):
     apache_tpl = os.path.join(WEB, "apache.sablona.htaccess")
     if os.path.exists(apache_tpl):   # projekt ze starší šablony ho nemá – vznikne po aktualizaci projektu
         brana = ("# bez cookie s otiskem odpovědi → 401 a přihlašovací stránka\n"
-                 f"RewriteCond %{{HTTP_COOKIE}} !(?:^|;\\s*)rodokmen={digest}(?:;|$)\n"
+                 f"RewriteCond %{{HTTP_COOKIE}} !(?:^|;\\s*)rodokmen=(?:{'|'.join(digests)})(?:;|$)\n"
                  "RewriteRule ^ - [R=401,L]") if answer else "# otevřený web (prihlaseni.otevreny) – bez brány"
         write(os.path.join(WEB, "apache.htaccess"),
               open(apache_tpl, encoding="utf-8").read().replace("{{BRANA}}", brana))
-    cloudflare_files(cfg, digest if answer else "")
+    cloudflare_files(cfg, digests[0] if answer else "")
     return bool(answer)
 
 
@@ -276,6 +282,9 @@ def build_living(ZIJICI, P, SAME, slugs, people, families, docs_cfg, cfg):
     for z in ZIJICI:
         if z.get("minor") and (z.get("y") or len(z["n"].split()) != 1):
             sys.exit(f"CHYBA: nezletilý „{z['n']}“ ({z['id']}) smí mít jen křestní jméno a žádný rok (ZIJICI v data/osoby.py).")
+        rok = re.search(r"\d{4}", str(z.get("y") or ""))
+        if not z.get("minor") and rok and datetime.date.today().year - int(rok.group(0)) < 18:
+            sys.exit(f"CHYBA: „{z['n']}“ ({z['id']}) je podle roku narození nezletilý: dej minor=True, jen křestní jméno a žádný rok (ZIJICI v data/osoby.py).")
         base = z["n"].split(",")[0]
         s = slugify(base + (f" {z['y']}" if isinstance(z.get("y"), int) else ""))
         if s in used or not s:
@@ -329,7 +338,7 @@ def build_living(ZIJICI, P, SAME, slugs, people, families, docs_cfg, cfg):
             spouse=ref(partner[i]) if i in partner else None,
             children=[ref(j) for j in kids_of(i)],
             siblings=sibs,
-            docs=[dict(img=d["img"], caption=d["popis"]) for d in docs_cfg
+            docs=[dict(img=d["img"], caption=d.get("popis", "")) for d in docs_cfg
                   if i in d.get("osoby", []) and os.path.exists(os.path.join(VYREZY, d["img"] + ".jpg"))],
         )
     for k in P:   # předek: žijící děti (děti dnes)
@@ -455,7 +464,7 @@ def add_partners(PARTNERI, slugs, living, docs_cfg, people=None, families=None):
         living[s] = dict(
             id=z["id"], slug=s, name=z["n"], minor=False, sex=z.get("sex", "M"), years=years(str(z.get("y", ""))),
             died=True, text=z.get("t", ""), parents=parents, spouse=spouse, children=[], siblings=siblings,
-            docs=[dict(img=d["img"], caption=d["popis"]) for d in docs_cfg
+            docs=[dict(img=d["img"], caption=d.get("popis", "")) for d in docs_cfg
                   if z["id"] in d.get("osoby", []) and os.path.exists(os.path.join(VYREZY, d["img"] + ".jpg"))],
             # fakta → events/birth/death (Životní cesta, „dožil se“) v export_struktura.rozsir, stejně jako u předků
             facts=list(z.get("f", [])), **({"eras": False} if z.get("doby") is False else {}),
@@ -524,7 +533,7 @@ def main():
     SAME = ns["SAME"]                       # alias Kekulé → kanonické Kekulé (předek v rodokmenu vícekrát)
     cfg = jload("web.json", {})
     login = cfg.get("prihlaseni") or {}
-    if "--nasazeni" in sys.argv and not norm_answer(str(login.get("odpoved", ""))) and not login.get("otevreny"):
+    if "--nasazeni" in sys.argv and not odpovedi(login) and not login.get("otevreny"):
         if str(login.get("odpoved", "")).strip():
             sys.exit("CHYBA: odpověď na přihlašovací otázku musí obsahovat písmena nebo číslice z latinky "
                      "(azbuka a samotné symboly nejdou, diakritika nevadí). Zvolte s uživatelem jinou odpověď.")
@@ -731,7 +740,11 @@ def main():
     for sub, src_dir in (("img", VYREZY), ("zdroje", ZDROJE)):
         dst_dir = os.path.join(WEB, "public", sub)
         os.makedirs(dst_dir, exist_ok=True)
-        for key in list(recs) + [d["img"] for d in docs_cfg] + ([cfg["uvod"]["foto"]] if cfg.get("uvod", {}).get("foto") else []):
+        keys = list(recs) + [d["img"] for d in docs_cfg] + ([cfg["uvod"]["foto"]] if cfg.get("uvod", {}).get("foto") else [])
+        for f in os.listdir(dst_dir):   # obrázek vyřazený z dat nesmí na webu zůstat
+            if f.endswith(".jpg") and (f[:-4] not in keys or not os.path.exists(os.path.join(src_dir, f))):
+                os.remove(os.path.join(dst_dir, f))
+        for key in keys:
             src = os.path.join(src_dir, key + ".jpg")
             dst = os.path.join(dst_dir, key + ".jpg")
             if not os.path.exists(src):

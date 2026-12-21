@@ -17,6 +17,7 @@ export const REC_ROWS: RecRow[] = site.records.map((r) => {
 /** The year strip: one mark per record, stacked by year; x in a 1000-wide box. */
 export function yearStrip(rows: RecRow[]) {
   const ys = rows.map((x) => x.y).filter((y): y is number => !!y);
+  if (!ys.length) ys.push(1850);   // no dated record yet: the view hides the strip
   const y0 = Math.floor(Math.min(...ys) / 10) * 10, y1 = Math.ceil((Math.max(...ys) + 1) / 10) * 10;
   const W = 1000, pad = 6, step = 7;
   const x = (y: number) => pad + ((y - y0) / (y1 - y0)) * (W - 2 * pad);

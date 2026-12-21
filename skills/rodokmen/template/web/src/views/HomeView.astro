@@ -206,14 +206,14 @@ const relJson = JSON.stringify(addMemRel(relationMap([...lines.map((l) => l.p.sl
         )}
         {heroes.map((r) => (
           <div class="h-says" data-path-for={r.id} hidden={r.id !== 'nobody'}>
-            <p class="lead">
-              {t(r.ours ? 'home.lead_ours' : 'home.lead_yours', { n: t.num(r.h.n), places: t.n('n.places_in', r.h.places), region: !site.config.mapa?.kraje?.B ? '' : r.h.wide ? t('home.region_wide') : (site.config.mapa.kraje.B_v ?? t('home.region_home')) }).replace(' .', '.')}
+            {r.h.n > 0 && <p class="lead">
+              {t.n(r.ours ? 'home.lead_ours' : 'home.lead_yours', r.h.n, { places: t.n('n.places_in', r.h.places), region: !site.config.mapa?.kraje?.B ? '' : r.h.wide ? t('home.region_wide') : (site.config.mapa.kraje.B_v ?? t('home.region_home')) }).replace(' .', '.')}
               {r.o && <Fragment> <span set:html={t.g(r.o.seen ? 'home.oldest_seen' : r.place ? 'home.oldest' : 'home.oldest_np', r.o.p.sex, {
                 name: `<a href="${link.person(lang, r.o.p.slug)}" data-vt="person-name">${esc(r.name)}</a>`,
                 year: String(r.o.year), place: esc(inPlace(r.place, lang)), when: t(r.o.approx ? 'home.when_approx' : 'home.when_exact', { year: String(r.o.year) }),
               })} /></Fragment>}
-            </p>
-            <p class="h-trust"><Badge kind="doc" lang={lang} /><span>{t('home.trust', { d: t.num(r.h.documented), n: t.num(r.h.n) })}</span></p>
+            </p>}
+            {r.h.n > 0 && <p class="h-trust"><Badge kind="doc" lang={lang} /><span>{t('home.trust', { d: t.num(r.h.documented), n: t.num(r.h.n) })}</span></p>}
           </div>
         ))}
         <p class="h-cold"><span>{t('home.cold')}</span> <button class="btn ghost" type="button" data-pick>{t('viewer.none')}</button></p>
@@ -242,7 +242,7 @@ const relJson = JSON.stringify(addMemRel(relationMap([...lines.map((l) => l.p.sl
           {fanPaths.map((f) => <path d={f.d} style={`fill:var(--line-${f.slot})`} />)}<circle cx="70" cy="66" r="12" style="fill:var(--accent)" />
         </svg></span>
         <span class="door-k">{t('home.door_tree')}</span>
-        {heroes.map((r) => <span class="door-t" data-path-for={r.id} hidden={r.id !== 'nobody'}>{t('home.door_tree_t', { year: String(r.o?.year ?? '') })}</span>)}<span class="door-go arrow" aria-hidden="true"></span>
+        {heroes.map((r) => <span class="door-t" data-path-for={r.id} hidden={r.id !== 'nobody'}>{r.o?.year ? t('home.door_tree_t', { year: String(r.o.year) }) : t('home.door_tree_t0')}</span>)}<span class="door-go arrow" aria-hidden="true"></span>
       </a>
       <a class="door tap" href={link.stories(lang)}>
         {cover

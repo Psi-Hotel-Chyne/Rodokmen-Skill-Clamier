@@ -1,0 +1,163 @@
+"""Soukromí na webu: kdo může žít, nezletilí, citlivá slova, víc odpovědí na rodinnou otázku, vyřazené obrázky.
+Spuštění: python -I -X utf8 -m pytest tests/soukromi/test_soukromi.py -q"""
+import datetime, hashlib, importlib.util, json, os, re, shutil, subprocess, sys
+
+import pytest
+
+SKILL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "skills", "rodokmen")
+TOOLS = os.path.join(SKILL, "tools")
+LETOS = datetime.date.today().year
+PY = [sys.executable, "-I", "-X", "utf8"]
+
+
+def modul(jmeno):
+    if TOOLS not in sys.path:
+        sys.path.insert(0, TOOLS)
+    spec = importlib.util.spec_from_file_location(jmeno, os.path.join(TOOLS, jmeno + ".py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+@pytest.fixture(scope="module")
+def vzor(tmp_path_factory):
+    p = tmp_path_factory.mktemp("vzor") / "projekt"
+    r = subprocess.run(PY + [os.path.join(TOOLS, "novy_projekt.py"), str(p), "--ukazka"], capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    return p
+
+
+@pytest.fixture
+def projekt(vzor, tmp_path):
+    return shutil.copytree(vzor, tmp_path / "projekt")
+
+
+def spust(p, nastroj, *args):
+    r = subprocess.run(PY + [str(p / "tools" / nastroj), *args], capture_output=True, text=True, encoding="utf-8", cwd=p)
+    return r.returncode, r.stdout + r.stderr
+
+
+def pridej(p, text):
+    with open(p / "data" / "osoby.py", "a", encoding="utf-8") as f:
+        f.write("\n" + text + "\n")
+
+
+def web_json(p, **zmeny):
+    cesta = p / "data" / "web.json"
+    cfg = json.loads(cesta.read_text(encoding="utf-8-sig"))
+    cesta.write_text(json.dumps({**cfg, **zmeny}, ensure_ascii=False), encoding="utf-8")
+
+
+@pytest.mark.parametrize("osoba, zije", [
+    (dict(y=f"* {LETOS - 60}"), True),
+    (dict(y=f"{LETOS - 60}–"), True),
+    (dict(y=f"* {LETOS - 60}", f=[f"† {LETOS - 5} Holice"]), False),
+    (dict(y=f"{LETOS - 60}–?"), False),
+    (dict(y=f"{LETOS - 90}–{LETOS - 10}"), False),
+    (dict(y=f"† {LETOS - 10}"), False),
+    (dict(y=f"* {LETOS - 130}"), False),
+    (dict(y="", note="Žijící – údaje jen základní."), True),
+    (dict(y=""), False),
+    (dict(y=str(LETOS - 60), f=["× 1980 Praha, vdova po † Josefovi"]), True),
+])
+def test_same_rule_in_book_check_and_site(osoba, zije):
+    for m in ("kniha", "kontrola", "export_struktura"):
+        assert modul(m).zije(dict(n="X Y", **osoba)) is zije, m
+
+
+def test_unmarked_living_ancestor_is_an_error_and_stays_basic_on_site(projekt):
+    pridej(projekt, f"P[4] = dict(n='František Novák', y='* {LETOS - 80}', st='fam', f=['* {LETOS - 80} Holice', 'řidič'], r=[])")
+    code, out = spust(projekt, "kontrola.py")
+    assert code == 1 and "osoba 4 (František Novák)" in out
+    code, out = spust(projekt, "export_web.py")
+    assert code == 0, out
+    site = json.loads((projekt / "web/src/data/site.json").read_text(encoding="utf-8"))
+    assert next(x for x in site["people"].values() if x["k"] == 4)["living"] is True
+
+
+def test_child_under_18_must_be_minor(projekt):
+    pridej(projekt, f"ZIJICI.append(dict(id='zkouska-dite', n='Ema Nováková', y={LETOS - 9}, sex='F', rodice=[1]))")
+    for nastroj in ("kontrola.py", "export_web.py"):
+        code, out = spust(projekt, nastroj)
+        assert code == 1 and "minor=True" in out, out
+
+
+@pytest.mark.parametrize("text, hlasi", [
+    ("V roce 1985 byla rozvedená.", True), ("Od roku 1970 dlužil sousedům.", True), ("Onemocněl v roce 1980.", True),
+    ("Zemřel v nemocnici roku 1980.", False), ("Lhůtu mu v roce 1980 prodloužili.", False)])
+def test_sensitive_words(projekt, text, hlasi):
+    (projekt / "data" / "jak_se_zilo_zkouska.md").write_text(f"---\ntitle: X\n---\n\n{text}\n", encoding="utf-8")
+    _, out = spust(projekt, "kontrola.py", "--vse")
+    assert ("CITLIVÉ (jak_se_zilo_zkouska.md)" in out) is hlasi, out
+
+
+def test_every_accepted_answer_opens_the_gate_and_dropped_pictures_go(projekt):
+    web_json(projekt, prihlaseni=dict(otazka="Pes?", odpoved=["Alík", "Alíček"]))
+    img = projekt / "web" / "public" / "img"
+    img.mkdir(parents=True, exist_ok=True)
+    (img / "vyrazena.jpg").write_bytes(b"x")
+    code, out = spust(projekt, "export_web.py")
+    assert code == 0, out
+    otisky = [hashlib.sha256(f"rodokmen:{x}".encode()).hexdigest() for x in ("alik", "alicek")]
+    web = projekt / "web"
+    nginx = (web / "nginx.conf").read_text(encoding="utf-8")
+    apache = (web / "apache.htaccess").read_text(encoding="utf-8")
+    vzorec = re.search(r"%\{HTTP_COOKIE\} !(\S.*)", apache).group(1)
+    for o in otisky:
+        assert f'"{o}" 1;' in nginx
+        assert re.search(vzorec, f"a=1; rodokmen={o}")
+        assert o in (web / "netlify/edge-functions/brana.js").read_text(encoding="utf-8")
+    assert not re.search(vzorec, "rodokmen=" + "0" * 64)
+    assert not (img / "vyrazena.jpg").exists()
+
+
+def test_name_changes_of_the_living_are_not_published():
+    ep = modul("export_pridano")
+    site = dict(people={"eva": dict(living=True), "jan": dict(living=False)}, living={"ema": dict(id="ema")})
+    zmena = lambda kind, i: dict(date="2026-12-01", kind=kind, id=i, field="name", **{"from": "Staré", "to": "Nové"})
+    ep.history = lambda root, today=None: dict({k: {} for k in ep.KINDS}, changes=[
+        zmena("people", 3), zmena("people", 8), zmena("living", "ema")])
+    ep.pridej(site, {3: "eva", 8: "jan"}, "neexistuje")
+    assert [c["slug"] for c in site["changes"]] == ["jan"]
+
+
+def test_gedcom_skeleton_keeps_only_basics_of_the_living(tmp_path):
+    ged = tmp_path / "strom.ged"
+    ged.write_text(f"""0 HEAD
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME Petr /Novák/
+1 SEX M
+1 BIRT
+2 DATE 14 FEB {LETOS - 40}
+2 PLAC Holice
+1 OCCU programátor
+1 NOTE rozvedený
+1 FAMC @F1@
+0 @I2@ INDI
+1 NAME Jan /Novák/
+1 SEX M
+1 OCCU řidič
+1 FAMS @F1@
+0 @I3@ INDI
+1 NAME Eva /Dvořáková/
+1 SEX F
+1 BIRT
+2 DATE {LETOS - 70}
+1 DEAT Y
+1 OCCU švadlena
+1 FAMS @F1@
+0 @F1@ FAM
+1 HUSB @I2@
+1 WIFE @I3@
+1 CHIL @I1@
+0 TRLR
+""", encoding="utf-8")
+    r = subprocess.run(PY + [os.path.join(TOOLS, "ged_import.py"), str(ged), "@I1@", "--osoby"], capture_output=True, text=True, encoding="utf-8")
+    ns = {}
+    exec(r.stdout, ns)
+    P = ns["P"]
+    assert P[1]["y"] == f"* {LETOS - 40}" and P[1]["f"] == [] and P[1]["note"].startswith("Žijící")
+    assert P[2]["f"] == [] and P[2]["note"].startswith("Žijící")
+    assert P[3]["y"] == f"{LETOS - 70}–?" and "švadlena" in P[3]["f"]
+    assert "Zřejmě žijící (2)" in r.stderr

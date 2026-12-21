@@ -94,15 +94,23 @@ if (!prihlaseni.otazka || !odpovedi.length) {
   let w = readFileSync("wrangler.jsonc", "utf8");
   w = w.replace(/("name"\s*:\s*")[^"]*(")/, `$1${nazevWebu()}$2`);
   if (w.includes("DOPLN_ID_KV")) {
-    const r = npxSync(["-y", "wrangler@4", "kv", "namespace", "create", "DOPLNENI"], { encoding: "utf8" });
+    const uloziste = `doplneni-${nazevWebu()}`;   // na účtu může být víc rodokmenů
+    const r = npxSync(["-y", "wrangler@4", "kv", "namespace", "create", uloziste], { encoding: "utf8" });
     const id = ((r.stdout || "") + (r.stderr || "")).match(/\b[0-9a-f]{32}\b/);
+    if (r.status !== 0 && /10014|already exists/i.test((r.stdout || "") + (r.stderr || ""))) {
+      console.error(`CHYBA: úložiště „${uloziste}“ už na účtu Cloudflare je. Patří-li tomuto projektu (třeba z jiného počítače),`,
+        "najdi jeho id (`npx -y wrangler@4 kv namespace list`) a dej ho do web/wrangler.jsonc místo DOPLN_ID_KV.",
+        'Patří-li jinému rodokmenu, dej tomuto projektu v data/web.json jiný název: "cloudflare": {"web": "…"}.');
+      process.exit(1);
+    }
     if (r.status !== 0 || !id) {
       console.error((r.stdout || "") + (r.stderr || ""), "\nCHYBA: úložiště pro Doplnit (KV) se nepodařilo založit.",
         "Přihlášení: `npx -y wrangler@4 login`, pak znovu.");
       process.exit(1);
     }
     w = w.replace("DOPLN_ID_KV", id[0]);
-    console.log(`Založeno úložiště pro Doplnit (KV ${id[0]}).`);
+    console.log(`Založeno úložiště pro Doplnit (KV ${id[0]}).`,
+      "Běžel-li web s Doplnit už dřív, starší příspěvky jsou v jiném úložišti (`npx -y wrangler@4 kv namespace list`): vrať jeho id do web/wrangler.jsonc.");
   }
   writeFileSync("wrangler.jsonc", w);
 }

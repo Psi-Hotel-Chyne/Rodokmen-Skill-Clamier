@@ -3,7 +3,7 @@
 // desktop, bottom sheet on phones), "show this person's places and moves". Geometry comes from map-core.ts, the
 // code the build used, so nothing jumps when the island starts. Motion follows the tokens.
 import { openPageHtml } from '../lib/open-page';
-import { BOUNDS, FIT, KX, KY, fit, geometry, lineColor, placeState, placesOf, radii, routeState, type Cluster, type Geom, type MapData, type MapPlace, type View } from '../lib/map-core';
+import { FIT, KX, KY, clampView, fit, geometry, lineColor, placeState, placesOf, radii, routeState, type Cluster, type Geom, type MapData, type MapPlace, type View } from '../lib/map-core';
 
 const root = document.getElementById('mista');
 const dataEl = document.getElementById('map-data');
@@ -124,11 +124,7 @@ function start(root: HTMLElement, d: MapData) {
     function setView(v: View) {
       const base = sAll();
       const s2 = Math.min(base * 12, Math.max(base, v.s));
-      // keep the relief under the whole view, as fit() does; centre it where the view is wider than the relief
-      const hl = W / 2 / (KX * s2), ha = H / 2 / (KY * s2);
-      const lon = hl * 2 < BOUNDS.east - BOUNDS.west ? Math.min(BOUNDS.east - hl, Math.max(BOUNDS.west + hl, v.lon)) : (BOUNDS.east + BOUNDS.west) / 2;
-      const lat = ha * 2 < BOUNDS.north - BOUNDS.south ? Math.min(BOUNDS.north - ha, Math.max(BOUNDS.south + ha, v.lat)) : (BOUNDS.north + BOUNDS.south) / 2;
-      view = { s: s2, lon, lat };
+      view = clampView({ ...v, s: s2 }, d.places, W, H);
       target = null;
       draw();
     }

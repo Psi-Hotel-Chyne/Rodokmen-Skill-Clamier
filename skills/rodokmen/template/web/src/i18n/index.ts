@@ -60,12 +60,12 @@ export function useT(lang: Lang) {
     if (typeof v !== 'string') throw new Error(`i18n: "${key}" has plural forms; use t.n("${key}", count)`);
     return fill(tieShortWords(lang, v), vars);
   };
-  t.n = (key: Key, count: number): string => {
+  t.n = (key: Key, count: number, vars?: Record<string, string | number>): string => {
     const v = cat[key];
     if (typeof v === 'string') throw new Error(`i18n: "${key}" is plain text; use t("${key}")`);
     const forms = v as Plural;
     const form = tieShortWords(lang, (forms[rules.select(count)] ?? forms.other).replace('{n} ', `{n}${NBSP}`));
-    return fill(form, { n: numbers.format(count) });
+    return fill(form, { ...vars, n: numbers.format(count) });
   };
   /** The plural forms of a key as an object, for scripts that count in the browser (Intl.PluralRules there). */
   t.forms = (key: Key): Record<string, string> => {

@@ -4,7 +4,7 @@ Z kořene repozitáře (lokální server na 127.0.0.2 – localhost brzda nebrzd
   python3 -I skills/rodokmen/tools/slusne.py tests/brzda/test_mezipamet.py skills/rodokmen/tools
 Mezipaměť a stav brzdy jsou v dočasné složce (RODOKMEN_SNIMKY, SLUSNE_STAV). Nic nestahuje z internetu.
 """
-import os, socket, subprocess, sys, tempfile, threading
+import os, subprocess, sys, tempfile, threading
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 TOOLS = os.path.abspath(sys.argv[1])

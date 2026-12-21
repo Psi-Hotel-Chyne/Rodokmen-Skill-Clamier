@@ -6,6 +6,7 @@
 // villages without an attested year. Arcs: birthplace to wedding place, bulging 25 % of their length.
 import relief from './relief.json';
 import { decadeOf } from './time-core';
+import { clampTo, fitView, type Pt, type View } from './map-view';
 
 export const BOUNDS = relief.bounds;
 export const RELIEF_SRC = relief.file;
@@ -40,21 +41,12 @@ export interface MapData {
   s: Record<string, string>;
 }
 
-export interface View { lon: number; lat: number; s: number }   // s = pixels per km
+export type { View };
 export interface MarkOpts { rMin: number; rMax: number; labels?: boolean; arcs?: boolean; note?: boolean }
 
-/** The view that fits these places into W x H with padding, at most maxS px per km. */
-export function fit(pts: { lon: number; lat: number }[], W: number, H: number, padX: number, padY: number, maxS: number, minS = 1): View {
-  const lo = Math.min(...pts.map((p) => p.lon)), hi = Math.max(...pts.map((p) => p.lon));
-  const la = Math.min(...pts.map((p) => p.lat)), lb = Math.max(...pts.map((p) => p.lat));
-  const dxk = Math.max((hi - lo) * KX, 0.5), dyk = Math.max((lb - la) * KY, 0.5);
-  const s = Math.max(Math.min((W - 2 * padX) / dxk, (H - 2 * padY) / dyk, maxS), minS);
-  let lon = (lo + hi) / 2, lat = (la + lb) / 2;
-  const hl = W / 2 / (KX * s), ha = H / 2 / (KY * s);     // keep the relief under the whole view where it can
-  lon = hl * 2 < BOUNDS.east - BOUNDS.west ? Math.min(BOUNDS.east - hl, Math.max(BOUNDS.west + hl, lon)) : (BOUNDS.east + BOUNDS.west) / 2;
-  lat = ha * 2 < BOUNDS.north - BOUNDS.south ? Math.min(BOUNDS.north - ha, Math.max(BOUNDS.south + ha, lat)) : (BOUNDS.north + BOUNDS.south) / 2;
-  return { lon, lat, s };
-}
+export const fit = (pts: Pt[], W: number, H: number, padX: number, padY: number, maxS: number, minS = 1): View =>
+  fitView(BOUNDS, KX, KY, pts, W, H, padX, padY, maxS, minS);
+export const clampView = (v: View, pts: Pt[], W: number, H: number): View => clampTo(BOUNDS, KX, KY, v, pts, W, H);
 
 export const projector = (v: View, W: number, H: number) => (lon: number, lat: number): [number, number] =>
   [W / 2 + (lon - v.lon) * KX * v.s, H / 2 - (lat - v.lat) * KY * v.s];

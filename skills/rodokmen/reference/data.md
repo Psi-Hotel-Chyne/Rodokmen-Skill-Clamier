@@ -169,7 +169,8 @@ v `web/src/data/site.json` (`people`). Při přejmenování osoby se slug změn�
 ## Import rodinného stromu (Fáze 1)
 - **GEDCOM** (`.ged`, export z MyHeritage/Geni/FamilySearch): `python3 -I tools/ged_import.py dokumenty/strom.ged "Jméno Příjmení"`
   vypíše předky s čísly, všechny události a poznámky a **frontu zápisů** (nejmladší známá událost u každého předka,
-  a jestli už je v archivu). `--osoby` dá kostru pro `osoby.py`. Poznámky ve stromu bývají plné rodinných historek –
+  a jestli už je v archivu). `--osoby` dá kostru pro `osoby.py` se stavem `fam`; **u cizího
+  stromu ho změň na `mh`** (u lidí, které nezná sama rodina). Nástroj hlásí adoptivní a dvojí rodiče: rozhodni s rodinou. Poznámky ve stromu bývají plné rodinných historek –
   přečti je a vytěž do `udaje_od_rodiny.md`.
 - **Vazba na původní strom** (pro pozdější sloučení s MyHeritage): kostra z `--osoby` má u každé osoby `ged="@I…@"`
   (ID ve stromu) a `uid` (`_UID`) – **nemaž je**, ani při úpravách osoby. Původní `.ged` nech v `dokumenty/` a do
@@ -183,8 +184,8 @@ v `web/src/data/site.json` (`people`). Při přejmenování osoby se slug změn�
   děti (oba rody) – výchozí osobu proto vyber jménem.
 - **Záloha stromu z MyHeritage** (ZIP se souborem `<strom>.ftb` a složkou `Photos/` – databáze, ne GEDCOM): rozbal do
   vlastní složky v `dokumenty/` (bývá velká – dej ji do `.gitignore`), pak
-  `python3 -I tools/ftb_export.py <strom.ftb> dokumenty/strom.ged "Jméno Příjmení" <rok narození> pracovni/prima_linie.md <složka Photos>`.
-  Vznikne GEDCOM pro `ged_import.py` (bez adres, e-mailů a telefonů) a přehled přímé linie s **původem údajů** – u každé
+  `python3 -I tools/ftb_export.py <strom.ftb> dokumenty/strom_myheritage.ged "Jméno Příjmení" <rok narození> pracovni/prima_linie.md <složka Photos>`.
+  (Existující soubor nepřepíše, leda s `--prepsat`.) Vznikne GEDCOM pro `ged_import.py` (bez adres, e-mailů a telefonů) a přehled přímé linie s **původem údajů** – u každé
   osoby, ze kterých cizích stromů (Smart Match) či zdrojů její údaje přišly. Osoba bez cizí citace = `fam`, doložená jen
   cizími stromy = `mh`. V přehledu jsou i připojené skeny (opisy matrik, parte, domovské listy) – přečti je, bývají to
   nejcennější rodinné doklady.

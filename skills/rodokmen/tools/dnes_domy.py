@@ -13,7 +13,7 @@ na přesně stejný rámec jako výřez (ImageMagick, afinní převod ze tří r
   web/src/data/dnes_domy.json               – seznam pro web: id domu -> obrázek, jeho rozměry a poloha domu (zlomky 0–1)
 Když se výřez nebo kontrolní body domu změní, spusť nástroj pro ten dům znovu.
 """
-import glob, json, math, os, shutil, subprocess, sys, tempfile, urllib.request
+import glob, json, math, shutil, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
 
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import slusne  # noqa: E402,F401 – brzda (tools/slusne.py)

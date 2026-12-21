@@ -4,6 +4,7 @@
 Použití (z kořene projektu):
   python3 -I tools/ftb_export.py <strom.ftb> <vystup.ged>
       celý strom jako GEDCOM pro tools/ged_import.py (bez adres, e-mailů, telefonů a rodných čísel)
+  (existující výstup nepřepíše; záměrně znovu: přidej --prepsat)
   python3 -I tools/ftb_export.py <strom.ftb> <vystup.ged> "Jméno Příjmení" <rok narození> <linie.md> [složka s Photos]
       navíc přehled přímých předků této osoby (Kekulého čísla): všechna fakta, poznámky,
       PŮVOD údajů (cizí stromy přes Smart Match) a připojené fotky/dokumenty.
@@ -305,8 +306,13 @@ def write_line(D, root, out, photos):
 
 
 def main():
+    prepsat = "--prepsat" in sys.argv
+    sys.argv = [a for a in sys.argv if a != "--prepsat"]
     if len(sys.argv) < 3:
         sys.exit(__doc__)
+    for out in [sys.argv[2]] + sys.argv[5:6]:
+        if os.path.exists(out) and not prepsat:
+            sys.exit(f"{out} už existuje – nic jsem nezapsal. Zvol jiný název, nebo přidej --prepsat.")
     D = load(sys.argv[1])
     write_ged(D, sys.argv[2])
     if len(sys.argv) >= 6:

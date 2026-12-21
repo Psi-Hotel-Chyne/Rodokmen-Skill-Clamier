@@ -148,7 +148,7 @@ export function mapData(lang: Lang): MapData {
     capAll: cap(t('mista.whole'), new Set(presence.map((x) => x.slug)).size, new Set(presence.map((x) => x.place)).size),
     hist: perDec.map((x) => x.p),
     note: long ? { route: long.i, lines: [`${places[long.r.to].name} ${Math.min(...long.r.ys)}`, t('mista.note2'), t('mista.note3')] } : null,
-    urls: { person: link.person(lang, 'x').replace(/x\/$/, ''), place: link.place(lang, RAW[0].slug).replace(/[^/]+\/$/, '') },
+    urls: { person: link.person(lang, 'x').replace(/x\/$/, ''), place: link.place(lang, RAW[0]?.slug ?? 'x').replace(/[^/]+\/$/, '') },
     s,
   };
   cache.set(lang, data);

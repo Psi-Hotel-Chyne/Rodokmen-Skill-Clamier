@@ -45,7 +45,7 @@ Odkazy na osoby v textech (issues, hypotézy, zajímavosti) hledá PeopleFinder:
 za jménem a dvojice jméno + příjmení (i skloňované). Víc kandidátů = rozhodne rok narození v závorce za
 jménem, pak rok příběhu; jinak se odkaz nepřidá (raději žádný odkaz než špatný).
 """
-import json, os, re, unicodedata
+import datetime, json, os, re, unicodedata
 
 TRADES = {
     "pasekář", "pasekářka", "půlpasekář", "domkář", "domkářka", "zahradník", "podruh", "podruhyně", "čtvrtník",
@@ -432,6 +432,18 @@ def _life_event(evs, kinds, via=None):
     return None
 
 
+def zije(p):
+    """Může žít: poznámka „Žijící“, nebo narození v posledních 100 letech bez úmrtí (stejně jako zije() v kniha.py)."""
+    y = p.get("y") or ""
+    if re.search(r"Žij[íú]c", (p.get("note") or "") + " " + y):
+        return True
+    otevreny = re.search(r"\d{4}\s*[–-]\s*$", y)   # „1960–“
+    if "†" in y or not otevreny and ("–" in y or "-" in y.strip("* ") or any(str(f).lstrip().startswith("†") for f in p.get("f", []))):
+        return False
+    m = re.search(r"\b(1[5-9]\d\d|20\d\d)\b", y)
+    return bool(m) and int(m.group(1)) > datetime.date.today().year - 100
+
+
 def rozsir(site, P, slugs, SAME, ZIJICI, recs, mista, data_dir):
     """Doplní do site (slovník před zápisem do site.json) pole ze smlouvy výše. Nic nemaže ani nepřepisuje."""
     people, living, records = site["people"], site["living"], site["records"]
@@ -443,7 +455,7 @@ def rozsir(site, P, slugs, SAME, ZIJICI, recs, mista, data_dir):
         k = p["k"]
         p.update(parse_name(p["name"]))
         p["role"] = "self" if k == 1 else "ancestor"
-        p["living"] = "Žijící" in (P[k].get("note") or "")
+        p["living"] = zije(P[k])
         evs = [parse_fact(f, places) for f in p["facts"]]
         for ev in evs:
             rec = _match_record(ev, p, rec_by_key)

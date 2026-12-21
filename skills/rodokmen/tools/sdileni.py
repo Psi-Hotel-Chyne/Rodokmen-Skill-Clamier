@@ -8,7 +8,7 @@ Použití (z kořene projektu `python3 -I tools/sdileni.py …`):
                                             Przihoda); z knih a obcí projektu celé, ostatní jen počty po knihách
   sdileni.py shody [číslo osoby]         -> osoby z osoby.py × index: stejné příjmení v obci, kde osoba žila (mista.json);
                                             u knih z obcí projektu i strojový text (jen čísla snímků jako vodítko)
-  sdileni.py bod <klíč svazku> <snímek> [rok=1785] [rok_do=1787] [druh=N] [strana=fol. 12] [ves=Lhota] [rejstrik=A–C]
+  sdileni.py bod <klíč svazku> <snímek> [rok=1785] [rok_do=1787] [druh=N] ["strana=fol. 12"] [ves=Lhota] [rejstrik=A–C]
                                          -> orientační bod do fronty (rok, ves, začátek rejstříku na snímku, který čteš)
   sdileni.py prehled                     -> co je nového k nasdílení, souhlas uživatele (data/sdileni.json)
   sdileni.py souhlas <ano|ne> [jméno]    -> zapíše rozhodnutí uživatele (jméno nebo přezdívka v indexu; bez něj anonymně)
@@ -856,6 +856,21 @@ def odeslat_schrankou(n, body, klic, se_zapisy):
     return poslane["body"], poslane["zapisy"]
 
 
+def uklid_fronty(n, co, zapisy_odesly):
+    """Po odeslání nech ve frontách jen to, co neodešlo: nedoplněné zápisy, další dávky, body knih mimo svazky.json."""
+    path = os.path.join(NAVRH, "zapisy.jsonl")
+    if zapisy_odesly is not None:
+        with open(path, encoding="utf-8") as f:
+            zbyva = [l for l in f if l.strip() and json.loads(l)["klic"] not in set(zapisy_odesly)]
+        if zbyva:
+            with open(path, "w", encoding="utf-8") as f:
+                f.writelines(zbyva)
+        else:
+            os.remove(path)
+    if co is None and os.path.exists(FRONTA) and not nove(n)[0]:
+        os.remove(FRONTA)
+
+
 def odeslat(co=None):
     n = nastaveni()
     if n.get("souhlas") != "ano":
@@ -867,25 +882,17 @@ def odeslat(co=None):
         n["odeslano"]["body"] += b
         n["odeslano"]["zapisy"] += z
         uloz_nastaveni(n)
-        if zapisy_jsou:   # v souboru nech jen to, co neodešlo (nedoplněné, další dávky)
-            path = os.path.join(NAVRH, "zapisy.jsonl")
-            zbyva = [l for l in open(path, encoding="utf-8") if l.strip() and json.loads(l)["klic"] not in set(z)]
-            if zbyva:
-                open(path, "w", encoding="utf-8").writelines(zbyva)
-            else:
-                os.remove(path)
-        if co is None and os.path.exists(FRONTA) and not nove(n)[0]:
-            os.remove(FRONTA)
+        uklid_fronty(n, co, z if zapisy_jsou else None)
         return 0
+    zapisy_odesly = None
     if co in (None, "mapa") and body:
         n["odeslano"]["body"] += odeslat_mapu(body, klic)
         uloz_nastaveni(n)
     if co in (None, "index") and os.path.exists(os.path.join(NAVRH, "zapisy.jsonl")):
-        n["odeslano"]["zapisy"] += odeslat_index(n)
+        zapisy_odesly = odeslat_index(n)
+        n["odeslano"]["zapisy"] += zapisy_odesly
         uloz_nastaveni(n)
-        os.remove(os.path.join(NAVRH, "zapisy.jsonl"))
-    if co is None and os.path.exists(FRONTA):
-        os.remove(FRONTA)
+    uklid_fronty(n, co, zapisy_odesly)
     return 0
 
 

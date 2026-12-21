@@ -29,11 +29,9 @@ const centuries = [...new Set(rows.map((r) => r.century).filter((c): c is number
 const KINDS = (['N', 'O', 'Z', 'G'] as const).filter((k) => site.records.some((r) => r.kind === k));
 const archives = [...new Set(site.records.map((r) => r.source?.archive).filter((a): a is string => !!a))];
 // "z digitalizovaných matrik Zemského archivu v Opavě a …": archive names in the genitive (Czech only)
-const GEN: Record<string, string> = {
-  'Zemský archiv v Opavě': 'Zemského archivu v Opavě',
-  'Moravský zemský archiv v Brně': 'Moravského zemského archivu v Brně',
-};
-const names = lang === 'cs' ? archives.map((a) => GEN[a] ?? a) : archives.map((a) => `the ${a}`);
+const genitive = (a: string) => a.replace(/^((?:\S+[ýí] )*)([Aa])rchiv(?= |$)/, (_, adj: string, x: string) =>
+  adj.replace(/ý /g, 'ého ').replace(/í /g, 'ího ') + x + 'rchivu');
+const names = lang === 'cs' ? archives.map(genitive) : archives.map((a) => `the ${a}`);
 const archiveList = names.length > 1 ? `${names.slice(0, -1).join(', ')} ${lang === 'cs' ? 'a' : 'and'} ${names.at(-1)}` : names.join('');
 const pct = (x: number) => ((x / strip.W) * 100).toFixed(2);
 const rowsN = Math.max(...strip.marks.map((m) => m.level + 1), 1);
@@ -45,11 +43,11 @@ const updated = dateWords({ y: now.getFullYear(), m: now.getMonth() + 1, d: now.
   <div class="wrap">
     <PageHead lang={lang} crumb={[{ label: t('nav.archive'), href: link.archive(lang) }]} title={t('records.title')}>
       <p class="muted num">{t.n('n.records', rows.length)} · {t('records.updated', { date: updated })}</p>
-      <p id="postup" class="rec-lead">{t('records.lead', { archives: archiveList })}</p>
+      <p id="postup" class="rec-lead">{t('records.lead', { archives: archiveList }).replace(' .', '.')}</p>
     </PageHead>
     <SubNav lang={lang} section="archive" current="records" />
 
-    <figure class="ystrip" data-y0={strip.y0} data-y1={strip.y1} data-pad={strip.pad}>
+    <figure class="ystrip" hidden={!strip.marks.length} data-y0={strip.y0} data-y1={strip.y1} data-pad={strip.pad}>
       <div class="ys-plot" style={`--rows:${rowsN}`} role="img" aria-label={t('records.strip_aria', { a: String(strip.y0), b: String(strip.y1) })}>
         {strip.marks.map((m) => <i class={`m k-${m.kind}`} data-key={m.key} style={`left:${pct(m.x)}%;--lv:${m.level};--c:${m.line ? `var(--line-${m.line - 7})` : 'var(--ink-3)'}`}></i>)}
         {strip.ticks.map((x) => <span class="tk num" style={`left:${pct(x.x)}%`}>{x.t}</span>)}
