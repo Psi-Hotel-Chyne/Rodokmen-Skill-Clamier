@@ -368,7 +368,7 @@ def life_years(p, events):
     head, dash, tail = y.partition("–")
     if y.startswith("†"):
         died, dy = True, dy or (None if re.search(r"\bpo\b", y) else year(y))
-    elif dash and year(tail) and not re.search(r"\bpo\b", tail):
+    elif dash and year(tail) and not re.search(r"\bpo\b", tail) and not (y.startswith("*") and "†" not in y):   # „* 1950–1955“ = rozmezí narození
         died, dy = True, dy or year(tail)
     if by is None and not y.startswith(("†", "?")) and year(head):
         by = year(head)
@@ -465,13 +465,14 @@ class Export:
         def under(k, c):
             d = k.bit_length() - c.bit_length()
             return d >= 0 and k >> d == c
-        inc = {k for k in self.P if under(k, r)}
+        sloty = set(self.P) | set(self.SAME)   # alias SAME nemusí mít vlastní řádek v osoby.py
+        inc = {k for k in sloty if under(k, r)}
         changed = True
         while changed:
             changed = False
             for a, c in self.SAME.items():
                 if a in inc and c not in inc:
-                    inc |= {k for k in self.P if under(k, c)}
+                    inc |= {k for k in sloty if under(k, c)}
                     changed = True
         return inc
 
@@ -495,7 +496,7 @@ class Export:
     def records_of(self, k):
         rs = list(self.P[k].get("r", []))
         for a in self.aliases.get(k, []):
-            rs += self.P[a].get("r", [])
+            rs += self.P.get(a, {}).get("r", [])
         return [r for r in dict.fromkeys(rs) if r in self.recs]
 
     def rec_year(self, key):
@@ -554,8 +555,8 @@ class Export:
     def families(self):
         fams = {}
         for k in self.persons:
-            fa = self.canon(2 * k) if 2 * k in self.P else None
-            mo = self.canon(2 * k + 1) if 2 * k + 1 in self.P else None
+            fa = self.canon(2 * k) if 2 * k in self.P or 2 * k in self.SAME else None
+            mo = self.canon(2 * k + 1) if 2 * k + 1 in self.P or 2 * k + 1 in self.SAME else None
             if not fa and not mo:
                 continue
             fams.setdefault((fa, mo), []).append(k)

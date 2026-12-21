@@ -6,6 +6,40 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## Připravuje se
+
+Opravy z původního skillu 0.12.4 a 0.12.5, vybrané a upravené pro Matriku. **Díky: Jindřich Šaršon a Borda**, kteří
+obě vydání připravili (sarsonj/rodokmen-skill#302), a všichni, jejichž příspěvky v nich jsou; u položek jsou jmenovaní.
+
+**Bádání**
+- Odkaz na snímek ARON otevře správný snímek, ne první; `aron_img.py odkazy --opravit` opraví starší odkazy v projektu
+  (dplachetka, ondrajanak). Snímky na čtení se stahují v plném rozlišení (AdamFiser).
+- Trvalé odkazy na snímky AHMP v novém tvaru; staré převede `ahmp_odkaz.py` (ondrajanak).
+- Hledání v Krameriu označí neveřejná díla, `--verejna` ukáže jen veřejná (dominikvoda, jirihajek, svamberk). Brzda zná
+  limity krajských Krameriů v Českých Budějovicích a Plzni (jirihajek) a mezi snímky SOA Litoměřice sama čeká 8 s; dřív to
+  byl jen pokyn v návodu a hrozila blokace.
+- `kontrola.py` upozorní na prohozené rodiče, osobu zapsanou dvakrát, předka, který by byl svým vlastním předkem (ochaloup),
+  opakovaná ID v deníku (vlapacek) a vypíše všechny předky bez určené obce (tomas-novak).
+- Nové prameny v návodech: písemnosti vrchnosti, zemské desky, databáze vodních mlýnů (mandmi92), FamilySearch ve vestavěném
+  prohlížeči a sčítání lidu (zdenekhejl), SOA Třeboň v přiblížení (elhombreforestal).
+- Sporné čtení nejdřív projde znovu silnější model (ondrejcitek-star); u příjmení se ověřuje první písmeno (svamberk).
+- Knihy úmrtí jdou do archivu po 75 letech od posledního zápisu, ne po 30 (jirihajek).
+
+**Web a data**
+- Mapa počítá obec jen tomu, kdo v ní sám žil, ne kvůli rodné obci matky nebo nevěsty (tomas-novak). Fary křtů a sňatků
+  Matrika na mapě nechává; vypne je `"mapa_fary": false` ve `web.json`.
+- Úmrtí „před 1740“ se ukáže celé, dřív z něj zbyl otazník (tomas-novak). „* asi 1633 – † 1716“ neztratí úmrtí (mosladil).
+- Po přidání rámečku se překreslí jen ten jeden snímek (kukulich). Když ho nejde nakreslit, zkusí se to při dalším exportu
+  znovu.
+- Export GEDCOM nespadne na předkovi zapsaném pod dvěma čísly (pavelzbornik).
+- „* 1950–1955“ znamená narození mezi těmi roky. Export GEDCOM, web i kniha to braly jako úmrtí, takže žijící člověk nebyl
+  chráněný.
+- Vyřešená otázka s datem v závorce („Vyřešeno (12. 11. 2026): …“) se na webu ukáže správně.
+- Vite je zamčený na 8.3.8 kvůli kritické zranitelnosti (MichalTichy).
+
+**Jinak než v původním skillu:** opravy starého webu (stránky Předci a Vějíř) se Matriky netýkají, má vlastní.
+`kontrola.py` nehledá citlivá slova v deníku a hypotézách, protože ty na web Matriky nejdou.
+
 ## 1.4.3 – 21. 12. 2026
 
 Oprava soukromí žijících lidí, kontrola celého skillu a lepší hledání předků. **Kdo má web, ať projekt aktualizuje a web

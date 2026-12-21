@@ -27,7 +27,7 @@ P = {
 }
 ```
 - `n` jméno (ženy rodným příjmením), `y` roky pro přehledy (`"* 1895"`, `"1890–1944"`, `"asi 1720–1785"`, `"1680 – před 1740"`,
-  `"† 1940"` když známe jen úmrtí; nic nevíme → `""`).
+  `"† 1940"` když známe jen úmrtí; jen odhad narození `"* asi 1700"`; nic nevíme → `""`). Odhad („asi“) zůstane vidět i na webu.
 - `f` fakta: začínají `*` (narození), `×` (sňatek), `†` (úmrtí) nebo jsou volný text (řemeslo, bydliště).
   Názvy obcí ve faktech používá mapa (`mista.json` → `re`).
   Tvar: **`značka datum místo [čp. N], doplněk (poznámka)`** – doplněk vždy **za čárkou**: u sňatku partner
@@ -37,7 +37,12 @@ P = {
   Starší zápisy bez čárky `kontrola.py` vypíše s opravou. Sňatek jmenuje partnera; `kontrola.py` hlásí, když žádný sňatek nejmenuje osobu
   na sousedním čísle (manžel 2k, manželka 2k+1, i přes `SAME`). U `doc` hlásí `čp.`, které není v žádném citovaném
   zápisu (`shrnuti`, přepis) jako číslo domu (`čp. 23`, `No 23`, `N. 23`, `[Dům] 23`, `z Ostřetína 23`; datum, věk ani
-  číslo zápisu, strany či snímku neplatí); číslo převzaté odjinud označ ve faktu zdrojem: `* 1862 Ostřetín čp. 23 (podle stromu)`.
+  číslo zápisu, strany či snímku neplatí); číslo převzaté odjinud označ ve faktu zdrojem: `* 1862 Ostřetín čp. 23 (podle stromu)`; za zdroj platí
+  i závorka začínající pozemkovou knihou, kronikou nebo literaturou a citace matriky `(N … pag./str./sn. …)`.
+  Volný text (řemeslo, bydliště) piš jednotně, ať jde později strojově skládat do přehledů (životní osa, domy,
+  povolání): **rok nebo datum na začátek** („1869 hospodář v čp. 16“), **dům „Obec čp. N“** („1930 rolník, majitel
+  domu Holice čp. 57“; samotné „čp. N“ patří k obci, kterou fakt zmiňuje jako poslední) a **povolání vlastní,
+  v 1. pádu** („sedlák“, „služebná“ – ne „dcera sedláka“).
 - `ged`, `uid` – ID osoby v původním stromu (GEDCOM z MyHeritage…) a jeho `_UID`; doplňuje `ged_import.py`
   (`--osoby`, `--ged-id`) nebo `zapis.py ged`, ručně je neměň.
 - `r` klíče zápisů ze `zaznamy.json`; přidávej je `python3 -I tools/zapis.py odkaz <číslo> <klíč> [<klíč> …]` (u `SIDE`
@@ -45,6 +50,7 @@ P = {
   `fam` od rodiny (i strom, který si rodina vede sama, např. GEDCOM z jejího MyHeritage), `mh` cizí strom z internetu, `unk`.
 - `LINES = {8: ("Novákové", "Kováři z Holic…"), …}` – jen čísla 8–15; název rodu = příjmení v množném čísle. Vyplň hned, jak znáš pradědečka nebo prababičku – bez LINES web neukáže rody a nepřijde rada k příběhu.
 - `SIDE` – sourozenci a další příbuzní: `dict(k=<číslo předka>, n="Josef Novák (1865–1920)", t="text", r=[klíče])`.
+  `SIDE` je na webu: nedoloženou rodinu nech v deníku, do `SIDE` ji dej jen se souhlasem uživatele a výslovně jako stopu.
 - `ISSUES` – dvojice `("Otázka", "Vyřešeno D. M. RRRR: … / Hypotéza: … / Otevřené: …")` → stránka „Co hledáme“ (vyřešené
   zůstanou ve sbaleném bloku, nejnovější nahoře; datum u „Vyřešeno“ ukáže, kdy).
   Jde na web – nepiš sem citlivé věci (příčiny úmrtí, rodinné spory) bez souhlasu.
@@ -74,6 +80,8 @@ P = {
   Výřez, rámeček a přepis stejně jako u matriky (výřez jde složit ze snímků obrazovky). Osoba doložená jen zápisy G
   s `cteno: opis` nesmí být `doc` – opis je stopa, ne doklad (`kontrola.py` to hlídá).
 - `datum` jako v češtině („14. 2. 1890“, „3/1867“, „1797“) – web podle něj řadí.
+- `shrnuti` je souhrn, ne přepis. **Převzatý výzkum bez snímku:** souhrn nedávej do `orig` v `prepisy.json`, nevyráběj
+  výřez ani rámeček a poznamenej, že podklad chybí; `kontrola.py` ho má dál hlásit.
 
 ## `svazky.json`
 `{"1a0b2337": {"archiv": "SOA Zámrsk – Sbírka matrik…", "portal": "ARON", "svazek": "N Holice 1880–1900, sign. …",
@@ -156,6 +164,7 @@ nebo `{244@}` (odkaz i s věkem v době události). `kontrola.py` hlídá vzpom�
 - `research_log.md` – tabulka `| # | datum | zdroj | rozsah | hledáno | výsledek | citace |`, nové řádky na konec, i negativní.
   Na web nejde (je pracovní a jmenuje i cizí lidi); odkazy „deník N“ export z veřejných textů odstraní.
   Ve víc sezeních čísla po blocích (`provoz.md`).
+  První sloupec může mít i textové ID (`BA-1`, `STR-10`); při slučování deníků ať je v celém deníku jedinečné.
 - `zajimavosti.md` – `## Nadpis` + text, odkazy `[Jméno](/osoba/<slug>/)`.
 - `pribeh.md` – „Příběh <hlavního rodu>“: frontmatter `title`, `lead` + kapitoly `##`; když soubor neexistuje,
   položka menu se skryje. Jak psát: `pribehy.md`.
@@ -165,6 +174,9 @@ nebo `{244@}` (odkaz i s věkem v době události). `kontrola.py` hlídá vzpom�
 ## Odkazy na osoby (slug)
 Slug = jméno bez diakritiky + rok, např. `jan-novak-1890`; při kolizi přidá číslo osoby. Přesné slugy po `npm run data`
 v `web/src/data/site.json` (`people`). Při přejmenování osoby se slug změní – oprav odkazy v textech.
+Při přečíslování předků promítni změny všude, kde je číslo předka: v `osoby.py` `SIDE.k`, klíče `LINES`, `SAME`,
+`HYPOTEZY.rod`, `rodice` a `partner` v `ZIJICI` a `PARTNERI`, `OSLOVENI`; `osoby` a `vypravi` ve `vzpominky.json`, `osoby`
+v `dokumenty.json` a `web.json`, odkazy `{244}` a adresy osob ve všech textech. Pak spusť kontrolu a znovu vytvoř web.
 
 ## Import rodinného stromu (Fáze 1)
 - **GEDCOM** (`.ged`, export z MyHeritage/Geni/FamilySearch): `python3 -I tools/ged_import.py dokumenty/strom.ged "Jméno Příjmení"`
@@ -172,6 +184,8 @@ v `web/src/data/site.json` (`people`). Při přejmenování osoby se slug změn�
   a jestli už je v archivu). `--osoby` dá kostru pro `osoby.py` se stavem `fam`; **u cizího
   stromu ho změň na `mh`** (u lidí, které nezná sama rodina). Nástroj hlásí adoptivní a dvojí rodiče: rozhodni s rodinou. Poznámky ve stromu bývají plné rodinných historek –
   přečti je a vytěž do `udaje_od_rodiny.md`.
+  Jméno nemusí být jedinečné: spusť nejprve výpis osob bez jména a kořen zadej jako GEDCOM ID (`@I42@`). Import je
+  podklad k ručnímu převzetí, osoby do projektu nepřidává; počet osob ve stromu není počet nových osob projektu.
 - **Vazba na původní strom** (pro pozdější sloučení s MyHeritage): kostra z `--osoby` má u každé osoby `ged="@I…@"`
   (ID ve stromu) a `uid` (`_UID`) – **nemaž je**, ani při úpravách osoby. Původní `.ged` nech v `dokumenty/` a do
   `data/STAV.md` zapiš jeho název a datum stažení. Projekt, který strom importoval dřív (bez `ged`):

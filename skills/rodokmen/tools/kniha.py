@@ -408,8 +408,9 @@ def zije(p):
     y = p.get("y", "")
     if "†" in y:   # „† 1940“: známe jen úmrtí
         return False
+    rozmezi = y.strip().startswith("*")   # „* 1950–1955“ = narození mezi roky, ne úmrtí
     otevreny = re.search(r"\d{4}\s*[–-]\s*$", y)   # „1960–“: konec neznámý, může žít
-    if not otevreny and ("–" in y or "-" in y.strip("* ") or any(str(f).lstrip().startswith("†") for f in p.get("f", []))):
+    if not otevreny and (not rozmezi and ("–" in y or "-" in y.strip("* ")) or any(str(f).lstrip().startswith("†") for f in p.get("f", []))):
         return False
     m = re.search(r"\b(1[5-9]\d\d|20\d\d)\b", y)
     return bool(m) and int(m.group(1)) > datetime.date.today().year - 100

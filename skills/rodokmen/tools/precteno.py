@@ -79,7 +79,7 @@ def radky_deniku():
         return
     for l in open(p, encoding="utf-8-sig"):
         c = [x.strip() for x in l.split("|")]
-        if len(c) >= 7 and c[1].isdigit():
+        if len(c) >= 7 and re.fullmatch(r"\d+|[A-Za-z][A-Za-z0-9]*-\d+", c[1]):   # i textové ID (BA-1), jako kontrola.py
             yield l, c
 
 

@@ -36,6 +36,9 @@ from urllib.parse import urlsplit
 
 DOTAZ, OBRAZEK = 2.0, 0.1            # výchozí rozestup v sekundách
 LIMITY = {                           # konec názvu webu: (dotaz, obrázek)
+    "kramerius.cbvk.cz": (10.0, 10.0),   # krajské Krameriusy (JVK, SVK Plzeň): po ~15 dotazech za 20 min 403 na hodinu
+    "kramerius.svkpk.cz": (10.0, 10.0),
+    "images.soalitomerice.cz": (8.0, 0.1),   # po sérii snímků bez pauzy 429 a blokace až 8 h; viz PO_SNIMKU
     "archives.cz": (4.0, 0.3),       # ZA Opava (digi.archives.cz, images.archives.cz) – blokuje na 30 min, obrázky po ~6 snímcích 403
     "nominatim.openstreetmap.org": (1.1, 1.1),   # pravidla Nominatimu: nejvýš 1 dotaz za s
     "mza.cz": (4.0, 4.0),            # MZA Brno – skriptem jen hledání knih (ZAKAZ níže), blokuje i za rychlé dotazy na katalog
@@ -43,6 +46,8 @@ LIMITY = {                           # konec názvu webu: (dotaz, obrázek)
     "aron.vychodoceskearchivy.cz": (2.0, 2.0),   # ARON: celý sken (2–4 MB) jedním požadavkem; dlaždice imgx.… dál 0,1 s
     "portafontium.eu": (10.0, 10.0), # SOA Plzeň – robots.txt „Crawl-delay: 10“ (snímek IIIF je jeden požadavek)
 }
+# Zoomify: snímek = ImageProperties.xml a desítky dlaždic. Pauza (první číslo) patří mezi snímky, ne mezi dlaždice.
+PO_SNIMKU = {"images.soalitomerice.cz"}
 ZAKAZ = {                            # konec názvu webu: (cesty povolené skriptům, hláška pro ostatní)
     suffix: (re.compile(r"/actapublica/matrika/hledani"),
              "MZA od 2. 11. 2026 nepovoluje stahování skriptem. Skriptem jen hledání knih "
@@ -134,7 +139,7 @@ def _skupina(host):
 
 
 def je_obrazek(url):
-    return bool(OBRAZEK_RE.search(url or ""))
+    return bool(OBRAZEK_RE.search(url or "")) and not (url or "").endswith("/ImageProperties.xml")
 
 
 class _Zamek:
@@ -205,7 +210,14 @@ def _uloz(path, data):
     tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f)
-    os.replace(tmp, path)   # atomicky – souběžné procesy nikdy nenačtou rozepsaný soubor
+    for pokus in range(40):   # atomicky – souběžné procesy nikdy nenačtou rozepsaný soubor
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:   # Windows: soubor má právě otevřený jiný proces (slusne.py stav, antivir)
+            if pokus == 39:
+                raise
+            time.sleep(0.025)
 
 
 def _cas(t):
@@ -261,6 +273,8 @@ def pockej(url_nebo_host, obrazek=None):
             raise Zastaveno(KOD)
         slot = max(ted, st.get(klic, 0))
         st[klic] = slot + lim[1 if obrazek else 0]
+        if obrazek and skupina in PO_SNIMKU:
+            st["dalsi_dotaz"] = max(st.get("dalsi_dotaz", 0), slot + lim[0])   # nezkrátit už rezervované sloty
         st.pop("stop", None)
         _uloz(path, st)
     if slot > ted:

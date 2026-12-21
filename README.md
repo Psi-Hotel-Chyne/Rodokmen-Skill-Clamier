@@ -83,8 +83,8 @@ Matriky jsou online jen do určitého data: narození starší než 100 let, sň
 restartujte. Claude na začátku práce sám řekne, když vyjde nová verze, a rozpracovaný projekt nabídne aktualizovat;
 data i vlastní úpravy zůstanou.
 
-**Aktuální verze: 1.4.3 (21. 12. 2026),** vychází z původního skillu 0.12.3. Změny po verzích jsou
-v [CHANGELOG.md](CHANGELOG.md).
+**Aktuální verze: 1.4.3 (21. 12. 2026).** Opravy z původního skillu jsou převzaté po verzi 0.12.5 včetně. Změny
+po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
 
 ## Co je jinak než v původním skillu
 
@@ -99,7 +99,7 @@ rodokmenu (230 předků, 92 sezení) a změny míří hlavně na tři věci:
 - **Web je pro příbuzné, kteří genealogii nikdy nedělali.** Proto je postavený znovu kolem příběhů, míst a otázky „kdo
   je to pro mě?“. Pro ty, kdo web neotevřou, je kniha.
 
-| Oblast | Původní skill 0.12.3 | Matrika 1.4.3 |
+| Oblast | Původní skill 0.12.5 | Matrika |
 |---|---|---|
 | Doložený předek | `doc` = přečteno na snímku; pravidlo dvou nezávislých znaků je v metodice | dva znaky jsou podmínkou pro `doc`; hodnotí se i vazba na rodiče |
 | Neúspěšné hledání | v deníku s rozsahem; doklad a orientaci rozlišuje u pomocníků | štítek u každého hledání, hlídá ho `kontrola.py`; devět kontrol, než platí „nenalezeno“ |
@@ -112,8 +112,7 @@ rodokmenu (230 předků, 92 sezení) a změny míří hlavně na tři věci:
 | Žijící lidé | pravidla v návodu, ochrana při exportu do GEDCOM | navíc je hlídá kontrola dat a stavba webu, i když u člověka chybí poznámka „Žijící“ |
 | Nasazení | Cloudflare, Netlify, Apache, vlastní server | na Cloudflare brána jako Worker se schránkou Doplnit; ostatní zůstávají |
 
-Srovnání je s verzí 0.12.3, ze které fork vychází. Verze 0.12.4 vyšla ve stejný den jako Matrika 1.4.3 a zatím do ní
-převzatá není.
+Fork se oddělil od verze 0.12.3. Verze 0.12.4 a 0.12.5 jsou do něj sloučené, kromě oprav starého webu, který tu už není.
 
 ### Co jde převzít samostatně
 Fork jako celek sloučit nejde, web a jeho export jsou postavené znovu. Jednotlivé části ale na webu většinou nezávisí:
@@ -325,9 +324,14 @@ Váš rodokmen žije ve vlastní složce projektu (`data/`, `vyrezy/`, `web/`, `
 - Volitelně účet na [Cloudflare](https://www.cloudflare.com) (zdarma), pokud chcete web zveřejnit.
 
 ## S jakými modely to vzniklo
-Původní skill 0.12.3 byl vyzkoušený s hlavním modelem **Claude Opus 5.5**; pomocníci, kteří hledají a čtou matriky
-jako první, běží na **Claude Sonnet 5.5** a hlavní model každý jejich nález ověřuje na snímku. Matrika toto
-rozdělení zachovává (`SKILL.md`). S jiným nebo slabším modelem počítejte s víc chybami ve čtení starého písma.
+Skill vznikal s hlavním modelem **Claude Opus 5.5** a s pomocníky na **Claude Sonnet 5.5**. Původní skill dnes doporučuje
+**Opus 5.6**, který podle něj čte staré písmo výrazně lépe, a pro pomocníky **Sonnet 5.6**. Pomocníci hledají a čtou
+matriky jako první, hlavní model každý jejich nález ověřuje na snímku. S jiným nebo slabším modelem počítejte s víc
+chybami ve čtení starého písma.
+
+## Nastavení
+Nic nastavovat nemusíte. Co změnit jde (třeba velikost mezipaměti snímků), je v [docs/nastaveni.md](docs/nastaveni.md);
+stačí o to říct Claudovi.
 
 ## Soukromí
 Projekt obsahuje osobní údaje vaší rodiny a zůstává na vašem počítači. Web je za rodinnou otázkou a není indexovaný

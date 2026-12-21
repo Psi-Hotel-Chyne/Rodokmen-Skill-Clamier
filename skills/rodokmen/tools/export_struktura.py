@@ -118,7 +118,10 @@ def parse_years_field(y):
     y = (y or "").strip()
     if not y or y == "?":
         return None, None
-    if y.startswith("*"):
+    if y.startswith("*"):   # „* asi 1633 – † 1716“ = celý život; „* asi 1652–1657“ = rozmezí narození
+        birth, dash, death = y[1:].partition("–")
+        if dash and re.search(r"†.*\d{4}", death):
+            return parse_date(birth)[0], parse_date(death.replace("†", ""))[0]
         return parse_date(y[1:])[0], None
     if y.startswith("†"):
         return None, parse_date(y[1:])[0]
@@ -160,6 +163,9 @@ def _source_kind(notes):
     return None
 
 
+CIZI = re.compile(r"\b(?:u|okres)\s+$")   # „Chlum u Hořic“, „okres Benešov“: ne místo události (jako MISTO_CIZI v export_web.py)
+
+
 class Places:
     """Místa z data/mista.json: rozpoznání v textu (pole „re“) a slug."""
 
@@ -174,7 +180,7 @@ class Places:
         text = text or ""
         best = None
         for name, rx, slug in self.items:
-            m = rx.search(text)
+            m = next((m for m in rx.finditer(text) if not CIZI.search(text[:m.start()])), None)
             if not m:
                 continue
             start, end = m.start(), m.end()
@@ -437,8 +443,9 @@ def zije(p):
     y = p.get("y") or ""
     if re.search(r"Žij[íú]c", (p.get("note") or "") + " " + y):
         return True
+    rozmezi = y.strip().startswith("*")   # „* 1950–1955“ = narození mezi roky, ne úmrtí
     otevreny = re.search(r"\d{4}\s*[–-]\s*$", y)   # „1960–“
-    if "†" in y or not otevreny and ("–" in y or "-" in y.strip("* ") or any(str(f).lstrip().startswith("†") for f in p.get("f", []))):
+    if "†" in y or not otevreny and (not rozmezi and ("–" in y or "-" in y.strip("* ")) or any(str(f).lstrip().startswith("†") for f in p.get("f", []))):
         return False
     m = re.search(r"\b(1[5-9]\d\d|20\d\d)\b", y)
     return bool(m) and int(m.group(1)) > datetime.date.today().year - 100

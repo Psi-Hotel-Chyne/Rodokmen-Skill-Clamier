@@ -161,3 +161,21 @@ def test_gedcom_skeleton_keeps_only_basics_of_the_living(tmp_path):
     assert P[2]["f"] == [] and P[2]["note"].startswith("Žijící")
     assert P[3]["y"] == f"{LETOS - 70}–?" and "švadlena" in P[3]["f"]
     assert "Zřejmě žijící (2)" in r.stderr
+
+
+@pytest.mark.parametrize("nastroj", ["kontrola", "export_struktura", "kniha"])
+def test_rozmezi_narozeni_neni_umrti(nastroj):
+    zije = modul(nastroj).zije
+    assert zije({"y": f"* {LETOS - 70}–{LETOS - 65}"}) and zije({"y": f"* asi {LETOS - 70}–{LETOS - 65}"})
+    assert not zije({"y": f"* {LETOS - 70} – † {LETOS - 5}"}) and not zije({"y": f"{LETOS - 70}–{LETOS - 5}"})
+    assert not zije({"y": f"* {LETOS - 70}–{LETOS - 65}", "f": [f"† {LETOS - 5}"]})
+
+
+def test_rozmezi_narozeni_neni_umrti_v_gedcomu():
+    ge = modul("ged_export")
+    assert ge.life_years({"y": "* 1950–1955"}, []) == (1950, None, False)
+    assert ge.life_years({"y": "* 1950 – † 1990"}, []) == (1950, 1990, True)
+
+
+def test_odkaz_na_denik_s_textovym_id_na_web_nejde():
+    assert modul("export_web").scrub("Křest (deník BA-1). Kmotr (křest 1878, deník 28, BA-2).") == "Křest. Kmotr (křest 1878)."

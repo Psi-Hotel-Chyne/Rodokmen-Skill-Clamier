@@ -88,6 +88,13 @@ def test_volume_only_in_diary(tmp_path):
     assert run(p, "Q VII 3", "6")[0] == 1
 
 
+def test_diary_row_with_text_id_is_found(tmp_path):
+    p = projekt(tmp_path)
+    with open(p / "data" / "research_log.md", "a", encoding="utf-8") as f:
+        f.write("| BA-1 | 2026-12-05 | Xov Z IX 99 | sn. 60 | x | NENALEZENO-DOKLAD | - |\n")
+    assert run(p, "xov1", "60")[0] == 0
+
+
 def test_estimates_and_leftovers_are_not_reads(tmp_path):
     p = projekt(tmp_path)
     with open(p / "data" / "research_log.md", "a", encoding="utf-8") as f:

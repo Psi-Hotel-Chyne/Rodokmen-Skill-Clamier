@@ -12,6 +12,7 @@ test('only answers starting with "Vyřešeno" are resolved', () => {
 
 test('resolution splits the date off the answer', () => {
   assert.deepEqual(resolution('Vyřešeno 7. 11. 2026: ano, téměř jistě.'), { date: '7. 11. 2026', sort: 20261107, answer: 'Ano, téměř jistě.' });
+  assert.deepEqual(resolution('Vyřešeno (7. 11. 2026): ano.'), { date: '7. 11. 2026', sort: 20261107, answer: 'Ano.' });
   assert.deepEqual(resolution('Vyřešeno: Nováková.'), { date: undefined, sort: 0, answer: 'Nováková.' });
   assert.ok(resolution('Vyřešeno 14. 11. 2026: x').sort > resolution('Vyřešeno 13. 11. 2026: x').sort);
 });

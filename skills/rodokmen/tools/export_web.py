@@ -96,15 +96,17 @@ def years(y):
         if re.search(r"\bpo\b", tail or y):
             return "žil " + ys[-1]
         return "† " + ("před " if "před" in y else "") + ys[-1]
-    if y.startswith("*"):
-        return "* " + asi(y) + ys[0]
+    if y.startswith("*"):   # „* asi 1652–1657“ = rozmezí narození; „* asi 1633 – † 1716“ = celý život
+        if not re.search(r"†.*\d{4}", tail):
+            return "* " + asi(head) + ys[0]
+        tail = tail.replace("†", "")
     birth = asi(head) + ys[0] + (" (?)" if "(?)" in head else "")
     if len(ys) == 1:
         return birth
     if "mezi" in tail and len(ys) >= 3:
         death = f"mezi {ys[1]} a {ys[2]}"
     elif "před" in tail:
-        death = "?"
+        death = "před " + ys[-1]
     elif re.search(r"\bpo\b", tail):
         death = "po " + ys[-1]
     else:
@@ -113,7 +115,8 @@ def years(y):
     return f"{birth}–{death}" if plain else f"{birth} – {death}"
 
 
-DENIK_REF = r"deník\s+\d+(?:\s*[,–]\s*\d+)*"
+_ID = r"(?:[A-Za-z][A-Za-z0-9]*-)?\d+"   # 28 nebo BA-1
+DENIK_REF = rf"deník\s+{_ID}(?:\s*[,–]\s*{_ID})*"
 
 
 def scrub(obj):
@@ -122,13 +125,50 @@ def scrub(obj):
         t = re.sub(rf"\s*\(\s*{DENIK_REF}\s*\)", "", obj)       # „… (deník 28)“
         t = re.sub(rf"\s*,\s*{DENIK_REF}", "", t)                 # „(křest 1878, deník 106)“
         t = re.sub(rf"\s*[–-]\s*{DENIK_REF}", "", t)
-        t = re.sub(r"\s*\bDeník \d+\.", "", t)
+        t = re.sub(rf"\s*\bDeník {_ID}\.", "", t)
         return t
     if isinstance(obj, list):
         return [scrub(x) for x in obj]
     if isinstance(obj, dict):
         return {k: scrub(v) for k, v in obj.items()}
     return obj
+
+
+# Na mapu jen obce, kde osoba sama žila. Údaje zmiňují i cizí obce: faru („fara Prčice“), okres, přívlastek
+# („Chlum u Hořic“), rodnou obec matky („roz. Nováková z Bašnic“, „a Juliany z Hovězí“, „a Rosiny, dcery sedláka
+# z Hovězí“) a u muže obec nevěsty („× 1758 Hořice Kateřina z Bašnic“). U ženy obec muže zůstává – po svatbě
+# obvykle žila u něj. Nejisté jméno „(?)“ vzor nepřeruší („a Marie Josífkové (?) z Humpolce“).
+MISTO_CIZI = re.compile(r"(?:\bu|\bfara|\bokres|\boddíl|\bsňatků|\brodu z)\s+$")
+FARA = re.compile(r"\bfara\s+$")
+_Q = r"(?:\s*\(\?\))?"
+_JMENO = r"[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]\w+"
+# Rodná obec matky jen ve větě o rodičích („syn Jana a Marie roz. Nováková z Bašnic“, „matka Marie z Bašnic“); vlastní
+# původ osoby („roz. Nováková z Bašnic“ u ženy, „rodem z Hořic“, „rozený v Hořicích“) na mapě zůstává.
+# Obec původu končí i před vlastním údajem bez čárky („ze Lhoty do Hořic“, „z Bašnic žil v Hořicích“).
+_Z = r"\bze?\s+[^,;()]+?(?=\s+(?:do|žil|žila|bydlel|bydlela|přišel|přišla)\s|[,;()]|$)"
+RODINA = re.compile(rf"\b(?:a|matka)\s+{_JMENO}(?:\s+{_JMENO}){{0,3}}{_Q}(?:\s+roz\.\s+\w+{_Q})?\s+{_Z}"
+                    rf"|\ba\s+{_JMENO}{_Q},\s+dcery\b[^;]*?{_Z}")
+
+
+NEVESTA = re.compile(rf"(^×[^,;()]*\(ze?\s+[^()]+\)(?=\s+{_JMENO}))|(?<!ženich ){_Z}")
+
+
+def vlastni_text(fakty, muz):
+    """Údaje osoby bez rodných obcí matky (a u muže bez obce nevěsty ve sňatku) – z toho se hledají obce na mapu."""
+    out = []
+    for f in fakty:
+        f = RODINA.sub("", f)
+        if muz:   # jen sňatek až do středníku; „ženich ze …“ je muž sám
+            # a „× 1653 Rakovník (ze Šanova) Justýna“ – závorka před jménem nevěsty – je také původ ženicha
+            f = re.sub(r"×[^;]*", lambda m: NEVESTA.sub(lambda n: n.group(1) or "", m.group()), f)
+        out.append(f)
+    return " ".join(out)
+
+
+def zil_v(text, rx, fary=False):
+    """Obec `rx` je ve vlastním textu osoby jinde než za „fara“, „okres“, „u“ (Chlum u Hořic)…
+    S `fary` (web.json: mapa_fary) se počítá i obec za „fara“ – místo křtu nebo sňatku."""
+    return any(fary and FARA.search(text[:m.start()]) or not MISTO_CIZI.search(text[:m.start()]) for m in rx.finditer(text))
 
 
 def gen(k):
@@ -664,7 +704,7 @@ def main():
         if "lat" not in e:
             continue
         rx = re.compile(e.get("re") or re.escape(name))
-        hits = [p for p in people.values() if rx.search(" ".join(p["facts"]))]
+        hits = [p for p in people.values() if zil_v(vlastni_text(p["facts"], p["sex"] == "M"), rx, cfg.get("mapa_fary") is not False)]
         byline = {}
         for p in sorted(hits, key=lambda p: p["k"]):
             byline.setdefault(p["line"] or 0, []).append(p["slug"])
@@ -735,30 +775,51 @@ def main():
     gated = login_files(cfg)
 
     copied = 0
+    # rámečky už nakreslené do public/zdroje (klíč → rámečky): překreslit jen snímky, jejichž rámečky se změnily.
+    # Dřív se po každé změně data/zvyrazneni.json (každý ramecek.py) překreslovaly všechny plné snímky s rámečky
+    # (stovky velkých skenů přes ImageMagick, export trval minuty). Evidence je mimo public/, na web nejde.
+    nakresleno_json = os.path.join(WEB, ".ramecky_zdroju.json")
+    try:
+        nakresleno = json.load(open(nakresleno_json, encoding="utf-8"))
+    except (OSError, ValueError):
+        nakresleno = None
+    if not isinstance(nakresleno, dict):
+        nakresleno = None   # evidence chybí, je poškozená nebo cizí: první běh, rozhoduje čas změny zvyrazneni.json
+    prvni_evidence = nakresleno is None
+    nakresleno = nakresleno or {}
     zv = os.path.join(DATA, "zvyrazneni.json")
     hl_mtime = os.path.getmtime(zv) if os.path.exists(zv) else 0
-    for sub, src_dir in (("img", VYREZY), ("zdroje", ZDROJE)):
-        dst_dir = os.path.join(WEB, "public", sub)
-        os.makedirs(dst_dir, exist_ok=True)
-        keys = list(recs) + [d["img"] for d in docs_cfg] + ([cfg["uvod"]["foto"]] if cfg.get("uvod", {}).get("foto") else [])
-        for f in os.listdir(dst_dir):   # obrázek vyřazený z dat nesmí na webu zůstat
-            if f.endswith(".jpg") and (f[:-4] not in keys or not os.path.exists(os.path.join(src_dir, f))):
-                os.remove(os.path.join(dst_dir, f))
-        for key in keys:
-            src = os.path.join(src_dir, key + ".jpg")
-            dst = os.path.join(dst_dir, key + ".jpg")
-            if not os.path.exists(src):
-                continue
-            boxes = hl.get(key, {}).get("boxes", [])
-            stale = not os.path.exists(dst) or os.path.getmtime(src) > os.path.getmtime(dst) \
-                or (sub == "zdroje" and boxes and hl_mtime > os.path.getmtime(dst))
-            if not stale:
-                continue
-            if sub == "zdroje" and boxes and draw_boxes(src, dst, boxes, os.path.join(VYREZY, key + ".jpg")):
-                copied += 1
-                continue
-            shutil.copy2(src, dst)
-            copied += 1
+    try:
+        for sub, src_dir in (("img", VYREZY), ("zdroje", ZDROJE)):
+            dst_dir = os.path.join(WEB, "public", sub)
+            os.makedirs(dst_dir, exist_ok=True)
+            keys = list(recs) + [d["img"] for d in docs_cfg] + ([cfg["uvod"]["foto"]] if cfg.get("uvod", {}).get("foto") else [])
+            for f in os.listdir(dst_dir):   # obrázek vyřazený z dat nesmí na webu zůstat
+                if f.endswith(".jpg") and (f[:-4] not in keys or not os.path.exists(os.path.join(src_dir, f))):
+                    os.remove(os.path.join(dst_dir, f))
+            for key in keys:
+                src = os.path.join(src_dir, key + ".jpg")
+                dst = os.path.join(dst_dir, key + ".jpg")
+                if not os.path.exists(src):
+                    continue
+                boxes = hl.get(key, {}).get("boxes", []) if sub == "zdroje" else []
+                stale = not os.path.exists(dst) or os.path.getmtime(src) > os.path.getmtime(dst)
+                if sub == "zdroje" and not stale:
+                    # bez evidence nevíme, co je nakresleno: jako dřív rozhoduje, zda se zvyrazneni.json změnilo po snímku
+                    stale = (bool(boxes) and hl_mtime > os.path.getmtime(dst)) if prvni_evidence \
+                        else nakresleno.get(key, []) != boxes
+                hotovo = True
+                if stale:
+                    if not (boxes and draw_boxes(src, dst, boxes, os.path.join(VYREZY, key + ".jpg"))):
+                        shutil.copy2(src, dst)
+                        hotovo = not boxes   # rámeček nešel nakreslit (chybí ImageMagick, výřez): příště znovu
+                    copied += 1
+                if sub == "zdroje":
+                    nakresleno[key] = boxes if hotovo else None
+    finally:   # i po pádu uložit, co už je hotové; zápis přes dočasný soubor, aby nezůstala půlka
+        tmp = nakresleno_json + ".tmp"
+        write(tmp, json.dumps(nakresleno, ensure_ascii=False, sort_keys=True))
+        os.replace(tmp, nakresleno_json)
     print(f"{len(people)} osob, {len(families)} rodin, {len(records)} zápisů, {len(lines)} rodů, {len(places)} míst; "
           f"zkopírováno {copied} obrázků; přihlášení "
           + (('zapnuté' if gated else 'VYPNUTÉ (web je otevřený)') if os.path.exists(os.path.join(WEB, "prihlaseni.sablona.html"))
