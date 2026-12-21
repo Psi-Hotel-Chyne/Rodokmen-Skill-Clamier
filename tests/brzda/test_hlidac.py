@@ -169,7 +169,8 @@ for shell, argv in SHELLY.items():
         ok = vysl == cekam and (utf8 or vysl == P) and r.returncode in (0, 2)
         spravne += ok
         if not ok:
-            pozn = [f"kód {r.returncode}"] if r.returncode not in (0, 2) else []
+            chyba = r.stderr.decode("utf-8", "replace").strip().splitlines()[-1:]   # proč hook spadl (macOS: #1)
+            pozn = [f"kód {r.returncode}" + (f": {chyba[0][:120]}" if chyba else "")] if r.returncode not in (0, 2) else []
             if not utf8:
                 pozn.append("odpověď není UTF-8")
             chyby.append(f"  [CHYBA] {nastroj:10} čekám {cekam}, je {vysl}: {prikaz.splitlines()[0][:70]}"

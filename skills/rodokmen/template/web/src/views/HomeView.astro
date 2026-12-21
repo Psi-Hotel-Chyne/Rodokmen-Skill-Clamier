@@ -43,6 +43,12 @@ const cz = lang === 'cs' ? undefined : 'cs';
 
 /* ---------- hero: one block per viewer, from that viewer's own ancestors (see heroSet) */
 const postcard = site.config.obrazek_uvod ? dobyImage(site.config.obrazek_uvod, lang) : null;
+// The red "Tady" box only where web.json says where the family's place is on that picture.
+const tady = site.config.obrazek_uvod_tady?.length === 4 ? site.config.obrazek_uvod_tady : null;
+// web.json "uvod": the family's own heading and paragraphs under the name; its photo (vyrezy/) when there is no postcard.
+const uvod = site.config.uvod ?? {};
+const intro = localized('home:uvod', { nadpis: uvod.nadpis ?? '', odstavce: (uvod.odstavce ?? []).filter(Boolean) }, lang);
+const uvodFoto = !postcard && uvod.foto ? { src: img(uvod.foto), popis: uvod.foto_popis ?? '' } : null;
 const heroes = VIEWER_IDS.map((id) => {
   const v = site.viewers.find((x) => x.id === id);
   const h = heroSet(v?.anchors ?? []);
@@ -60,6 +66,8 @@ const cover = storyCover();
 // No picture anywhere: an open book with a ribbon per story in its line's colour.
 const ribbons = STORY_KEYS.slice(0, 4).map((k, i) => ({ x: 98 + i * 5, c: k.rod >= 8 && k.rod <= 15 ? `var(--line-${k.rod - 7})` : 'var(--accent)' }));
 const md = mapData(lang);
+const spanKm = Math.max(0, ...md.places.flatMap((a, i) => md.places.slice(i + 1).map((b) => Math.hypot((a.lon - b.lon) * KX, (a.lat - b.lat) * KY))));
+const aboutKm = spanKm >= 50 ? Math.round(spanKm / 10) * 10 : spanKm >= 20 ? Math.round(spanKm / 5) * 5 : Math.round(spanKm);
 const MW = 300, MH = 120;
 // The mini map is a picture of where they lived, not every route: up to eight heavy moves (marriages times length, none
 // hidden under the marks), and the view fitted so those routes fill 85 % of the card's width or height.
@@ -190,6 +198,12 @@ const relJson = JSON.stringify(addMemRel(relationMap([...lines.map((l) => l.p.sl
       <div class="h-copy">
         <p class="eyebrow">{t('site.subtitle')}</p>
         <h1 data-vt-target="wordmark">{SITE_NAME}</h1>
+        {(intro.nadpis || intro.odstavce.length > 0) && (
+          <div class="h-intro" lang={intro.cz ? 'cs' : undefined}>
+            {intro.nadpis && <h2>{intro.nadpis}</h2>}
+            {intro.odstavce.map((p) => <p class="lead" set:html={plainHtml(p, lang)} />)}
+          </div>
+        )}
         {heroes.map((r) => (
           <div class="h-says" data-path-for={r.id} hidden={r.id !== 'nobody'}>
             <p class="lead">
@@ -208,10 +222,16 @@ const relJson = JSON.stringify(addMemRel(relationMap([...lines.map((l) => l.p.sl
         <figure class="h-postcard">
           <div class="h-print"><span class="h-print-in">
             <img {...eraPicture(`/doby/${postcard.soubor}`)} sizes="(max-width: 767px) 92vw, 500px" fetchpriority="high" alt={postcard.popis} lang={postcard.cz ? 'cs' : undefined} width="798" height="498" />
-            <Pencil boxes={[[0.14, 0.56, 0.8, 0.88]]} class="h-pen pending" />
-            <span class="h-tag">{t('home.here')}</span>
+            {tady && <Pencil boxes={[tady]} class="h-pen pending" />}
+            {tady && <span class="h-tag" style={`--tag-x:${tady[0] * 100}%;--tag-y:${tady[1] * 100}%`}>{t('home.here')}</span>}
           </span></div>
           <figcaption lang={postcard.cz ? 'cs' : undefined}>{postcard.popis} <span class="credit">{[postcard.licence].filter(Boolean).join(', ')}</span></figcaption>
+        </figure>
+      )}
+      {uvodFoto && (
+        <figure class="h-postcard">
+          <div class="h-print"><span class="h-print-in"><img src={uvodFoto.src} alt={uvodFoto.popis} lang={cz} fetchpriority="high" /></span></div>
+          {uvodFoto.popis && <figcaption lang={cz}>{uvodFoto.popis}</figcaption>}
         </figure>
       )}
     </section>
@@ -238,7 +258,7 @@ const relJson = JSON.stringify(addMemRel(relationMap([...lines.map((l) => l.p.sl
       <a class="door tap" href={link.places(lang)}>
         <span class="door-art door-map"><svg class="m-svg is-static h-mini" viewBox={`0 0 ${MW} ${MH}`} aria-hidden="true" set:html={mini} /></span>
         <span class="door-k">{t('home.door_places')}</span>
-        <span class="door-t">{t('home.door_places_t', { places: t.n('n.places', site.places.length) })}</span><span class="door-go arrow" aria-hidden="true"></span>
+        <span class="door-t">{aboutKm >= 1 ? t('home.door_places_t', { places: t.n('n.places', site.places.length), km: t.n('n.km', aboutKm) }) : t('home.door_places_t1', { places: t.n('n.places', site.places.length) })}</span><span class="door-go arrow" aria-hidden="true"></span>
       </a>
       <a class="door tap" href={link.era(lang)}>
         <span class="door-art door-times"><svg viewBox={`0 0 ${TW} ${TH}`} aria-hidden="true">
@@ -250,8 +270,8 @@ const relJson = JSON.stringify(addMemRel(relationMap([...lines.map((l) => l.p.sl
       </a>
     </section>
 
-    <section class="wrap sec">
-      <div class="sec-h"><h2>{t('home.lines')}</h2></div>
+    {lines.length > 0 && <section class="wrap sec">
+      <div class="sec-h"><h2>{t(lines.length === 8 ? 'home.lines' : `home.lines_${lines.length}` as Key)}</h2></div>
       {linesCss && <style is:inline set:html={linesCss} />}
       <div class="lcards">
         <p class="lgroup-k lg-mine">{t('home.lines_mine')}</p>
@@ -270,7 +290,7 @@ const relJson = JSON.stringify(addMemRel(relationMap([...lines.map((l) => l.p.sl
         ))}
         <p class="lgroup-k lg-other">{t('home.lines_other')}</p>
       </div>
-    </section>
+    </section>}
 
     <section class="wrap sec">
       <div class="sec-h"><h2>{t('home.archive')}</h2><a class="more" href={link.archive(lang)}>{t('home.archive_all')} <span class="arrow" aria-hidden="true"></span></a></div>

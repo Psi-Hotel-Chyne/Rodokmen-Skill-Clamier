@@ -11,8 +11,10 @@ html[data-viewer] .home .h-cold { display: none; }
 .home .h-print { position: relative; border: 10px solid var(--print-edge); box-shadow: var(--e-2); background: var(--print-edge); }
 .home .h-print img { width: 100%; filter: saturate(.9); }
 .home .h-print-in { display: block; position: relative; }
-.home .h-tag { position: absolute; left: 14%; top: calc(56% - 2.1em); font: 600 var(--fs-meta)/1 var(--font-sans); letter-spacing: var(--track-caps); text-transform: uppercase;
+.home .h-tag { position: absolute; left: var(--tag-x); top: calc(var(--tag-y) - 2.1em); font: 600 var(--fs-meta)/1 var(--font-sans); letter-spacing: var(--track-caps); text-transform: uppercase;
   color: var(--evidence); background: var(--evidence-halo); padding: 3px 6px; animation: rise-in var(--dur-overlay) var(--ease-enter) 1.1s both; }
+.home .h-intro { margin-bottom: var(--sp-5); }
+.home .h-intro h2 { margin-bottom: var(--sp-3); }
 .home .h-postcard figcaption { margin-top: var(--sp-3); font: 400 var(--fs-meta)/1.5 var(--font-sans); color: var(--ink-3); max-width: 46ch; }
 @media (max-width: 899.98px) {
   .home .h-hero { grid-template-columns: 1fr; gap: var(--sp-6); padding-block: var(--sp-6) var(--sp-5); }

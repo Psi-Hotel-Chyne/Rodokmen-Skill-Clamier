@@ -5,6 +5,7 @@
 //  3. Makes the small WebP copies of new or changed photos (scripts/thumbs.mjs).
 // Flag --jen-kopie: skip step 1 and only check (the export is fresh already, e.g. a research round just ran it).
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readSite } from './site-check.mjs';
 import { makeThumbs } from './thumbs.mjs';
@@ -38,6 +39,10 @@ try {
   const people = Object.keys(site.people || {}).length;
   console.log(`web: export ready (schemaVersion ${site.schemaVersion}, ${people} people, ${site.viewers?.length ?? 0} viewers).`);
   makeThumbs();
+  if (!existsSync(here('../public/mista/relief.webp'))) {
+    console.warn('web: mapa míst bude bez reliéfu (chybí public/mista/relief.webp). Vytvoř ho jednou: '
+      + 'python3 -I tools/slusne.py web/tools/build_relief.py (potřebuje numpy a Pillow; reference/web.md, mapa).');
+  }
 } catch (e) {
   console.error(`web: ${e.message}`);
   process.exit(1);

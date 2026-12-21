@@ -174,12 +174,13 @@ export interface Site {
   config: {
     nazev?: string;
     obrazek_uvod?: string;
+    obrazek_uvod_tady?: [number, number, number, number];   // red box "Tady" on that picture: x0, y0, x1, y1 as fractions
     hosting?: 'cloudflare' | 'netlify' | 'server' | 'apache';
     // Map regions (Místa): names of the home region B and a second region D, and per village slug its region,
     // label offset in px and a short name. Villages not listed: region X ("other places"), label to the right.
     mapa?: { kraje?: { B?: string; D?: string; B_v?: string };
       obce?: Record<string, { kraj?: 'B' | 'D' | 'X'; popisek?: [number, number]; kratce?: string }> };   // where the site runs; Doplnit needs Cloudflare   // key in doby.json "obrazky" for the Home hero picture
-    uvod?: { nadpis?: string; odstavce?: string[] };
+    uvod?: { nadpis?: string; odstavce?: string[]; foto?: string; foto_popis?: string };
     pribeh?: { rod?: number };
     zajimavosti_na_uvodu?: { nadpis: string; text: string }[];
   };

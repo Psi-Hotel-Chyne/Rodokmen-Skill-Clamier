@@ -67,7 +67,7 @@ const json = JSON.stringify(data).replace(/</g, '\\u003c');
       <div id="mapa" aria-label={t('mapa.region')}></div>
       <section class="mapa-card" id="mapa-card" hidden aria-live="polite"></section>
     </div>
-    <p class="mapa-note">{t('mapa.note')}</p>
+    <p class="mapa-note">{(stara as { zdroj?: string }).zdroj ? t('mapa.note', { zdroj: (stara as { zdroj?: string }).zdroj! }) : t('mapa.note_0')}</p>
     <nav class="mapa-houses" id="mapa-houses" aria-label={t('mapa.houses')}>
       {houses.length > 1 && <button type="button" class="all" data-cp="">{t('mapa.all')}</button>}
       {houses.map((h) => (

@@ -245,7 +245,7 @@ export function routeState(r: MapRoute, dec: number | null): 'all' | 'now' | 'pa
 
 /** Fit settings per screen part: [padX, padY, max px per km]. */
 export const FIT = {
-  desk: { all: [108, 44, 9], B: [96, 72, 15], D: [96, 72, 15] },
+  desk: { all: [108, 44, 26], B: [96, 72, 15], D: [96, 72, 15] },   // all: the cap only bites on a small region (under ~90 km)
   portrait: [62, 40, 26],
   strip: [14, 12, 9],
   locator: [40, 30, 20],

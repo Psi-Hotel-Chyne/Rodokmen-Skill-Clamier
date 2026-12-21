@@ -42,6 +42,7 @@ Náhled spouštěj na pozadí a uživateli pošli odkaz. Vzhled si ověř sám (
  "cloudflare": {"nazev": "novakovi", "web": "rodokmen"},
  "sourozenci": {"nadpis": "Petr, Eva a Jan", "text": "…", "osoby": [1, "eva", "jan"]},
  "obrazek_uvod": "holice_1905",
+ "obrazek_uvod_tady": [0.14, 0.56, 0.8, 0.88],
  "mapa": {"kraje": {"B": "Východní Čechy", "D": "Vysočina", "B_v": "ve východních Čechách"},
           "obce": {"holice": {"kraj": "B", "popisek": [14, 4]}, "pardubice": {"kraj": "B", "popisek": [-13, -5], "kratce": "Pardubice"}}},
  "uvod": {"nadpis": "Lákavý nadpis", "odstavce": ["2–3 věty, které chytí"], "foto": "klic_obrazku_ve_vyrezech", "foto_popis": "…"},
@@ -57,7 +58,8 @@ Náhled spouštěj na pozadí a uživateli pošli odkaz. Vzhled si ověř sám (
   proto ať ji uživatel nepoužívá jako heslo jinde. Bez odpovědi nasazení (`npm run nasadit-cloudflare`, `nasadit`, `deploy-caprover`)
   skončí chybou; otevřený web jen výslovně přes `"otevreny": true` v `prihlaseni`.
   Je to lehká ochrana proti náhodným návštěvníkům, ne bankovní zabezpečení – citlivé věci na web nepatří.
-- `uvod.foto` = klíč obrázku ve `vyrezy/` (ulož přes `vyrez.py`).
+- `uvod`: `nadpis` a `odstavce` ukáže úvodní stránka pod názvem webu. `uvod.foto` = klíč obrázku ve `vyrezy/` (ulož přes
+  `vyrez.py`), na úvodu jen tehdy, když není `obrazek_uvod`; `foto_popis` je jeho popisek.
 - `odpoved` může být seznam (víc správných odpovědí, třeba pro různé větve rodiny).
 - `hosting`: `cloudflare` (výchozí), `netlify`, `server` (Docker/CapRover) nebo `apache`. Schránka Doplnit a odkaz pro
   rodinu potřebují bránu Cloudflare; jinde se tlačítko Doplnit skryje.
@@ -66,9 +68,12 @@ Náhled spouštěj na pozadí a uživateli pošli odkaz. Vzhled si ověř sám (
 - `obrazek_uvod`: klíč obrázku v `web/src/data/doby.json` → `obrazky` (stará pohlednice nebo fotka obce, soubor ve
   `web/public/doby/`, s autorem a licencí). Bez něj je úvod bez obrázku. Stejný obrázek zmenšený na 798 × 498 px jako
   `web/public/dvere/pohlednice.webp` ukáže i přihlašovací stránka.
+- `obrazek_uvod_tady`: červený rámeček „Tady“ na tom obrázku, kde je místo rodiny: `[x0, y0, x1, y1]` jako zlomky
+  šířky a výšky (levý horní a pravý dolní roh). Bez něj se rámeček nekreslí.
 - `mapa`: dva kraje pro přepínač na mapě (B = hlavní, D = druhý; ostatní obce „Další místa“), u obcí kraj, posun popisku
   v pixelech a krátký název. Bez `mapa` je jedna mapa všech obcí a úvod neříká kraj. Reliéf pod mapou: jednou
-  `python3 -I web/tools/build_relief.py` (potřebuje `numpy` a `Pillow`; meze v souboru nastav kolem obcí z `mista.json`).
+  `python3 -I tools/slusne.py web/tools/build_relief.py` (potřebuje `numpy` a `Pillow`; meze v souboru nastav kolem obcí
+  z `mista.json`). Bez něj je pod mapou prázdná plocha a `npm run data` na to upozorní.
 - **Doby** (`web/src/data/doby.json`): obecná sada dob českých zemí. Doplň texty o svých obcích, obrázky (Wikimedia
   Commons s licencí) a případně vlastní doby; začátek doby je `od` (den zlomu) nebo první rok v `roky`.
 - `pribeh`: `menu` a `tlacitko` pojmenuj podle hlavního rodu („Příběh Novákových“), `rod` = číslo rodu (8–15).

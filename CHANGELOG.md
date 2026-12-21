@@ -6,6 +6,23 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 1.4.1 – 21. 12. 2026
+
+Opravy webu z vyzkoušení na malém stromu (#2, díky Vojtěchu Oramovi). Šablona měla na několika místech napevno
+čísla z jednoho velkého rodokmenu; teď je počítá z dat projektu.
+
+**Opravy**
+- Úvodní stránka ukáže `uvod` z `web.json`: nadpis a odstavce pod názvem webu, `foto` tam, kde není `obrazek_uvod`.
+- Dlaždice Kde žili počítá „nejdál asi … km od sebe“ ze souřadnic obcí (dřív napevno 140 km).
+- Červený rámeček „Tady“ na úvodní fotce jen s polohou v `web.json` (`obrazek_uvod_tady`), jinak se nekreslí.
+- Nadpis „Osm rodů“ podle skutečného počtu rodů („Dva rody“…); bez rodů se sekce neukáže.
+- Mapa míst se u malého kraje přiblíží víc (strop 26 místo 9 px/km); velké kraje se nemění.
+- `npm run data` upozorní, když chybí reliéf pod mapou (`public/mista/relief.webp`), a řekne, jak ho vytvořit.
+- Popis staré mapy bere roky z `stara_mapa.json` (dřív napevno 1836–1840, roky jen pro Moravu).
+- Stránka Doby už rodině neukazuje pokyn pro správce.
+- `npm test` neselže u stromu s méně než 100 osobami (`card-parity.test.ts`).
+- Test hlídače vypíše, proč hook spadl, ne jen kód chyby.
+
 ## 1.4.0 – 20. 12. 2026
 
 **Nové**
