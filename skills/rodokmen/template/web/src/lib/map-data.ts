@@ -6,7 +6,9 @@ import { site, type Person } from './site';
 import { who, yearsOf } from './people';
 import { link } from './links';
 import { hasMap } from './house-map';
-import { decadeOf, DECADES, type Cluster, type MapData, type MapPlace, type MapRoute } from './map-core';
+import { type Cluster, type MapData, type MapPlace, type MapRoute } from './map-core';
+import { decadeOf, decadesFrom } from './time-core';
+import { D0 } from './span';
 import { placeLead } from './place-card';
 import { useT, type Lang } from '../i18n';
 
@@ -73,7 +75,7 @@ export function mapData(lang: Lang): MapData {
     const years: [number, number] | null = p.years ?? (ys.length ? [ys[0], ys[ys.length - 1]] : null);
     return {
       slug: p.slug, name: p.name, short: g.short ?? p.name, cluster: g.cluster, lat: p.lat, lon: p.lon, lab: g.lab,
-      hyp: p.hypothesis || !years ? 1 : 0, n, segs, years, decs: [...new Set(ys.map(decadeOf))].sort((a, b) => a - b),
+      hyp: p.hypothesis || !years ? 1 : 0, n, segs, years, decs: [...new Set(ys.map((y) => decadeOf(y, D0)))].sort((a, b) => a - b),
     };
   });
   for (const x of presence) {
@@ -111,8 +113,9 @@ export function mapData(lang: Lang): MapData {
   const km = (r: MapRoute) => Math.hypot((places[r.to].lon - places[r.from].lon) * 72.4, (places[r.to].lat - places[r.from].lat) * 111.2);
   const long = routes.map((r, i) => ({ r, i })).filter(({ r }) => km(r) > 50).sort((a, b) => km(b.r) - km(a.r))[0];
 
-  const perDec = DECADES.map((d) => {
-    const xs = presence.filter((x) => decadeOf(x.y) === d);
+  const decades = decadesFrom(D0);
+  const perDec = decades.map((d) => {
+    const xs = presence.filter((x) => decadeOf(x.y, D0) === d);
     return { p: new Set(xs.map((x) => x.slug)).size, v: new Set(xs.map((x) => x.place)).size };
   });
   const cap = (head: string, p: number, v: number) => (p
@@ -140,7 +143,8 @@ export function mapData(lang: Lang): MapData {
   const data: MapData = {
     lang, places, routes, people,
     houses: places.map((p) => site.houses.domy.filter((h) => h.place === p.slug).map((h) => ({ cp: h.cp, id: h.id, text: h.stav_text, map: hasMap(h) }))),
-    caps: DECADES.map((d, i) => cap(String(d), perDec[i].p, perDec[i].v)),
+    decades,
+    caps: decades.map((d, i) => cap(String(d), perDec[i].p, perDec[i].v)),
     capAll: cap(t('mista.whole'), new Set(presence.map((x) => x.slug)).size, new Set(presence.map((x) => x.place)).size),
     hist: perDec.map((x) => x.p),
     note: long ? { route: long.i, lines: [`${places[long.r.to].name} ${Math.min(...long.r.ys)}`, t('mista.note2'), t('mista.note3')] } : null,

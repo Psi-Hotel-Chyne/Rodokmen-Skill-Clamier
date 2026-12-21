@@ -8,6 +8,7 @@ import PageHead from '../components/PageHead.astro';
 import '../styles/mista.css';
 import { mapData } from '../lib/map-data';
 import { FIT, donut, fit, geometry, lineColor, placesOf, radii, svgInner } from '../lib/map-core';
+import { yearsEvery } from '../lib/time-core';
 import { placeLead, placeLines, placePhoto } from '../lib/place-card';
 import { useT, type Lang } from '../i18n';
 
@@ -65,7 +66,7 @@ const json = JSON.stringify(d).replace(/</g, '\\u003c');
         <div class="m-track">
           <div class="m-hist" aria-hidden="true">{d.hist.map((n) => <i style={`height:${Math.max(2, Math.round((n / histMax) * 100))}%`}></i>)}</div>
           <input type="range" class="m-range" min="0" max={d.caps.length - 1} step="1" value={d.caps.length - 1} aria-label={s.decade} />
-          <div class="m-ticks" aria-hidden="true">{[1750, 1800, 1850, 1900, 1950, 2000].map((y) => <span>{y}</span>)}</div>
+          <div class="m-ticks" aria-hidden="true">{yearsEvery(d.decades[0], d.decades[d.decades.length - 1], 50).map((y) => <span>{y}</span>)}</div>
         </div>
         <button type="button" class="m-whole" aria-pressed="true">{s.whole}</button>
         <p class="m-cap" aria-live="polite">{d.capAll}</p>

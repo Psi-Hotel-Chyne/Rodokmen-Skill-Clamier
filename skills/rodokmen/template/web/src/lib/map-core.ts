@@ -5,13 +5,12 @@
 // cos(latC). Marks: one per village, a donut split by family line, radius by the square root of people, dashed for
 // villages without an attested year. Arcs: birthplace to wedding place, bulging 25 % of their length.
 import relief from './relief.json';
+import { decadeOf } from './time-core';
 
 export const BOUNDS = relief.bounds;
 export const RELIEF_SRC = relief.file;
 export const KX = Math.cos((relief.latC * Math.PI) / 180) * 111.195;   // km per degree of longitude
 export const KY = 111.195;                                              // km per degree of latitude
-export const DECADES = Array.from({ length: 26 }, (_, i) => 1750 + i * 10);
-export const decadeOf = (y: number) => Math.min(2000, Math.max(1750, Math.floor(y / 10) * 10));
 
 export type Cluster = 'B' | 'D' | 'X';
 export interface MapPlace {
@@ -32,7 +31,8 @@ export interface MapData {
   routes: MapRoute[];
   people: MapPerson[];
   houses: MapHouse[][];          // per place
-  caps: string[];                // caption per decade (same order as DECADES)
+  decades: number[];             // the scrubber's decades, from the data's first (time-core.ts firstDecade) to 2000
+  caps: string[];                // caption per decade (same order as decades)
   capAll: string;
   hist: number[];                // people per decade, for the scrubber bars
   note: { route: number; lines: string[] } | null;
@@ -237,9 +237,9 @@ export function placeState(p: MapPlace, dec: number | null): 'all' | 'now' | 'pa
   if (p.decs.includes(dec)) return 'now';
   return p.decs.some((x) => x < dec) ? 'past' : 'none';
 }
-export function routeState(r: MapRoute, dec: number | null): 'all' | 'now' | 'past' | 'none' {
+export function routeState(r: MapRoute, dec: number | null, d0: number): 'all' | 'now' | 'past' | 'none' {
   if (dec == null) return 'all';
-  const ds = r.ys.map(decadeOf);
+  const ds = r.ys.map((y) => decadeOf(y, d0));
   return ds.includes(dec) ? 'now' : ds.some((x) => x < dec) ? 'past' : 'none';
 }
 

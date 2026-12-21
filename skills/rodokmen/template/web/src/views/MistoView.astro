@@ -12,8 +12,9 @@ import { placeContext } from '../lib/context';
 import '../styles/mista.css';
 import { site } from '../lib/site';
 import { mapData, presence, stemOf, fold } from '../lib/map-data';
-import { DECADES, FIT, fit, geometry, lineColor, placesOf, radii, svgInner } from '../lib/map-core';
+import { FIT, fit, geometry, lineColor, placesOf, radii, svgInner } from '../lib/map-core';
 import { EVENTS, eraById, eraIn } from '../lib/eras';
+import { yearsEvery } from '../lib/time-core';
 import { eraIdAt } from '../lib/eras-core';
 import { img, link } from '../lib/links';
 import { hasMap } from '../lib/house-map';
@@ -123,8 +124,8 @@ const era = era0 ? eraIn(era0, lang) : null;
           <section class="sec" aria-labelledby="h-dec">
             <div class="sec-h"><h2 id="h-dec">{t('misto.decades')}</h2></div>
             <div class="m-decades" role="img" aria-label={p.decs.length ? p.decs.map((x) => `${x}–${x + 9}`).join(', ') : s.hyp}>
-              <div class="m-dstrip">{DECADES.map((x) => <i class={p.decs.includes(x) ? 'on' : ''} title={String(x)}></i>)}</div>
-              <div class="m-dlab"><span>1750</span><span>1800</span><span>1850</span><span>1900</span><span>1950</span><span>2000</span></div>
+              <div class="m-dstrip">{d.decades.map((x) => <i class={p.decs.includes(x) ? 'on' : ''} title={String(x)}></i>)}</div>
+              <div class="m-dlab">{yearsEvery(d.decades[0], d.decades[d.decades.length - 1], 50).map((y) => <span>{y}</span>)}</div>
             </div>
           </section>
 

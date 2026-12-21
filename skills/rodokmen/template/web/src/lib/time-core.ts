@@ -4,7 +4,22 @@
 // fades over ±5 years; "mezi A a B" = solid to A, hatched to B; "před/po" = hatched to the bound or a fade after
 // it; unknown death = solid to the last attested year, then a 15-year fade, never a guessed end; unknown birth =
 // fade in from the first attested year; no dates at all = a dotted line between attested years.
-export const Y0 = 1740, Y1 = 2000, SPAN = Y1 - Y0, NOW = new Date().getFullYear();
+export const Y1 = 2000, NOW = new Date().getFullYear();
+const FIRST = 1740, FLOOR = 1600;
+
+/** The axis starts at the earliest attested year (years up to 1600 are ignored as typos), floored to a decade, and
+ *  never later than 1740, so a tree that starts later keeps the axis it always had. */
+export const startYear = (years: Iterable<number>): number => {
+  let m = FIRST;
+  for (const y of years) if (y > FLOOR && y < m) m = y;
+  return Math.floor(m / 10) * 10;
+};
+/** The map's decades start on a half-century (its scale labels are every 50 years); 1750 for the default start. */
+export const firstDecade = (y0: number) => (y0 < FIRST ? Math.floor(y0 / 50) * 50 : 1750);
+export const decadesFrom = (d0: number) => Array.from({ length: (Y1 - d0) / 10 + 1 }, (_, i) => d0 + i * 10);
+export const decadeOf = (y: number, d0: number) => Math.min(Y1, Math.max(d0, Math.floor(y / 10) * 10));
+/** Axis labels every `step` years between a and b. */
+export const yearsEvery = (a: number, b: number, step: number) => Array.from({ length: Math.floor(b / step) - Math.ceil(a / step) + 1 }, (_, i) => (Math.ceil(a / step) + i) * step);
 const FADE = 15, AP = 5, MAX_AGE = 75;
 
 export interface End { kind: 'exact' | 'approx' | 'range' | 'before' | 'after'; y: number; lo?: number; hi?: number }
@@ -85,21 +100,24 @@ export function alive(plans: Plan[], year: number, seenFrom = year - 8, seenTo =
   return { aged, seen };
 }
 
-/** Positions: desktop rows use calc() on --ppy (pixels per year, set by CSS from the container width), the phone
- *  strip and legends use percentages or fixed pixels. */
-export interface Pos { pos: (y: number) => string; len: (n: number) => string }
-export const DP: Pos = { pos: (y) => `calc(var(--ppy) * ${(y - Y0).toFixed(2)})`, len: (n) => `calc(var(--ppy) * ${n.toFixed(2)})` };
-export const PP: Pos = { pos: (y) => `${(((y - Y0) / SPAN) * 100).toFixed(3)}%`, len: (n) => `${((n / SPAN) * 100).toFixed(3)}%` };
+/** Positions from the axis start y0: desktop rows use calc() on --ppy (pixels per year, set by CSS from the container
+ *  width), the phone strip uses percentages, legends fixed pixels. */
+export interface Pos { y0: number; pos: (y: number) => string; len: (n: number) => string }
+export const desktopPos = (y0: number): Pos => ({ y0, pos: (y) => `calc(var(--ppy) * ${(y - y0).toFixed(2)})`, len: (n) => `calc(var(--ppy) * ${n.toFixed(2)})` });
+export const phonePos = (y0: number): Pos => {
+  const span = Y1 - y0;
+  return { y0, pos: (y) => `${(((y - y0) / span) * 100).toFixed(3)}%`, len: (n) => `${((n / span) * 100).toFixed(3)}%` };
+};
 
 /** One life as bar segments (rows, phone strip and legend share it). */
 export function barHTML(pl: Plan, P: Pos): string {
   let h = '';
-  const cl = (a: number, b: number) => [Math.max(a, Y0 - 5), Math.min(b, Y1)];
+  const cl = (a: number, b: number) => [Math.max(a, P.y0 - 5), Math.min(b, Y1)];
   for (const s of pl.segs) {
     if (s.t === 'dots') {
       const [a, b] = cl(s.a, s.b);
       if (b > a) h += `<i class="seg s-dots" style="left:${P.pos(a)};width:${P.len(b - a)}"></i>`;
-      for (const y of new Set([s.a, s.b, ...pl.p.att])) if (y >= Y0 && y <= Y1) h += `<i class="s-dot" style="left:${P.pos(y)}"></i>`;
+      for (const y of new Set([s.a, s.b, ...pl.p.att])) if (y >= P.y0 && y <= Y1) h += `<i class="s-dot" style="left:${P.pos(y)}"></i>`;
       continue;
     }
     const [a, b] = cl(s.a, s.b);

@@ -3,7 +3,7 @@
 // desktop, bottom sheet on phones), "show this person's places and moves". Geometry comes from map-core.ts, the
 // code the build used, so nothing jumps when the island starts. Motion follows the tokens.
 import { openPageHtml } from '../lib/open-page';
-import { BOUNDS, DECADES, FIT, KX, KY, fit, geometry, lineColor, placeState, placesOf, radii, routeState, type Cluster, type Geom, type MapData, type MapPlace, type View } from '../lib/map-core';
+import { BOUNDS, FIT, KX, KY, fit, geometry, lineColor, placeState, placesOf, radii, routeState, type Cluster, type Geom, type MapData, type MapPlace, type View } from '../lib/map-core';
 
 const root = document.getElementById('mista');
 const dataEl = document.getElementById('map-data');
@@ -11,6 +11,10 @@ if (root && dataEl) start(root, JSON.parse(dataEl.textContent || '{}') as MapDat
 
 function start(root: HTMLElement, d: MapData) {
   const s = d.s;
+  const DECADES = d.decades, d0 = DECADES[0];
+  // three labels under the village's decade strip, on half-centuries (1750, 1850, 1950 for the default span)
+  const step = Math.round((DECADES[DECADES.length - 1] - d0 - 50) / 100) * 50;
+  const dlab = [d0, d0 + step, d0 + 2 * step].map((y) => `<span>${y}</span>`).join('');
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const phone = matchMedia('(max-width: 767.98px)');
   const sheetMode = matchMedia('(max-width: 1099.98px)');   // bottom sheet; from 1100 px the drawer inside the map
@@ -96,7 +100,7 @@ function start(root: HTMLElement, d: MapData) {
       labels.forEach((l) => { const i = +l.getAttribute('data-i')!; l.setAttribute('data-s', markBy[i]?.getAttribute('data-s') ?? 'all'); l.classList.toggle('is-sel', st.place === i); });
       svg.toggleAttribute('data-hl', st.person != null);
       arcs.forEach((a) => {
-        const i = +a.getAttribute('data-i')!, rs = routeState(d.routes[i], st.dec);
+        const i = +a.getAttribute('data-i')!, rs = routeState(d.routes[i], st.dec, d0);
         a.classList.toggle('is-hl', st.person != null && d.routes[i].who.includes(st.person));
         if (arcState[i] !== rs) {
           const was = arcState[i];
@@ -109,7 +113,7 @@ function start(root: HTMLElement, d: MapData) {
           }
         }
       });
-      if (noteEl && d.note) noteEl.setAttribute('data-s', routeState(d.routes[d.note.route], st.dec));
+      if (noteEl && d.note) noteEl.setAttribute('data-s', routeState(d.routes[d.note.route], st.dec, d0));
     }
     /* ---------- drag to move, wheel / pinch / buttons / double-click to zoom ----------
        The view is a centre (lon, lat) and a scale in px per km; zooming keeps the point under the cursor in place.
@@ -246,7 +250,7 @@ function start(root: HTMLElement, d: MapData) {
   play.addEventListener('click', () => {
     if (st.playing) { stop(); paint(); return; }
     st.playing = true;
-    if (st.dec == null || st.dec >= 2000) st.dec = 1750;
+    if (st.dec == null || st.dec >= DECADES[DECADES.length - 1]) st.dec = d0;
     paint();
     timer = window.setInterval(() => {
       const i = DECADES.indexOf(st.dec!) + 1;
@@ -283,7 +287,7 @@ function start(root: HTMLElement, d: MapData) {
       + (s[`lead_${p.slug}`] ? `<p class="m-p-lead"${s[`leadcs_${p.slug}`] ? ' lang="cs"' : ''}>${esc(s[`lead_${p.slug}`])}</p>` : '')
       + `<button type="button" class="m-x" data-close aria-label="${esc(s.close)}"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></button></header>`
       + hl
-      + `<div class="m-decades" aria-hidden="true"><div class="m-dstrip">${strip}</div><div class="m-dlab"><span>1750</span><span>1850</span><span>1950</span></div></div>`
+      + `<div class="m-decades" aria-hidden="true"><div class="m-dstrip">${strip}</div><div class="m-dlab">${dlab}</div></div>`
       + (houses.some((h) => h.map) ? `<p class="m-open"><a href="${pageUrl}mapa/">${esc(s.map_link)} →</a></p>` : '')
       + `<section><h3>${esc(s.people)}</h3>${groups || `<p class="m-muted">${esc(s.hyp)}</p>`}</section>`
       + (houses.length ? `<section><h3>${esc(s.houses)}</h3><ul class="m-hl">${houses.map((h) => `<li><a href="${pageUrl}#dum-${h.cp}">${esc(s.house_no.replace('{cp}', String(h.cp)))}</a>${h.text ? ` <span>${esc(h.text)}</span>` : ''}</li>`).join('')}</ul></section>` : '')

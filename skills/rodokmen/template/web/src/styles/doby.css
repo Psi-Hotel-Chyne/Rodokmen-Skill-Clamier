@@ -34,10 +34,10 @@
 .doby .lg-gl .dm, .doby .lg-gl .mr { position: static; margin: 0; --c: var(--accent); }
 .doby .lg-gl .dm { transform: rotate(45deg) scale(.9); }
 
-.doby .tl-chart { position: relative; container-type: inline-size; --lab: 150px; --ppy: max(3.4615px, (100cqw - var(--lab)) / 260); background: var(--paper); }
+.doby .tl-chart { position: relative; container-type: inline-size; --lab: 150px; --ppy: max(900px / var(--span, 260), (100cqw - var(--lab)) / var(--span, 260)); background: var(--paper); }
 .doby .tl-lab { display: flex; align-items: center; gap: 6px; min-width: 0; padding-right: var(--sp-2); font: 500 var(--fs-meta)/1.1 var(--font-sans); color: var(--ink); }
-.doby .tl-plot { position: relative; width: calc(var(--ppy) * 260); }
-.doby .tl-eras, .doby .tl-axis, .doby .tl-row { display: grid; grid-template-columns: var(--lab) calc(var(--ppy) * 260); }
+.doby .tl-plot { position: relative; width: calc(var(--ppy) * var(--span, 260)); }
+.doby .tl-eras, .doby .tl-axis, .doby .tl-row { display: grid; grid-template-columns: var(--lab) calc(var(--ppy) * var(--span, 260)); }
 .doby .tl-eras { height: 92px; }
 .doby .tl-lab-h { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
 .doby .tl-lab-h span { font: 600 var(--fs-meta)/1 var(--font-sans); letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--ink-3); }
@@ -63,7 +63,7 @@
   font: 600 var(--fs-meta)/1.2 var(--font-sans); font-variant-numeric: tabular-nums; border-radius: var(--r-1); pointer-events: none; }
 
 .doby .tl-main { position: relative; outline-offset: 2px; }
-.doby .tl-bg { position: absolute; left: var(--lab); top: 0; bottom: 0; width: calc(var(--ppy) * 260); pointer-events: none; }
+.doby .tl-bg { position: absolute; left: var(--lab); top: 0; bottom: 0; width: calc(var(--ppy) * var(--span, 260)); pointer-events: none; }
 .doby .tl-bg i { position: absolute; top: 0; bottom: 0; }
 .doby .tl-bg i:nth-child(odd) { background: color-mix(in srgb, var(--sunk) 55%, transparent); }
 .doby .tl-bg .gl { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--rule); opacity: .55; }
@@ -232,7 +232,7 @@
 
 /* 768 to 1040 px: the chart keeps at least 900 px and scrolls sideways, labels stay put (the sticky axis scrolls away here) */
 .doby .tl-chart.scrolls { overflow-x: auto; }
-.doby .tl-chart.scrolls .tl-stick, .doby .tl-chart.scrolls .tl-eras, .doby .tl-chart.scrolls .tl-main { width: calc(var(--lab) + var(--ppy) * 260); }
+.doby .tl-chart.scrolls .tl-stick, .doby .tl-chart.scrolls .tl-eras, .doby .tl-chart.scrolls .tl-main { width: calc(var(--lab) + var(--ppy) * var(--span, 260)); }
 .doby .tl-chart.scrolls .tl-stick { position: static; }
 .doby .tl-chart.scrolls .tl-lab { position: sticky; left: 0; z-index: 8; background: var(--paper); }
 

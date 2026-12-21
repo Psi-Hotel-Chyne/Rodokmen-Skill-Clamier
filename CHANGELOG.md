@@ -6,6 +6,13 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 1.4.2 – 21. 12. 2026
+
+**Opravy**
+- Časová osa (Doby) a desetiletí na mapě míst začínají podle nejstaršího roku v datech (#2). Dřív začínaly
+  napevno 1740 a 1750 a starší předkové se namačkali na začátek osy. Strom, který začíná 1740 nebo později,
+  vypadá stejně jako dřív.
+
 ## 1.4.1 – 21. 12. 2026
 
 Opravy webu z vyzkoušení na malém stromu (#2, díky Vojtěchu Oramovi). Šablona měla na několika místech napevno

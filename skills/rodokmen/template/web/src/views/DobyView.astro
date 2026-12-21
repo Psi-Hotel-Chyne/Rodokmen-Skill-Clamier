@@ -15,7 +15,8 @@ import { EVENTS, erasIn, eventsOf } from '../lib/eras';
 import { pageNote } from '../lib/translations';
 import TrNote from '../components/TrNote.astro';
 import SubNav from '../components/SubNav.astro';
-import { DP, PP, Y0, Y1, barHTML, colorVar, makePlan, type Plan } from '../lib/time-core';
+import { Y1, barHTML, colorVar, desktopPos, makePlan, phonePos, yearsEvery, type Plan } from '../lib/time-core';
+import { Y0 } from '../lib/span';
 import { PEOPLE, T_PEOPLE, familyEvents, lifeWords, marriageYear, ownRecords, planOf } from '../lib/time-data';
 import { link } from '../lib/links';
 import { relationMap, relationText } from '../lib/people';
@@ -43,6 +44,7 @@ const GL = {
   O: '<svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.2"/><circle cx="7" cy="7" r="2" class="in"/></svg>',
   Z: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.6 3.6 10.4 10.4M10.4 3.6 3.6 10.4"/></svg>',
 };
+const DP = desktopPos(Y0), PP = phonePos(Y0);
 const eraHref = (id: string, n?: number) => link.era(lang, id) + (n != null ? `#u-${n}` : '');
 
 function marks(p: Person): string {
@@ -88,10 +90,10 @@ const lane = laneEvents.map((e) => {
 
 const ticks = Array.from({ length: (Y1 - Y0) / 10 + 1 }, (_, i) => Y0 + i * 10)
   .map((y) => `<span class="tick${y % 20 === 0 ? ' major' : ''}" style="left:${DP.pos(y)}">${y % 20 === 0 ? `<b>${y}</b>` : ''}</span>`).join('');
-const grid = Array.from({ length: 25 }, (_, i) => 1750 + i * 10).map((y) => `<b class="gl${y % 50 === 0 ? ' g50' : ''}" style="left:${DP.pos(y)}"></b>`).join('');
+const grid = yearsEvery(Y0 + 10, Y1 - 10, 10).map((y) => `<b class="gl${y % 50 === 0 ? ' g50' : ''}" style="left:${DP.pos(y)}"></b>`).join('');
 
 // "Jak číst": the same drawing code on made-up lives, 3.2 px per year from 1896.
-const LP = { pos: (y: number) => `${((y - 1896) * 3.2).toFixed(1)}px`, len: (n: number) => `${(n * 3.2).toFixed(1)}px` };
+const LP = { y0: Y0, pos: (y: number) => `${((y - 1896) * 3.2).toFixed(1)}px`, len: (n: number) => `${(n * 3.2).toFixed(1)}px` };
 const demo = (b: unknown, d: unknown, att: number[]) => barHTML(makePlan({ slug: '', name: '', sex: 'M', c: 0, b, d, att } as never), LP);
 const ex = (y: number) => ({ kind: 'exact', y }), ap = (y: number) => ({ kind: 'approx', y });
 const legendBars = [
@@ -119,12 +121,12 @@ for (const [id, row] of Object.entries(relationMap(rowSlugs, lang))) {
   relRows[id] = rowSlugs.flatMap((slug) => { const r = row[slug]; return !r ? [-1, -1] : Array.isArray(r) ? [wi(r[0]), wi(r[1])] : [wi(r), -1]; });
 }
 const json = JSON.stringify({
-  people: T_PEOPLE, kin: PEOPLE.map((p) => [p.father, p.mother, p.spouse, marriageYear(p)]), eras: ERAS.map((e) => ({ id: e.id, a: e.a, b: e.b, y: e.y, name: e.name })),
+  y0: Y0, people: T_PEOPLE, kin: PEOPLE.map((p) => [p.father, p.mother, p.spouse, marriageYear(p)]), eras: ERAS.map((e) => ({ id: e.id, a: e.a, b: e.b, y: e.y, name: e.name })),
   url: link.person(lang, 'x').replace(/x\/$/, ''), s: S, rel: { slugs: rowSlugs, words, v: relRows },
 }).replace(/</g, '\\u003c');
 ---
 <Base lang={lang} path="/pribehy/doby/" nav="stories" title={t('doby.title')}>
-  <div class="doby" id="doby">
+  <div class="doby" id="doby" style={`--span:${Y1 - Y0}`}>
     <section class="wrap tl" aria-labelledby="tl-h1">
       <header class="tl-top">
         <div><Crumb lang={lang} items={[{ label: t('nav.stories'), href: link.stories(lang) }]} /><h1 id="tl-h1">{t('doby.title')}</h1><p class="lead">{t('doby.lead')}</p><TrNote lang={lang} notes={notes} /><SubNav lang={lang} section="stories" current="times" /></div>
@@ -162,7 +164,7 @@ const json = JSON.stringify({
           <Fragment set:html={strip} />
           <div class="tm-cur"></div>
         </div>
-        <div class="tm-ax" aria-hidden="true">{[1750, 1800, 1850, 1900, 1950, 2000].map((y) => <span style={`left:${PP.pos(y)}`}>{y}</span>)}</div>
+        <div class="tm-ax" aria-hidden="true">{yearsEvery(Y0, Y1, 50).map((y) => <span style={`left:${PP.pos(y)}`}>{y}</span>)}</div>
       </div>
       <div class="wrap tm-intro">
         <Crumb lang={lang} items={[{ label: t('nav.stories'), href: link.stories(lang) }]} />

@@ -3,10 +3,10 @@
 // marriage ties and parent elbows, tooltips, the era drawer (a copy of the era's phone section). Phone: the
 // sticky life strip follows the scroll, dragging it scrubs the page, a tap opens "V roce X žili".
 // Lives and ages come from time-core.ts, the code the build used.
-import { Y0, Y1, SPAN, ageAt, alive, makePlan, type Plan, type TPerson } from '../lib/time-core';
+import { Y1, ageAt, alive, makePlan, type Plan, type TPerson } from '../lib/time-core';
 
 interface Data {
-  people: TPerson[]; kin: [string | null, string | null, string | null, number | null][];
+  y0: number; people: TPerson[]; kin: [string | null, string | null, string | null, number | null][];
   eras: { id: string; a: number; b: number; y: number; name: string }[]; url: string; s: Record<string, string>;
   rel: { slugs: string[]; words: string[]; v: Record<string, number[]> };
 }
@@ -15,7 +15,7 @@ const dataEl = document.getElementById('time-data');
 if (root && dataEl) start(root, JSON.parse(dataEl.textContent || '{}') as Data);
 
 function start(root: HTMLElement, D: Data) {
-  const s = D.s;
+  const s = D.s, Y0 = D.y0, SPAN = Y1 - Y0;
   // Relationship chips: rebuild the per-viewer map that ftApplyViewer (Base.astro) reads, then apply the viewer.
   const relMap: Record<string, Record<string, string | [string, string]>> = {};
   for (const [id, xs] of Object.entries(D.rel.v)) {
