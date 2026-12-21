@@ -31,6 +31,8 @@ mapu míst a vzpomínky, a knihu k tisku, která zůstane v rodině.
 Výzkumné postupy verze 1.1.0 a základ tištěné knihy pocházejí z forku
 [rodokmen v2](https://github.com/borisbosiak/rodokmen-skill) (borisbosiak, MIT). Kdo co napsal, je v [NOTICE](NOTICE).
 
+**Hobby projekt.** Fork rozvíjím ve volném čase. Na issues a PR odpovídám, když se k nim dostanu, někdy i za pár týdnů. Kdo chce cokoli převzít do svého forku, klidně (MIT), jen prosím s uvedením zdroje.
+
 *In English: a Claude Code skill that builds a family tree from Czech parish registers and turns it into a private
 family website and a printed family book. It speaks Czech and works with Czech archives. A fork of
 [sarsonj/rodokmen-skill](https://github.com/sarsonj/rodokmen-skill) (MIT) with a new multi-page website, a print
