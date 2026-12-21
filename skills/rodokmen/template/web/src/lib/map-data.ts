@@ -107,7 +107,7 @@ export function mapData(lang: Lang): MapData {
     seen.set(pair, r.idx);
     r.sign = places[r.from].slug < places[r.to].slug ? 1 : -1;
   }
-  // The one long move (over 50 km, the join between the two halves of the family) gets a note.
+  // The longest marriage move over 50 km gets a note.
   const km = (r: MapRoute) => Math.hypot((places[r.to].lon - places[r.from].lon) * 72.4, (places[r.to].lat - places[r.from].lat) * 111.2);
   const long = routes.map((r, i) => ({ r, i })).filter(({ r }) => km(r) > 50).sort((a, b) => km(b.r) - km(a.r))[0];
 

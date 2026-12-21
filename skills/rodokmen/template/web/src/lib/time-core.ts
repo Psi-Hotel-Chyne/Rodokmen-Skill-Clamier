@@ -4,7 +4,7 @@
 // fades over ±5 years; "mezi A a B" = solid to A, hatched to B; "před/po" = hatched to the bound or a fade after
 // it; unknown death = solid to the last attested year, then a 15-year fade, never a guessed end; unknown birth =
 // fade in from the first attested year; no dates at all = a dotted line between attested years.
-export const Y0 = 1740, Y1 = 2000, SPAN = Y1 - Y0, NOW = 2026;
+export const Y0 = 1740, Y1 = 2000, SPAN = Y1 - Y0, NOW = new Date().getFullYear();
 const FADE = 15, AP = 5, MAX_AGE = 75;
 
 export interface End { kind: 'exact' | 'approx' | 'range' | 'before' | 'after'; y: number; lo?: number; hi?: number }

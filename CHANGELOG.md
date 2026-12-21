@@ -20,6 +20,8 @@ Opravy webu z vyzkoušení na malém stromu (#2, díky Vojtěchu Oramovi). Šabl
 - `npm run data` upozorní, když chybí reliéf pod mapou (`public/mista/relief.webp`), a řekne, jak ho vytvořit.
 - Popis staré mapy bere roky z `stara_mapa.json` (dřív napevno 1836–1840, roky jen pro Moravu).
 - Stránka Doby už rodině neukazuje pokyn pro správce.
+- Popisek nejdelší cesty na mapě míst už netvrdí, že se tam „potkaly obě poloviny rodiny“; říká, že je to nejdelší cesta ke sňatku.
+- U žijících lidí končí čára na časové ose v aktuálním roce (dřív napevno 2026).
 - `npm test` neselže u stromu s méně než 100 osobami (`card-parity.test.ts`).
 - Test hlídače vypíše, proč hook spadl, ne jen kód chyby.
 

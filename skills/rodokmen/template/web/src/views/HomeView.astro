@@ -44,7 +44,7 @@ const cz = lang === 'cs' ? undefined : 'cs';
 /* ---------- hero: one block per viewer, from that viewer's own ancestors (see heroSet) */
 const postcard = site.config.obrazek_uvod ? dobyImage(site.config.obrazek_uvod, lang) : null;
 // The red "Tady" box only where web.json says where the family's place is on that picture.
-const tady = site.config.obrazek_uvod_tady?.length === 4 ? site.config.obrazek_uvod_tady : null;
+const tady = site.config.obrazek_uvod_tady?.length === 4 && site.config.obrazek_uvod_tady.every((n) => typeof n === 'number') ? site.config.obrazek_uvod_tady : null;
 // web.json "uvod": the family's own heading and paragraphs under the name; its photo (vyrezy/) when there is no postcard.
 const uvod = site.config.uvod ?? {};
 const intro = localized('home:uvod', { nadpis: uvod.nadpis ?? '', odstavce: (uvod.odstavce ?? []).filter(Boolean) }, lang);
