@@ -6,10 +6,11 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
-## Připravuje se
+## 1.4.4 – 22. 12. 2026
 
 Opravy z původního skillu 0.12.4 a 0.12.5, vybrané a upravené pro Matriku. **Díky: Jindřich Šaršon a Borda**, kteří
 obě vydání připravili (sarsonj/rodokmen-skill#302), a všichni, jejichž příspěvky v nich jsou; u položek jsou jmenovaní.
+Po aktualizaci projektu spusť `aron_img.py odkazy` a web znovu sestav.
 
 **Bádání**
 - Odkaz na snímek ARON otevře správný snímek, ne první; `aron_img.py odkazy --opravit` opraví starší odkazy v projektu
@@ -26,6 +27,8 @@ obě vydání připravili (sarsonj/rodokmen-skill#302), a všichni, jejichž př
 - Knihy úmrtí jdou do archivu po 75 letech od posledního zápisu, ne po 30 (jirihajek).
 
 **Web a data**
+- Předek, který je v rodokmenu dvakrát (`SAME`), je ve Stromu na obou místech i se svými předky. Dřív bylo druhé místo
+  „neznámé“, stejně jako v přehledu Kolik předků známe.
 - Mapa počítá obec jen tomu, kdo v ní sám žil, ne kvůli rodné obci matky nebo nevěsty (tomas-novak). Fary křtů a sňatků
   Matrika na mapě nechává; vypne je `"mapa_fary": false` ve `web.json`.
 - Úmrtí „před 1740“ se ukáže celé, dřív z něj zbyl otazník (tomas-novak). „* asi 1633 – † 1716“ neztratí úmrtí (mosladil).

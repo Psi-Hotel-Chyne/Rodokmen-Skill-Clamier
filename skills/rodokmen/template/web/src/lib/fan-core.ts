@@ -4,7 +4,7 @@
 // Kekulé numbers: 1 = the three siblings, 2k = father of k, 2k + 1 = mother. Generation g = floor(log2 k).
 // Angles run over the half circle, father's side left: a = -PI/2 + PI * t, t in [0, 1]; 0 is straight up.
 
-import { openPageHtml } from './open-page';
+import { openPageHtml } from './open-page.ts';
 
 export type Status = 'doc' | 'prob' | 'fam' | 'mh';
 export interface FanPerson {
@@ -14,6 +14,7 @@ export interface FanPerson {
 export interface FanData {
   lang: 'cs' | 'en';
   people: FanPerson[];
+  also?: [number, number][];             // repeated ancestors: [second number, main number] (repeats.ts)
   lines: { k: number; name: string; root: string | null }[];
   words: string[];                       // relationship words, indexed by rel[viewer][i]
   rel: Record<string, number[]>;         // viewer id -> word index per people[i] (-1: nothing to say)
@@ -91,6 +92,12 @@ export function createFan(data: FanData) {
   const bySlug = new Map(data.people.map((p) => [p.slug, p]));
   const index = new Map(data.people.map((p, i) => [p.k, i]));
   const lineByK = new Map(data.lines.map((l) => [l.k, l]));
+  for (const [slot, main] of data.also ?? []) {
+    const p = byK.get(main);
+    if (!p) continue;
+    byK.set(slot, { ...p, k: slot, line: lineOfK(slot) });
+    index.set(slot, index.get(main)!);
+  }
   const s = data.s;
   let viewer = 'nobody';
 

@@ -3,6 +3,7 @@
 import { familyText } from './clean';
 import { site, type Person, type RecordEntry } from './site';
 import { records, who } from './people';
+import { repeatedSlots } from './repeats';
 
 /* ------------------------------------------------------------------ records index */
 export interface RecRow { r: RecordEntry; y: number | null; lines: number[]; people: string[]; century: number | null }
@@ -53,7 +54,9 @@ export const PHOTOS = (() => {
 })();
 
 /* ------------------------------------------------------------------ coverage grid */
-const byK = new Map<number, Person>(Object.values(site.people).filter((p) => p.k).map((p) => [p.k, p]));
+const numbered = Object.values(site.people).filter((p) => p.k);
+const byK = new Map<number, Person>(numbered.map((p) => [p.k, p]));
+for (const [slot, main] of repeatedSlots(numbered)) byK.set(slot, byK.get(main)!);
 export const GENS = [1, 2, 3, 4, 5, 6, 7, 8];
 export type Cell = { s: 'k' | 'p' | 'u' | 'c'; slug?: string; tree?: string; k: number };
 

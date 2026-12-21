@@ -36,7 +36,10 @@ const kOfSlug = (slug: string | null) => (slug && F.bySlug.get(slug)?.k) || 1;
 // Without ?osoba= the tree opens where the viewer's own line starts (a parent on herself, an aunt on her sister).
 const homeK = () => data.me?.[html.dataset.viewer ?? ''] ?? 1;
 const asked = new URLSearchParams(location.search).get('osoba');
-const st = { k: asked ? kOfSlug(asked) : homeK(), hist: [] as number[], mode: 'fan' as 'fan' | 'list', unk: false, auto: !asked };
+// A repeated ancestor has one address for both places; the entry's state remembers which one was open (reload, Back).
+const kept = history.state?.ftK as number | undefined;
+const askedK = kept && F.byK.get(kept)?.slug === asked ? kept : kOfSlug(asked);
+const st = { k: asked ? askedK : homeK(), hist: [] as number[], mode: 'fan' as 'fan' | 'list', unk: false, auto: !asked };
 const urlOf = (k: number) => F.treeUrl(F.byK.get(k) ?? null);
 history.replaceState({ ...(history.state ?? {}), ftK: st.k }, '', urlOf(st.k) + location.hash);
 

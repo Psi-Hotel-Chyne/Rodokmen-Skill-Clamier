@@ -7,6 +7,7 @@ import { joinNames } from '../i18n/relations';
 import { ROOTS, VIEWER_IDS, relationText, rootsWord, who, yearsOf } from './people';
 import { createFan, type FanData, type FanPerson } from './fan-core';
 import { link } from './links';
+import { repeatedSlots } from './repeats';
 import { href, useT, type Key, type Lang } from '../i18n';
 
 const cache = new Map<Lang, FanData>();
@@ -67,6 +68,7 @@ export function fanData(lang: Lang): FanData {
   const data: FanData = {
     lang,
     people,
+    also: repeatedSlots(ppl),
     lines: Object.values(site.lines).sort((a, b) => a.k - b.k).map((l) => ({ k: l.k, name: l.name, root: l.root ?? null })),
     words,
     rel,

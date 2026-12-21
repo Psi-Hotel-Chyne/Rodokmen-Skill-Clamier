@@ -41,6 +41,7 @@ export interface ContextText { text: string; sources: { label: string; url?: str
 
 export interface Person {
   k: number;
+  also?: { k: number }[];   // the same ancestor at other Kekulé numbers (SAME)
   slug: string;
   name: string;
   st: 'doc' | 'prob' | 'fam' | 'mh';
