@@ -88,17 +88,123 @@ v [CHANGELOG.md](CHANGELOG.md).
 
 ## Co je jinak než v původním skillu
 
-Hlavní rozdíly v jedné tabulce, podrobnosti v oddílech pod ní.
+Základ je pořád Jindřichův: fáze práce od rozhovoru po web, nástroje pro archivy a jejich brzda, výřezy s přepisem
+a překladem, formát dat i stavy jistoty (`doc`, `prob`, `fam`, `mh`). Matrika z něj vyrostla na jednom velkém
+rodokmenu (230 předků, 92 sezení) a změny míří hlavně na tři věci:
 
-| Oblast | Původní skill 0.12.3 | Matrika 1.2.0 |
+- **U velkého stromu se chyby sčítají.** Jeden špatně určený Jan Novák znamená celou větev cizích lidí. Část pravidel
+  z původních návodů je proto podmínkou při každém zápisu a hlídá je i `kontrola.py`, další pravidla přibyla.
+- **Archivy mají čím dál tvrdší limity.** Claude se proto nejdřív podívá, co už je přečtené v projektu a co přečetli
+  jiní, a teprve pak otevře snímek.
+- **Web je pro příbuzné, kteří genealogii nikdy nedělali.** Proto je postavený znovu kolem příběhů, míst a otázky „kdo
+  je to pro mě?“. Pro ty, kdo web neotevřou, je kniha.
+
+| Oblast | Původní skill 0.12.3 | Matrika 1.4.3 |
 |---|---|---|
-| Web | úvodní stránka s ukázkou všeho a podstránky | pět částí webu, „Kdo jsi?“, Doplnit, anglická verze, čitelné na telefonu |
+| Doložený předek | `doc` = přečteno na snímku; pravidlo dvou nezávislých znaků je v metodice | dva znaky jsou podmínkou pro `doc`; hodnotí se i vazba na rodiče |
+| Neúspěšné hledání | v deníku s rozsahem; doklad a orientaci rozlišuje u pomocníků | štítek u každého hledání, hlídá ho `kontrola.py`; devět kontrol, než platí „nenalezeno“ |
+| Šetrnost k archivům | brzda, limity a mezipaměť snímků | navíc kontrola, co už projekt přečetl, a co přečetli jiní (Mapa matrik, index matrik) |
+| Velký projekt | sezení navazují přes `STAV.md`, velká kola s pomocníky | navíc víc sezení vedle sebe: role, předávání, validační kola, mapa mezer |
+| Prameny | matriky, noviny, gruntovní knihy, policejní přihlášky a další | navíc staré mapy, letecké snímky, jmenný index PM Genealogie, databáze padlých; přesnější postup pro skici, RÚIAN a hroby |
+| Data | osoby, zápisy, místa, příběh | navíc vzpomínky, domy, časová osa, kontext, příjmení, žijící příbuzní |
+| Web | úvodní stránka s ukázkou všeho a podstránky | pět částí, „Kdo jsi?“, Doplnit, anglická verze |
 | Kniha | není | tištěná rodinná kniha (PDF A4) |
-| Data | osoby, zápisy, místa, příběh | navíc vzpomínky, domy, časová osa, kontext, kořeny, žijící příbuzní, gruntovní knihy |
-| Výzkum | pravidla čtení a ztotožnění | navíc hodnocení vazeb, věková okna, kdy je „nenalezeno“ opravdu nenalezeno |
-| Prameny | matriky, noviny, gruntovní knihy, policejní přihlášky | navíc staré mapy, letecké snímky, RÚIAN, skici, hroby, padlí, opisy badatelů |
-| Velký projekt | jedno sezení s pomocníky | návod na desítky sezení, práci s rodinou a mapu mezer |
-| Nasazení | Cloudflare, Netlify, Apache, vlastní server | brána na Cloudflare jako Worker se schránkou Doplnit; ostatní zůstávají |
+| Žijící lidé | pravidla v návodu, ochrana při exportu do GEDCOM | navíc je hlídá kontrola dat a stavba webu, i když u člověka chybí poznámka „Žijící“ |
+| Nasazení | Cloudflare, Netlify, Apache, vlastní server | na Cloudflare brána jako Worker se schránkou Doplnit; ostatní zůstávají |
+
+Srovnání je s verzí 0.12.3, ze které fork vychází. Verze 0.12.4 vyšla ve stejný den jako Matrika 1.4.3 a zatím do ní
+převzatá není.
+
+### Co jde převzít samostatně
+Fork jako celek sloučit nejde, web a jeho export jsou postavené znovu. Jednotlivé části ale na webu většinou nezávisí:
+
+| Část | Na čem závisí |
+|---|---|
+| Výzkumné postupy (`matriky.md`, `metodika.md`), postupy k archivům (`portaly.md`), velký projekt (`provoz.md`), práce s rodinou (`rodina.md`) | jen text; místy odkazuje na nástroje níže |
+| `precteno.py` (co už je přečtené) | čte jen data projektu; v deníku potřebuje jednotný zápis pramene |
+| `mezery.py` (mapa mezer) | čte jen `data/osoby.py` |
+| `sdileni.py` (Mapa matrik, index matrik) | je to PR [#185](https://github.com/sarsonj/rodokmen-skill/pull/185) do původního skillu, napsal ho ondrnovy |
+| Kniha (`kniha.py`, `sazba.py`, `stara_mapa.py`, `kniha_podklady.py`, písma) | čte datové soubory původního skillu; nové soubory, třeba vzpomínky a domy, jsou navíc |
+| Web | jen vcelku: šablona, `export_web.py`, `export_struktura.py` a `export_pridano.py` patří k sobě |
+
+Převzít si můžete cokoli (MIT, s uvedením zdroje). Podrobnosti ke každé oblasti jsou níže.
+
+### Bádání: kdy je předek opravdu náš
+Staví na původní metodice a na výzkumných postupech z forku rodokmen v2. Návody: `matriky.md` a `metodika.md`.
+- **`doc` potřebuje dvě věci:** zápis přečtený na snímku a dva nezávislé znaky (rodiče, dům, manželka, přesné datum),
+  že je to náš člověk. Pravidlo dvou znaků je z původní metodiky, tady bez něj `doc` neplatí. Kandidáti
+  stejného jména jdou do tabulky i s tím, čím jsou vyloučení.
+- **Hodnotí se i vazba na rodiče, ne jen osoba.** Praděd doložený zápisem, ale napojený jen pravděpodobně, je jen
+  pravděpodobný. Než se jde o generaci výš, posílí se nejslabší vazba, nad kterou stojí nejvíc předků.
+- **Kdy je „nenalezeno“ opravdu nenalezeno:** druhy výsledků, devět kontrol a stupně prošlé knihy. Záporný výsledek má
+  v deníku štítek NENALEZENO-DOKLAD, nebo NENALEZENO-ORIENT.
+- **Rejstřík a opis jsou vodítko, ne doklad**, stejně jako v původním skillu. Osobu `doc` jen podle rejstříku
+  hlásí `kontrola.py` jako chybu.
+- **Věk při úmrtí** nikoho sám nevylučuje. Okno pro křest se počítá nejdřív z věku při sňatku a z rodinné odchylky.
+- **Obecné pořadí kroků u zaseknuté větve** a postup pro případ, kdy znáte příjmení, ale ne obec.
+- **Čtení:** nejdřív mapa stránky, jméno nedoplňovat podle očekávání, krátká riziková slova (*filius / filia, vidua*)
+  a jména, na kterých stojí ztotožnění, číst dvakrát.
+
+### Archivy: co nejméně dotazů
+- **Nejdřív vlastní data.** `precteno.py` před otevřením snímku bez sítě zjistí, jestli už ho projekt nemá: v zápisech,
+  výřezech, přepisech, deníku a pracovních souborech.
+- **Pak práce ostatních.** `sdileni.py` se podívá do Mapy matrik a indexu matrik, kde v knize začíná který rok nebo ves
+  a jestli zápis už někdo nepřečetl.
+- **Brzda zastaví všechno naráz.** Když archiv odmítne jeden proces, zastaví se i ty, které už čekají, a chyby spojení se
+  počítají i mezi samostatnými příkazy.
+- **Limity podle archivu:** ZA Opava asi 24 načtení aplikace za den, FamilySearch asi 90 snímků, rozpočet snímků
+  obrazovky na sezení. Pomocník čte nejvýš 9 snímků a zapisuje důkaz čtení.
+- **Který archiv:** návod zná okresy, jejichž matriky leží jinde, než by napovídal dnešní kraj (třeba Semily,
+  Havlíčkův Brod, Pelhřimov a Prostějov).
+
+### Velký projekt a práce s rodinou
+- **`reference/provoz.md`:** rodokmen ve víc sezeních naráz: role sezení, kola, předávání, validační a kontextová
+  kola, krátký `STAV.md`. Vznikl na skutečném projektu (92 sezení za tři týdny, 230 předků do 9. generace).
+- **`mezery.py`:** kolik předků známe v každé generaci a čtvrtině stromu a kde chybí rodič. Podle toho se plánuje další
+  kolo.
+- **`reference/rodina.md`:** kontakt s příbuznými přes vás, arch otázek pro příbuzného, vzpomínky jako data,
+  oslovení podle toho, kdo se dívá, rodinné fotky a schránka Doplnit.
+- **`reference/soukromi.md`:** rozhodnutí, na která se Claude zeptá včas (kdo uvidí web, žijící lidé, fotky,
+  citlivé věci) a zapíše je.
+
+### Prameny navíc
+Postupy jsou v `reference/portaly.md`, u nástrojů jde síť přes brzdu. RÚIAN, skici, hroby, Arolsen a archive.org zmiňoval
+už původní návod, tady je k nim přesnější postup.
+
+| Pramen | Co přidá | Jak |
+|---|---|---|
+| II. vojenské mapování 1836–1852 (CENIA) | stará mapa obce pod domy na webu, otvírák rodu v knize | `stara_mapa.py`, `kniha_podklady.py` |
+| Ortofoto ČÚZK (otevřená data, CC BY 4.0) | dnešní letecký snímek ve stejném výřezu jako stará mapa domu | `dnes_domy.py` |
+| RÚIAN (ČÚZK) | dnešní adresní body: zachovala se čísla domů, kam skočit na skice | postup v návodu |
+| Indikační skici Moravy, ARON MZA (pozemkové knihy, josefínský a stabilní katastr) | domy, čísla popisná, majitelé | v prohlížeči |
+| Gruntovní knihy a opisy místních badatelů (veřejné dokumenty a tabulky) | řada majitelů domu; opis vede k cílenému ověření na skenu | zápis druhu G, stažení přes brzdu |
+| FamilySearch: veřejný strom bez přihlášení, rejstřík pod snímkem | větve s emigranty, přesné cíle do matrik | postup v návodu |
+| PM Genealogie, jmenný index matrik (dobrovolníci, většinou MZA Brno) | hledání podle příjmení, vrátí signaturu a stranu | dotaz přes brzdu; zápis se vždy čte na snímku |
+| Hroby: BillionGraves, hřbitovy Brna | data úmrtí, rodinné hroby | čtení stránek |
+| Vojáci a padlí: vets.cz, databáze padlých VÚA, seznamy ztrát (des.genealogy.net), Arolsen, žadatelé podle zákona 255/1946 Sb. | osudy mužů z obou válek a politických vězňů | postup v návodu |
+| Knihy z archive.org, Kramerius (text OCR), ANNO se zástupnými znaky | místní vlastivědné knihy, kantoři, rodáci, seznamy ztrát | brzda, lokální vykreslení |
+| Reliéf (AWS Terrain Tiles) a řeky a města (OpenStreetMap) | mapa kraje v knize, reliéf pod mapou webu | `kniha_podklady.py`, `web/tools/build_relief.py` |
+
+Přibyly i zkušenosti s Digitální badatelnou ZA Opava (denní limit, údržba, rejstříky), s výřezy přes Claude in Chrome a se
+stránkami, které roboty odmítají (ty jdou jen přes uživatele, brzda je zastaví).
+
+### Data: víc o lidech a místech, všechno volitelné
+Web i kniha fungují s původními daty; každý nový soubor jen přidá části, které se jinak skryjí. Popis polí:
+`reference/data.md`.
+
+| Soubor nebo pole | Co přidá | Kde se to ukáže |
+|---|---|---|
+| `vzpominky.json` | vyprávění rodiny s tím, kdo ho vyprávěl a kdy | stránka osoby, Vzpomínky, kniha |
+| `domy.json` | domy předků s výřezem staré mapy a řadou majitelů z gruntovní knihy | stránka obce, kapitola rodu v knize |
+| `casova_osa.json` | doby a události: velké dějiny, okamžiky ze zápisů, střípky z kronik | Doby a události, kniha |
+| `kontext.json` | ověřené pozadí obcí, řemesel a událostí (epidemie, války) se zdroji | úvod obce, „Co prožil“ |
+| `koreny.json` | karty příjmení a krajů: nejstarší předek, význam jména jen se zdrojem | Jména |
+| `pribeh_<rod>.md` | další rodové příběhy vedle hlavního | Příběhy, kniha |
+| `jak_se_zilo_<slug>.md` | téma Jak se žilo: jak se žila jedna stránka života za jedné generace, na dvou rodech | Příběhy |
+| `ZIJICI` | žijící příbuzní, jen s povolenými poli (nezletilí jen křestním jménem) | „Kdo jsi?“, Naše rodina dnes |
+| `PARTNERI` | zemřelí příbuzní mimo přímou linii (druhý manžel, sourozenec předka) | vlastní stránka |
+| `OSLOVENI` | jak se v rodině skutečně oslovují („táta“ místo „otec“) | „Kdo jsi?“, kniha |
+| zápis druhu **G** | gruntovní a pozemkové knihy; opis jiného badatele je jen stopa, doklad až sken | `kontrola.py` to hlídá |
 
 ### Web: pět částí místo jedné dlouhé stránky
 Původní web dával všechno na úvodní stránku (příběh, zajímavosti, mapa, rody, vějíř) a k tomu seznamy, karty
@@ -137,7 +243,7 @@ projektu výřezy, snímky a reliéf pod mapou obcí připraví `stara_mapa.py`,
 
 <br clear="right">
 
-### Tištěná rodinná kniha (1.2.0)
+### Tištěná rodinná kniha
 Kniha vypráví, data jsou až vzadu. Je pro příbuzné, kteří web neotevřou, a jako dárek. Čtyři části:
 
 1. **Tvoji nejbližší:** rodiče a prarodiče jako lidé, vzpomínky, vějíř předků.
@@ -163,83 +269,35 @@ Otázky Claude skládá z dat: pozná, kdo z blízkých předků zažil velké u
 Žijící lidé jsou v knize jen jménem. PDF Claude sestaví u vás v počítači a nikam ho nenahraje. Česká typografie
 (pevné mezery, uvozovky) hlídá `sazba.py`, písma jsou Newsreader a Hanken Grotesk (SIL OFL). Návod: `reference/kniha.md`.
 
-### Data: víc o lidech a místech, všechno volitelné
-Web i kniha fungují s původními daty; každý nový soubor jen přidá části, které se jinak skryjí. Popis polí:
-`reference/data.md`.
+### Žijící lidé
+Původní skill má pravidla pro žijící v návodu a chrání je při exportu do GEDCOM. Tady je hlídají i nástroje:
+- Kdo se narodil v posledních 100 letech a nemá úmrtí, má na webu jen základní údaje, i když u něj chybí poznámka
+  „Žijící“. `kontrola.py` ho hlásí jako chybu.
+- Import z GEDCOM vezme u žijících jen jméno a rok narození. Dítě do 18 let bez `minor=True` zastaví stavbu webu.
+- Žijící příbuzní mimo přímou linii mají vlastní seznam (`ZIJICI`) s povolenými poli. V knize jsou jen jménem.
 
-| Soubor nebo pole | Co přidá | Kde se to ukáže |
-|---|---|---|
-| `vzpominky.json` | vyprávění rodiny s tím, kdo ho vyprávěl a kdy | stránka osoby, Vzpomínky, kniha |
-| `domy.json` | domy předků s výřezem staré mapy a řadou majitelů z gruntovní knihy | stránka obce, kapitola rodu v knize |
-| `casova_osa.json` | doby a události: velké dějiny, okamžiky ze zápisů, střípky z kronik | Doby a události, kniha |
-| `kontext.json` | ověřené pozadí obcí, řemesel a událostí (epidemie, války) se zdroji | úvod obce, „Co prožil“ |
-| `koreny.json` | karty příjmení a krajů: nejstarší předek, význam jména jen se zdrojem | Jména |
-| `pribeh_<rod>.md` | další rodové příběhy vedle hlavního | Příběhy, kniha |
-| `jak_se_zilo_<slug>.md` | téma Jak se žilo: jak se žila jedna stránka života za jedné generace, na dvou rodech | Příběhy |
-| `ZIJICI` | žijící příbuzní, jen s povolenými poli (nezletilí jen křestním jménem) | „Kdo jsi?“, Naše rodina dnes |
-| `PARTNERI` | zemřelí příbuzní mimo přímou linii (druhý manžel, sourozenec předka) | vlastní stránka |
-| `OSLOVENI` | jak se v rodině skutečně oslovují („táta“ místo „otec“) | „Kdo jsi?“, kniha |
-| zápis druhu **G** | gruntovní a pozemkové knihy; opis jiného badatele je jen stopa, doklad až sken | `kontrola.py` to hlídá |
-
-### Výzkumné postupy (1.1.0)
-Převzaté z forku rodokmen v2, přeložené a vložené do návodů `matriky.md` a `metodika.md`:
-- **Hodnotí se i vazba na rodiče, ne jen osoba.** Praděd doložený zápisem, ale napojený jen pravděpodobně, je jen
-  pravděpodobný. Slabé „pravděpodobně“ dostane značku a test, který by ho rozhodl.
-- **Věková okna pro hledání křtu.** Věk starých lidí při úmrtí bývá vyšší, okno se rozšiřuje k pozdějším rokům
-  a počítá se nejdřív z věku při sňatku a z rodinné odchylky.
-- **Kdy je „nenalezeno“ opravdu nenalezeno:** druhy výsledků, devět kontrol a stupně prošlé knihy.
-- **Pořadí kroků u zaseknuté větve** a ověřené cesty k rodičům.
-- **Čtení:** nejdřív mapa stránky, jméno nedoplňovat podle očekávání, krátká riziková slova (*filius / filia,
-  vidua*) číst dvakrát, popiskům svazků nevěřit naslepo.
-- **Pomocníci** čtou nejvýš 9 snímků a důkaz čtení zapisují; **FamilySearch** má denní limit asi 90 snímků.
-
-### Nové prameny a archivy
-Kromě matrik umí Matrika sáhnout i sem. Postupy jsou v `reference/portaly.md`, u nástrojů jde síť přes brzdu.
-
-| Pramen | Co přidá | Jak |
-|---|---|---|
-| II. vojenské mapování 1836–1852 (CENIA) | stará mapa obce pod domy na webu, otvírák rodu v knize | `stara_mapa.py`, `kniha_podklady.py` |
-| Ortofoto ČÚZK (otevřená data, CC BY 4.0) | dnešní letecký snímek ve stejném výřezu jako stará mapa domu | `dnes_domy.py` |
-| RÚIAN (ČÚZK) | dnešní adresní body: zachovala se čísla domů, kam skočit na skice | postup v návodu |
-| Indikační skici Moravy, ARON MZA (pozemkové knihy, josefínský a stabilní katastr) | domy, čísla popisná, majitelé | v prohlížeči |
-| Gruntovní knihy a opisy místních badatelů (veřejné dokumenty a tabulky) | řada majitelů domu; opis vede k cílenému ověření na skenu | zápis druhu G, stažení přes brzdu |
-| FamilySearch: veřejný strom bez přihlášení, rejstřík pod snímkem | větve s emigranty, přesné cíle do matrik | postup v návodu |
-| Hroby: BillionGraves, hřbitovy Brna | data úmrtí, rodinné hroby | čtení stránek |
-| Vojáci a padlí: vets.cz, databáze padlých VÚA, seznamy ztrát (des.genealogy.net), Arolsen, žadatelé podle zákona 255/1946 Sb. | osudy mužů z obou válek a politických vězňů | postup v návodu |
-| Knihy z archive.org, Kramerius (text OCR), ANNO se zástupnými znaky | místní vlastivědné knihy, kantoři, rodáci, seznamy ztrát | brzda, lokální vykreslení |
-| Reliéf (AWS Terrain Tiles) a řeky a města (OpenStreetMap) | mapa kraje v knize, reliéf pod mapou webu | `kniha_podklady.py`, `web/tools/build_relief.py` |
-
-Přibyly i zkušenosti s Digitální badatelnou ZA Opava (denní limit, údržba, rejstříky), s výřezy přes Claude in Chrome a se
-stránkami, které roboty odmítají (ty jdou jen přes uživatele, brzda je zastaví).
+### Nasazení
+Výchozí je **Cloudflare**: `npm run nasadit-cloudflare` nasadí web s bránou jako Worker, sám založí úložiště pro
+Doplnit a nastaví rodinnou otázku. Netlify, běžný hosting s Apache, Docker a CapRover fungují dál se starší bránou,
+jen bez Doplnit a odkazu pro rodinu.
 
 ### Nové nástroje
 | Nástroj (`skills/rodokmen/tools/`) | Co dělá |
 |---|---|
+| `precteno.py` | bez sítě zjistí, jestli projekt daný snímek nebo svazek už četl |
+| `sdileni.py` | Mapa matrik a index matrik: co už přečetli jiní (autor ondrnovy) |
+| `mezery.py` | mapa mezer: kolik předků známe v každé generaci a čtvrtině stromu, kde chybí rodič |
 | `kniha.py` | sestaví tištěnou knihu (HTML, pak PDF přes Chrome nebo Edge) |
 | `kniha_podklady.py` | stáhne do knihy staré mapy obcí, reliéf a řeky |
 | `sazba.py` | česká a slovenská typografie pro tisk |
 | `stara_mapa.py` | stará mapa celé obce pod výřezy domů na webu |
 | `dnes_domy.py` | dnešní letecký snímek ke každému výřezu domu (posuvník tehdy/dnes) |
-| `mezery.py` | mapa mezer: kolik předků známe v každé generaci a čtvrtině stromu, kde chybí rodič |
 | `export_struktura.py` | strukturovaný export dat pro nový web (data, události, místa jako pole, ne text) |
 | `export_pridano.py` | kdy co přibylo a co se opravilo, z historie gitu (stránka Co přibylo) |
 
 Upravené jsou `export_web.py`, `kontrola.py` (hlídá vzpomínky, id domů, citlivá slova v dalších příbězích,
 opisy jako doklad), `novy_projekt.py` a `verze.py` (hlídá nové verze tohoto forku). Ve webu přibyly skripty
 `npm run doplneni`, `brana-odkaz` (odkaz pro rodinu bez otázky) a `preklady` (stav anglických textů).
-
-### Velký projekt a práce s rodinou
-- **`reference/provoz.md`:** rodokmen ve víc sezeních naráz: role sezení, kola, předávání, validační a kontextová
-  kola, krátký `STAV.md`. Vznikl na skutečném projektu (92 sezení za tři týdny, 230 předků do 9. generace).
-- **`reference/rodina.md`:** kontakt s příbuznými přes vás, arch otázek pro příbuzného, vzpomínky jako data,
-  oslovení podle toho, kdo se dívá, rodinné fotky a schránka Doplnit.
-- **`reference/soukromi.md`:** rozhodnutí, na která se Claude zeptá včas (kdo uvidí web, žijící lidé, fotky,
-  citlivé věci) a zapíše je.
-
-### Nasazení
-Výchozí je **Cloudflare**: `npm run nasadit-cloudflare` nasadí web s bránou jako Worker, sám založí úložiště pro
-Doplnit a nastaví rodinnou otázku. Netlify, běžný hosting s Apache, Docker a CapRover fungují dál se starší bránou,
-jen bez Doplnit a odkazu pro rodinu.
 
 ## Co je v repozitáři
 | Cesta | Co tam je |
