@@ -52,7 +52,7 @@ serves the last build (`dist/`) on port 4341 (search only works there, see below
 | Příběhy hub, Zajímavosti, Jména | `src/views/PribehyView.astro`, `ZajimavostiView.astro` (`/pribehy/zajimavosti/#<id>`), `JmenaView.astro` (`/pribehy/jmena/#<id>`); cards and their facets `src/lib/facts.ts`, `src/components/pribehy/FactCard.astro`; sub-nav `src/components/SubNav.astro`; styles `src/styles/pribehy.css` |
 | Lineage stories (`/pribeh/<line slug>/`, `?osoba=`) | `src/views/PribehView.astro`; Markdown to chapters (a small renderer, no package) in `src/lib/stories.ts`, key to URL slug in `src/lib/story-keys.ts`; period images per chapter in `STORY_IMAGES` there; rail and `?osoba=` in `src/scripts/pribeh.ts` |
 | Archiv (`/archiv/`, `zapisy/`, `fotky/`, `hledame/`, `co-pribylo/`; the old `jak-to-vime/` redirects to Zápisy) | `src/views/ArchivView.astro`, `ZapisyView.astro`, `FotkyView.astro`, `HledameView.astro`, `NovinkyView.astro` (days built in `src/lib/novinky.ts`); data (records index, year strip, photos, coverage grid) in `src/lib/archive.ts`; coverage grid `src/components/archiv/Coverage.astro`; filters `src/scripts/filter.ts`, year strip `src/scripts/zapisy.ts`; styles `src/styles/archiv.css` |
-| One register entry (`/zapis/<key>/`) | `src/views/ZapisView.astro`; the entry's content `src/components/person/RecordBody.astro` (also inside the drawer's `<template>`, `RecordTemplate.astro`). Pages without the template (home, records index) fetch it from this page when a row is clicked |
+| One register entry (`/zapis/<key>/`) | `src/views/ZapisView.astro`; the entry's content `src/components/person/RecordBody.astro` (also inside the drawer's `<template>`, `RecordTemplate.astro`). Pages without the template (home, records index) fetch it from this page when a row is clicked. The scan is `ScanViewer.astro` with `src/scripts/scan-viewer.ts`; an entry with marked fields also has clickable words (`src/lib/spots.ts`), see "Marked fields" below |
 | Search | button in `src/components/SiteHeader.astro`, form `src/components/SearchBox.astro`, dialog in `Base.astro`, page `/hledat/` (`src/views/HledatView.astro`), behaviour `src/scripts/search.ts`; the index is written after each build by `integrations/pagefind.mjs`. Pages join the index with `data-pagefind-body` and say what they are with `data-pagefind-meta="typ:person|story|place|record"` (the result groups) |
 | English versions of the long texts | `preklady/` (stories `pribeh*.en.md`, `zajimavosti.en.json`, `jmena.en.json`, `doby.en.json`, `vzpominky.en.json`); read by `src/lib/translations.ts`, states and counting in `src/lib/preklady-core.mjs`; the note on English pages is `src/components/TrNote.astro`. See "English texts" below |
 | Family login gate (Cloudflare) | `brana/worker.js`, shared helpers `brana/spolecne.js` (the Workers runtime allows only handlers as exports of the main file), tests `brana/worker.test.mjs`, settings `wrangler.jsonc`; old-address table written by `integrations/redirects.mjs` into `dist/presmerovani.json`. See "Family login" below |
@@ -60,6 +60,7 @@ serves the last build (`dist/`) on port 4341 (search only works there, see below
 | Export (gitignored, written by `npm run data`) | `src/data/site.json`, `src/generated/*.md`, `public/img/`, `public/zdroje/` |
 | Era data and pictures (tracked; written by hand or by your own scripts) | `src/data/doby.json`, `public/doby/`, `public/domy/`, `public/osa/` |
 | Fonts | npm packages `@fontsource-variable/literata` and `/source-sans-3` (weight-only files), wired in `astro.config.mjs` (self-hosted, no font CDN); `src/fonts/` holds the Czech-trimmed Latin Extended-A files and the static "Literata Title" cut for page titles (token `--font-title`), made by `python -I -X utf8 web/tools/fonts_cz.py` (fontTools): run it again after updating a font package |
+| Clean scans for the record viewer | `public/img/z/<key>.jpg` (gitignored), copied from `../zdroje/` (or `../vyrezy/`) by `npm run data`; sizes in `src/generated/scans.json`, marked fields in `src/generated/pole_zapisu.json` (`scripts/scans.mjs`); `public/zdroje/` has the red box burned in |
 | Small photo copies | `public/img/s/<key>-480.webp` and `-960.webp` (gitignored), made for new or changed photos by `npm run data` (`scripts/thumbs.mjs`, ImageMagick); listed in `src/generated/thumbs.json` and used through `lib/thumbs.ts` / `printSrc` for prints, cameos and the gallery; the photo viewer still opens the full JPG. Without them the site shows the full JPGs |
 
 ## Where the data comes from
@@ -75,6 +76,14 @@ export and only checks, for when a research round has just exported.
 show on `/zapis/<key>/`, in the person's evidence and on Zápisy (filter "Gruntovní kniha", a flat bar in the year strip),
 never on Doby or "Dnes před N lety". A fact that cites "G 594 fol. 97" links to the entry with that folio.
 `tools/kontrola.py` refuses a "doc" person whose only cited records are `opis` land-book entries.
+
+**Marked fields** (click a phrase, the scan flies to it) live in `../data/pole_zapisu.json`: for each entry which words of
+the reading and the transcription belong to which boxes on the scan. Entries that are not in the file have
+the same viewer with zoom only; an entry without a scan has none. To mark one (needs Pillow), from the project root:
+`python -I -X utf8 tools/pole_zapisu.py mrizka KEY` draws the scan with a pixel grid, then `... zapis FILE.json` checks
+the marks, draws a proof picture to look at and saves (format: `tools/pole_zapisu.py --help`). If you correct an entry
+in `data/prepisy.json` or cut its scan again, `npm test` and `tools/kontrola.py` name the entry whose marks no longer
+fit; until it is marked again, the changed phrase stops being clickable (after a new scan shape, all of them).
 
 **"Přidáno" dates and Co přibylo (`/archiv/co-pribylo/`) come from git, nothing is kept by hand.** The export
 (`tools/export_pridano.py`, called by `export_web.py`) reads the history of the five data files in one `git log` and

@@ -59,3 +59,5 @@ export const link = {
 /** Image of a register crop or a photo (public/img and public/zdroje, written by the export). */
 export const img = (key: string) => `/img/${key}.jpg`;
 export const fullImg = (key: string) => `/zdroje/${key}.jpg`;
+/** The same scan without the burned-in red box, for the scan viewer (scripts/scans.mjs). */
+export const cleanImg = (key: string) => `/img/z/${key}.jpg`;

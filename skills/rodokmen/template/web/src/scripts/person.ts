@@ -1,13 +1,18 @@
 // Person page behaviour:
-// - [data-record] opens the record drawer from its <template id="rec-<key>">: the crop scrolls to the read spot and
-//   the red pencil draws its box; Detail | Celý zápis.
+// - [data-record] opens the record drawer from its <template id="rec-<key>">; the scan in it, and on the record's own
+//   page, is scan-viewer.ts.
 // - [data-photo] opens the photo lightbox (arrow keys, swipe, Esc via <dialog>): the print grows into the viewer and
 //   shrinks back into it on close (art review item 4).
 // - "…" in a folded "Cesta k tobě" unfolds it; [data-jump] opens and scrolls to "Jak to víme".
 // Motion reads its timing from the CSS tokens and skips itself under prefers-reduced-motion.
 
+import { scanViewer } from './scan-viewer';
+
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ms = (name: string) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+const ms = (name: string) => {                              // the build shortens 720ms to .72s
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return (parseFloat(v) || 0) * (/[\d.]s$/.test(v) ? 1000 : 1);
+};
 
 /** Give each crop its aspect ratio (--ar) once the image is known; the windows and the stage size from it. */
 export function measure(root: ParentNode) {
@@ -22,10 +27,11 @@ measure(document);
 function closeSoftly(d: HTMLDialogElement) {
   if (!d.open || d.classList.contains('is-closing')) return;
   if (reduced()) { d.close(); return; }
-  const done = () => { clearTimeout(t); d.classList.remove('is-closing'); d.close(); };
+  const done = () => { clearTimeout(t); d.removeEventListener('animationend', ended); d.classList.remove('is-closing'); d.close(); };
+  const ended = (e: Event) => { if (e.target === d) done(); };
   const t = setTimeout(done, ms('--dur-exit') + 80);
   d.classList.add('is-closing');
-  d.addEventListener('animationend', (e) => { if (e.target === d) done(); }, { once: true });
+  d.addEventListener('animationend', ended);
 }
 
 /** A same-document view transition typed "photo" (base.css), or the plain change where that is not supported. */
@@ -43,43 +49,9 @@ function photoMorph(update: () => void, done: () => void) {
 /* ---------------------------------------------------------------- record drawer */
 const drawer = document.getElementById('record-drawer') as HTMLDialogElement | null;
 
-function focusBox(smooth: boolean, root: ParentNode | null = drawer) {
-  const scroller = root?.querySelector<HTMLElement>('.scan-scroll');
-  const fig = root?.querySelector<HTMLElement>('.scan-fig');
-  if (!scroller || !fig) return;
-  const b = JSON.parse(fig.dataset.box || '[0,0,1,1]') as number[];
-  // A narrow box is centred; a box spanning most of a wide strip starts where reading starts (its left edge).
-  const x = b[2] - b[0] > 0.6
-    ? b[0] * fig.offsetWidth + fig.offsetLeft - 24
-    : ((b[0] + b[2]) / 2) * fig.offsetWidth + fig.offsetLeft - scroller.clientWidth / 2;
-  scroller.scrollTo({ left: Math.max(0, x), behavior: smooth && !reduced() ? 'smooth' : 'auto' });
-}
-
-function setView(view: string, root: ParentNode | null = drawer) {
-  const stage = root?.querySelector<HTMLElement>('.scan-stage');
-  if (!stage) return;
-  stage.dataset.view = view;
-  root!.querySelectorAll<HTMLButtonElement>('.seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
-  if (view === 'detail') setTimeout(() => focusBox(true, root), 30);
-}
-
-/* A record's own page (/zapis/<key>/) shows the same content in the page: same zoom, pencil and toggle. */
+/* A record's own page (/zapis/<key>/) shows the same content in the page. */
 const recPage = document.querySelector<HTMLElement>('.rec-page');
-if (recPage) {
-  const pen = recPage.querySelector<SVGElement>('.scan-fig .pencil');
-  const im = recPage.querySelector<HTMLImageElement>('.scan-fig img');
-  const go = () => setTimeout(() => {
-    focusBox(false, recPage);
-    if (!pen) return;
-    pen.classList.remove('pending');
-    if (!reduced()) { pen.style.setProperty('--draw-delay', '200ms'); pen.classList.add('drawing'); }
-  }, 20);
-  if (im && !(im.complete && im.naturalWidth)) im.addEventListener('load', go, { once: true }); else go();
-  recPage.addEventListener('click', (e) => {
-    const seg = (e.target as HTMLElement).closest<HTMLButtonElement>('.seg button[data-view]');
-    if (seg) setView(seg.dataset.view!, recPage);
-  });
-}
+if (recPage) scanViewer(recPage, ms);
 
 /** A record whose <template> is not on this page (home, records index, search) is fetched from its own page
  *  /zapis/<key>/, which carries the same template; a failed fetch falls back to opening that page. */
@@ -104,26 +76,13 @@ async function openRecord(key: string, url?: string | null) {
   }
   if (!drawer || !tpl) return;
   drawer.replaceChildren(tpl.content.cloneNode(true));
-  measure(drawer);
+  scanViewer(drawer, ms);
   drawer.showModal();
-  const im = drawer.querySelector<HTMLImageElement>('.scan-fig img');
-  const pen = drawer.querySelector<SVGElement>('.pencil');
-  const go = () => setTimeout(() => {
-    focusBox(true);                                         // the "zoom" to the read spot
-    if (!pen) return;
-    if (reduced()) { pen.classList.remove('pending'); return; }
-    pen.style.setProperty('--draw-delay', `${Math.round(ms('--dur-zoom') * 0.35)}ms`);
-    pen.classList.remove('pending');
-    pen.classList.add('drawing');                           // the red pencil
-  }, 20);
-  if (im && !(im.complete && im.naturalWidth)) im.addEventListener('load', go, { once: true }); else go();
 }
 
 drawer?.addEventListener('click', (e) => {
   const el = e.target as HTMLElement;
   if (el === drawer || el.closest('[data-close]')) { closeSoftly(drawer); return; }   // backdrop or ×
-  const seg = el.closest<HTMLButtonElement>('.seg button[data-view]');
-  if (seg) setView(seg.dataset.view!);
 });
 drawer?.addEventListener('cancel', (e) => { e.preventDefault(); closeSoftly(drawer); });
 

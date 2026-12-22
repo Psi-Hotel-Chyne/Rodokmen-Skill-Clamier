@@ -22,7 +22,7 @@ export function plainHtml(text: string | null | undefined, lang: Lang): string {
   return esc(text)
     .replace(/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/g, (_, d, m, y) => `${+d}.${NBSP}${CZ_MONTHS[+m - 1] ?? m + '.'} ${y}`)
     // "čp." reads "dům č.", declined after a preposition ("z čp. 247" → "z domu č. 247").
-    .replace(/(^|[^\p{L}])(dům|domě|domu)\s+čp\.\s*/gu, `$1$2 č.${NBSP}`)
+    .replace(/(^|[^\p{L}])(dům|domě|domu)\s+čp\.\s*/giu, `$1$2 č.${NBSP}`)
     .replace(/(^|[^\p{L}])(z|ze|do|od|u)\s+čp\.\s*/giu, `$1$2 domu č.${NBSP}`)
     .replace(/(^|[^\p{L}])(v|ve)\s+čp\.\s*/giu, `$1v domě č.${NBSP}`)
     .replace(/(^|[^\p{L}])na\s+čp\.\s*/giu, `$1na domě č.${NBSP}`)
@@ -46,6 +46,19 @@ export function memoryQuote(text: string, verbatim: boolean, quoteLang: Lang, la
 /** Same, without markup: for title attributes and alt texts. */
 export const plainText = (text: string | null | undefined) =>
   String(text ?? '').replace(/čp\.\s*/g, 'dům č. ').replace(/\s*\(\?\)/g, '?').replace(/\broz\.\s*/g, 'rozená ');
+
+/** A transcription as [column, text] rows. "[Column] text" starts a row and the lines under it belong to it; text
+ *  before the first column gets a row with an empty column name. No line is ever dropped. */
+export function transcriptRows(orig: string | null | undefined): [string, string][] {
+  const rows: [string, string][] = [];
+  for (const line of (orig ?? '').split('\n')) {
+    const m = line.match(/^\[([^\]]+)\]\s*(.*)$/);
+    if (m) rows.push([m[1], m[2]]);
+    else if (rows.length) rows[rows.length - 1][1] += (rows[rows.length - 1][1] && '\n') + line;
+    else if (line.trim()) rows.push(['', line]);
+  }
+  return rows;
+}
 
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
