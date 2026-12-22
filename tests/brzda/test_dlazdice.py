@@ -33,3 +33,6 @@ def test_pauza_mezi_snimky(tmp_path, monkeypatch):
     slusne._uloz(stav, st)
     slusne.pockej(f"{SNIMEK}/TileGroup0/5-0-1.jpg")
     assert slusne._nacti(stav)["dalsi_dotaz"] >= cas[0] + 20
+
+    assert slusne.je_obrazek("https://katalog.ahmp.cz/zoomify/a/ImageProperties.xml")   # jiné archivy beze změny
+    assert not slusne.je_obrazek("/zoomify/a/ImageProperties.xml", "images.soalitomerice.cz")   # http.client dává jen cestu

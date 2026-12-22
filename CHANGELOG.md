@@ -6,6 +6,18 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 1.4.5 – 22. 12. 2026
+
+**Opravy**
+- Export do GEDCOM bez `--zijici` chrání i toho, kdo zemřel „po roce 2010“ a narodil se před víc než 100 lety. U starších
+  úmrtí „po roce …“ z posledních 100 let vynechá poznámku a příčinu úmrtí. Kdo z Matriky už takový soubor někam poslal, ať
+  ho zkontroluje.
+- Boční příbuzný, který má v popisu nedávné úmrtí (`† 2015`), se nevyveze. Dávno zemřelý v exportu zůstane, i když se
+  v popisu píše, že jeho potomci žijí.
+- Import stromu zapíše „zemřel po roce 1990“ jako `1951–po 1990`, ne jako rok úmrtí 1990.
+- Brzda: tři nepovedená spojení za sebou zastaví web i u samostatných příkazů `slusne.py curl`; dosud se počítadlo pokaždé
+  vynulovalo. Začátek snímku Zoomify se počítá jako dotaz jen u SOA Litoměřice, jinde zase jako obrázek.
+
 ## 1.4.4 – 22. 12. 2026
 
 Opravy z původního skillu 0.12.4 a 0.12.5, vybrané a upravené pro Matriku. **Díky: Jindřich Šaršon a Borda**, kteří

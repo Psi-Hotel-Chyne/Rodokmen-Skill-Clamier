@@ -138,8 +138,11 @@ def _skupina(host):
     return host, (DOTAZ, OBRAZEK)
 
 
-def je_obrazek(url):
-    return bool(OBRAZEK_RE.search(url or "")) and not (url or "").endswith("/ImageProperties.xml")
+def je_obrazek(url, host=None):
+    url = url or ""
+    if url.endswith("/ImageProperties.xml") and (host or urlsplit(url).hostname) in PO_SNIMKU:
+        return False   # začátek dalšího snímku
+    return bool(OBRAZEK_RE.search(url))
 
 
 class _Zamek:
@@ -350,7 +353,8 @@ def kontroluj_odpoved(host, status, obrazek, telo=None, cesta=None):
     skupina, _ = _skupina(host)
     if not skupina:
         return
-    _zapomen_selhani(_cesta(skupina))
+    if status:   # curl hlásí nepovedené spojení jako kód 0
+        _zapomen_selhani(_cesta(skupina))
     if status == 403 and cesta and KRAMERIUS.search(host or "") and KRAMERIUS_DILO.search(cesta):
         print(f"slusne: HTTP 403 u {host} – dílo není veřejně dostupné (licence), nejde o blokaci; web nezastavuji. "
               "Neveřejná díla jdou číst jen v badatelně knihovny.", file=sys.stderr)
@@ -435,7 +439,7 @@ def _zapni():
     PRIMO = (C, getattr(http.client, "HTTPSConnection", C))   # odpověď z disku jen pro urllib (ne urllib3 a spol.)
 
     def putrequest(self, method, url, *a, **k):
-        self._slusne_obr = je_obrazek(url)
+        self._slusne_obr = je_obrazek(url, _host(self))
         self._slusne_cesta = url
         self._slusne_disk = self._slusne_ulozit = None
         zakaz(_host(self), url)
@@ -676,6 +680,8 @@ def _curl(args):
         kontroluj_odpoved(urlsplit(url).hostname, int(kod), je_obrazek(url), cesta=urlsplit(url).path)
     if p.returncode in (7, 28, 35, 56) and urls:   # nepřipojil se / timeout / spojení přerušeno
         _spojeni_selhalo(urlsplit(urls[0]).hostname, ConnectionError(f"curl kód {p.returncode}"))
+    elif p.returncode == 0 and urls and _skupina(urlsplit(urls[0]).hostname)[0]:   # i když kód odpovědi neznáme (starý curl, -w @soubor)
+        _zapomen_selhani(_cesta(_skupina(urlsplit(urls[0]).hostname)[0]))
     return p.returncode
 
 

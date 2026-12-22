@@ -303,8 +303,9 @@ def main():
         notes = [(recs.get(t.strip(), {}).get("val", "") if re.fullmatch(r"\s*@[^@]+@\s*", t) else t) for t in notes]   # sdílená poznámka @N1@
         notes = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t)).strip() for t in notes]
         notes = [n for n in notes if n]
-        b, dd = (next((year(d) for tag in tags for t, d, p, x in ev if t == tag and year(d)), None)
-                 for tags in (("BIRT", "CHR"), ("DEAT", "BURI")))
+        b = next((year(d) for tag in ("BIRT", "CHR") for t, d, p, x in ev if t == tag and year(d)), None)
+        dd = next((f"po {year(d)}" if d.startswith("po ") else year(d) for tag in ("DEAT", "BURI") for t, d, p, x in ev
+                   if t == tag and year(d)), None)
         y = f"{b}–{dd}" if b and dd else (f"* {b}" if b else (f"† {dd}" if dd else ""))
         if as_py:
             letos, zemrel = datetime.date.today().year, any(t in ("DEAT", "BURI") for t, *_ in ev)
