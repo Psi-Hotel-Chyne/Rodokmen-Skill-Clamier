@@ -138,6 +138,31 @@ def research_log_stats(path):
     return radku, sorted(duplicity, key=str.casefold)
 
 
+def znacky_na_snimcich(klice, prepisy):
+    """Upozornění na místa v data/pole_zapisu.json (tools/pole_zapisu.py), která už nesedí na zápisy a přepisy."""
+    warn = []
+    try:
+        for k, m in jload("pole_zapisu.json", {}).items():
+            if k not in klice:
+                warn.append(f"data/pole_zapisu.json: zápis {k} není v zaznamy.json – smaž jeho místa, nebo je označ znovu "
+                            "pod správným klíčem (tools/pole_zapisu.py)")
+                continue
+            chybi = []
+            for pole in m["fields"]:
+                for col in ("cs", "orig"):
+                    for fraze in pole[col]:
+                        slova, n = (fraze, 0) if isinstance(fraze, str) else fraze
+                        if (prepisy.get(k, {}).get(col) or "").count(slova) <= n:
+                            chybi.append(slova)
+            if chybi:
+                warn.append(f"zápis {k}: místa na snímku nesedí na přepis (v prepisy.json chybí „{chybi[0]}“) – "
+                            "označ zápis znovu (tools/pole_zapisu.py)")
+    except (ValueError, KeyError, TypeError, AttributeError):
+        warn.append("data/pole_zapisu.json je poškozený nebo má jiný tvar – oprav ho, nebo smaž a místa označ znovu "
+                    "(tools/pole_zapisu.py)")
+    return warn
+
+
 def main():
     err, warn, info = [], [], []
     ns = {}
@@ -344,6 +369,8 @@ def main():
             warn.append(f"zápis {k}: chybí přepis a překlad v data/prepisy.json")
         if k not in cited:
             warn.append(f"zápis {k}: necituje ho žádná osoba (doplnit do 'r' u osoby nebo bočního příbuzného)")
+
+    warn += znacky_na_snimcich(keys, prep)
 
     znamy = [k for k in range(8, 16) if P.get(k, {}).get("st") in ("doc", "prob")]
     chybi = [f"{k} ({P[k].get('n', '?')})" for k in znamy if k not in LINES]
