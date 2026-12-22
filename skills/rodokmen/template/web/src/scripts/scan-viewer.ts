@@ -231,21 +231,21 @@ export function scanViewer(root: HTMLElement, ms: (token: string) => number) {
   stage.addEventListener('pointerleave', () => { if (!drag) setHover(-1); });
 
   let seen = '';
-  new ResizeObserver(() => {   // a new size (or the first): place the camera again
+  // A new size (or the first): place the camera again, at once. Flying in from the whole scan when it opens read as
+  // the picture shrinking and then growing.
+  new ResizeObserver(() => {
     const now = String(size());
     if (!stage.clientWidth || seen === now) return;
     const first = !seen;
     seen = now;
-    if (first) cam = home();
     if (plain) {
       if (first) {
         pencil(gInk, ownPx);
-        gInk.classList.toggle('drawing', ms('--dur-draw') > 0);
         const small = ownPx.length > 0 || h * home().k < size()[1] / 3;
-        go(small ? detail() : home(), small ? 'detail' : 'whole');
+        go(small ? detail() : home(), small ? 'detail' : 'whole', true);
       } else go(view === 'whole' ? home() : view === 'detail' ? detail() : clamp(aim), view, true);
-      return;
-    }
-    show(first && h * home().k < 60 ? 0 : active, { instant: !first });   // a long strip is no more than a ribbon: open on its first place
+    } else show(first && h * home().k < 60 ? 0 : active, { instant: true });   // a long strip is no more than a ribbon: open on its first place
+    if (first) gInk.classList.toggle('drawing', ms('--dur-draw') > 0);
+    stage.classList.add('is-placed');
   }).observe(stage);
 }

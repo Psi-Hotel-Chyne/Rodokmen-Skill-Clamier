@@ -172,7 +172,7 @@ function fanView(): View {
   const live = sec.querySelector<HTMLElement>('#tr-live')!;
   sec.querySelector('.tr-searchslot')!.append(searchBox(pickSearch));
 
-  let R = 520, frame: Frame = F.makeFrame(1, 520), run = 0, kbK = 1, marked: Set<number> | null = null, seq = 1;
+  let R = 580, frame: Frame = F.makeFrame(1, 580), run = 0, kbK = 1, marked: Set<number> | null = null, seq = 1;
   let raf = 0, settle = 0;
   const nodes = new Map<string, SegNode>();
 
@@ -419,7 +419,7 @@ function fanView(): View {
   function pickSearch(p: FanPerson) {
     if (st.mode === 'list') setMode('fan');
     const k = p.k, f = frame.k, dd = (31 - Math.clz32(k)) - (31 - Math.clz32(f));
-    if (k === f || (dd >= 1 && dd <= 3 && (k >> dd) === f)) { markPath(k); return; }
+    if (k === f || (dd >= 1 && dd <= Math.min(3, frame.D) && (k >> dd) === f)) { markPath(k); return; }
     const target = k >= 4 ? k >> 2 : 1;                       // land them in ring 2, fully labelled
     if (target === f) { markPath(k); return; }
     go(target, { after: () => markPath(k) });

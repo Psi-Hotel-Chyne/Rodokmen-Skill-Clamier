@@ -64,7 +64,7 @@ export const NAME_PX = 14, YEAR_PX = 14, LH = 16;   // the site's 14 px floor (a
 export function textW(t: string, cls: 'nm' | 'yr', f = 1) {
   const tb = cls === 'yr' ? T400 : T600, px = (cls === 'yr' ? YEAR_PX : NAME_PX) * f;
   let w = 0;
-  for (const c of t) w += tb.get(c === ' ' ? ' ' : c) ?? 0.55;
+  for (const c of t.replace('…', '...')) w += tb.get(c === ' ' ? ' ' : c) ?? 0.55;
   return w * px;
 }
 
@@ -148,19 +148,22 @@ export function createFan(data: FanData) {
     walk(k, 0);
     return best;
   }
-  /** Overview (k = 1): hub plus 6 rings. Focus: the person in the hub plus up to 5 generations, or more where the
+  /** Overview (k = 1): hub plus 6 rings, fewer in a window too small to name nearly everyone on them. Focus: the person in the hub plus up to 5 generations, or more where the
       tree goes that deep AND every name in the frame still fits at this fan size (lines now reach
-      generation 9 and further). Overview depth stays 6 so every name fits: generation 7 and 8
+      generation 9 and further). Overview depth stops at 6 so every name fits: generation 7 and 8
       slots are 6 to 12 px wide at any screen size. From 6 rings on, the outer two rings are the thickest because
       their names run along the radius; a rim arrow marks where a line goes deeper, and a click shows those
       generations. */
   const FOCUS_MAX = 8;
+  const OVERVIEW: Record<number, number[]> = {     // outer edge of each ring; widths tuned to the longest names
+    6: [0.245, 0.335, 0.415, 0.565, 0.74, 1], 5: [0.245, 0.355, 0.56, 0.77, 1], 4: [0.32, 0.53, 0.75, 1], 3: [0.46, 0.72, 1],
+  };
   function frameOf(k: number, R: number, D: number): Frame {
     const root = k === 1, gf = genOf(k);
     let hub: number, rings: [number, number][];
     if (root) {
       hub = 0.12;
-      const o = [0.23, 0.34, 0.45, 0.57, 0.75, 1];
+      const o = OVERVIEW[D];
       rings = o.map((x, i) => [i ? o[i - 1] : hub, x]);
     } else if (D <= 5) {
       hub = 0.16;
@@ -178,15 +181,24 @@ export function createFan(data: FanData) {
       rings: rings.map(([a, b]) => [a * R, b * R] as [number, number]), outer: rings[D - 1][1] * R };
   }
   function makeFrame(k: number, R: number): Frame {
-    if (k === 1) return frameOf(1, R, 6);
+    const named = (fr: Frame, spare = 0) => {
+      const known = itemsFor(fr).filter((d) => d.kind === 'known' && d.rel > 0) as Extract<Item, { kind: 'known' }>[];
+      return known.filter((d) => !fitLabel(d.p, geoIn(fr, d.k))).length <= spare * known.length;
+    };
+    if (k === 1) {
+      for (let D = 6; D > 3; D--) { const fr = frameOf(1, R, D); if (named(fr, 0.08)) return fr; }
+      return frameOf(1, R, 3);
+    }
     const dk = depthAbove(k, FOCUS_MAX);                           // deepest known generation above the focus
     // Beyond 5 rings the outermost ring must hold known people: a ring of only unknown slots would take the widest
     // band and shrink every name inside it.
     for (let D = Math.min(FOCUS_MAX, dk); dk >= 6 && D >= 6; D--) {
       const fr = frameOf(k, R, D);
-      if (itemsFor(fr).every((d) => d.kind !== 'known' || d.rel === 0 || fitLabel(d.p, geoIn(fr, d.k)))) return fr;
+      if (named(fr)) return fr;
     }
-    return frameOf(k, R, Math.max(1, Math.min(5, dk + 1)));
+    const most = Math.max(1, Math.min(5, dk + 1));
+    for (let D = most; D > 1; D--) { const fr = frameOf(k, R, D); if (named(fr, 0.08)) return fr; }
+    return frameOf(k, R, most);
   }
   /** Where segment k sits in a frame; outside the frame it collapses to the centre or the rim. */
   function geoIn(fr: Frame, k: number): Geo {
@@ -218,7 +230,9 @@ export function createFan(data: FanData) {
 
   /* ---------- labels: measured per segment. Always the whole name (no initials, no surname
      alone): with years if they fit, else the name alone, both at 14 px, the site's floor (art review item 8: no more
-     shrinking to 8 px); a segment too small for that stays unlabelled (the name shows on hover and in the card). */
+     shrinking to 8 px); makeFrame takes the
+     deepest view where nearly every name fits so, and tightLabel handles the odd long one: a coloured tile without
+     a name reads as a fault. */
   type Line = { t: string; c: 'nm' | 'yr' };
   const SCALES_YEARS = [1];
   const SCALES_NAME = [1];
@@ -234,13 +248,32 @@ export function createFan(data: FanData) {
     }
     return [...SCALES_YEARS.flatMap((f) => withYears.map((v) => ({ v, f }))), ...SCALES_NAME.flatMap((f) => bare.map((v) => ({ v, f })))];
   }
-  function fitLabel(p: FanPerson, g: Geo) {
+  const fitLabel = (p: FanPerson, g: Geo) => fitIn(variants(p), g);
+  /** No room at 14 px: the name at 12 px, or cut with "…" (the whole name shows on hover and in the card). */
+  function tightLabel(p: FanPerson, g: Geo) {
+    const f = 12 / NAME_PX, N = (...ts: string[]): { v: Line[]; f: number } => ({ v: ts.map((t) => ({ t, c: 'nm' })), f });
+    const parts = [p.given, p.surname].filter(Boolean), name = [...full(p)];
+    const whole = fitIn([N(full(p)), N(...parts)], g);
+    if (whole) return whole;
+    const cut = (t: string, n: number) => (t.length > n ? `${[...t].slice(0, n).join('').trimEnd()}…` : t);
+    for (let n = name.length - 1; n >= 2; n--) {
+      const fit = fitIn([N(...parts.map((t) => cut(t, n))), N(cut(full(p), n))], g);
+      if (fit) return fit;
+    }
+    return null;
+  }
+  function fitIn(vs: { v: Line[]; f: number }[], g: Geo) {
     const span = g.a1 - g.a0, th = g.r1 - g.r0, rm = (g.r0 + g.r1) / 2;
     if (span <= 0 || th <= 0) return null;
-    for (const { v, f } of variants(p)) {
+    for (const { v, f } of vs) {
       const lh = LH * f;
       const tang = { o: 't', len: Math.min(rm * span, 2 * (g.r0 + 6) * Math.tan(Math.min(span / 2, 1.25))) - 10, lines: Math.floor((th - 6) / lh) };
-      const rad = { o: 'r', len: th - 12, lines: Math.floor((g.r0 * span - 3) / lh) };
+      // Across the segment the outer arc cuts the corners of a wide line.
+      if (v.some((ln, i) => Math.hypot(textW(ln.t, ln.c, f) / 2, rm + ((v.length - 1) / 2 - i) * lh + 5) > g.r1)) tang.lines = 0;
+      // Along the radius the segment narrows inward: each line must clear the sides where it starts, not at r0.
+      const side = Math.tan(Math.min(span / 2, 1.25));
+      const clear = v.every((ln, i) => (rm - textW(ln.t, ln.c, f) / 2) * side >= Math.abs(i - (v.length - 1) / 2) * lh + lh / 2);
+      const rad = { o: 'r', len: th - 12, lines: clear ? v.length : 0 };
       const order = rm * span >= th ? [tang, rad] : [rad, tang];
       for (const room of order) {
         if (v.length <= room.lines && v.every((ln) => textW(ln.t, ln.c, f) <= room.len)) return { o: room.o, v, f };
@@ -272,7 +305,7 @@ export function createFan(data: FanData) {
     const out: string[] = [];
     const items = itemsFor(fr).filter((d): d is Extract<Item, { kind: 'known' }> => d.kind === 'known' && d.rel >= 1);
     for (const d of items) {
-      const g = geoIn(fr, d.k), fit = fitLabel(d.p, g);
+      const g = geoIn(fr, d.k), fit = fitLabel(d.p, g) ?? tightLabel(d.p, g);
       if (!fit) continue;
       const am = ((g.a0 + g.a1) / 2) * 180 / PI, rm = (g.r0 + g.r1) / 2;
       const rot = fit.o === 't' ? '' : am < 0 ? ' rotate(90)' : ' rotate(-90)';
@@ -429,7 +462,7 @@ export function createFan(data: FanData) {
 
   /* ---------- compass: the whole fan as a colour-only map with the focus wedge outlined */
   function compassMarkup(Rr: number, focusK: number, o: { cx: number; cy: number; tint?: boolean; rim?: string }) {
-    const fr = makeFrame(1, Rr);
+    const fr = frameOf(1, Rr, 6);   // no names here, so all six rings at any size
     const segs = itemsFor(fr).filter((d) => d.kind === 'known').map((d) =>
       `<path class="cseg" data-k="${d.k}" d="${fillPath(geoIn(fr, d.k))}" style="fill:${d.k === 1 ? 'var(--surface)' : o.tint ? fillFor(d.k, (d as { p: FanPerson }).p.st) : markFor(d.k)}"/>`).join('');
     const rim = o.rim ? data.lines.map((l) => {

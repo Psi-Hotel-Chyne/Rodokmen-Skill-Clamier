@@ -15,7 +15,7 @@ const { lang } = Astro.props;
 const t = useT(lang);
 const F = fanFor(lang);
 const s = F.s;
-const R0 = 520;                               // build-time radius; the island resizes to the window at once
+const R0 = 580;                               // build-time radius, all 6 rings (strom.ts starts from the same); the island resizes at once
 const fr = F.makeFrame(1, R0);
 const W = 2 * (R0 + 44), H = R0 + 42, cy = R0 + 36;
 const hub = F.hub(fr);

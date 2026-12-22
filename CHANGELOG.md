@@ -6,6 +6,17 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 1.5.2 – 23. 12. 2026
+
+Strom už nemá políčka beze jména a obrázky se otevírají klidně. Projekt aktualizuj a web znovu sestav.
+
+**Opravy**
+- **Strom:** každý známý předek má ve vějíři jméno. Dřív se delší jméno, hlavně ženské příjmení, do políčka nevešlo
+  a políčko zůstalo prázdné. V menším okně teď vějíř ukáže méně generací, starší se otevřou kliknutím. Výjimečně dlouhé
+  jméno je o něco menší nebo zkrácené s „…“, celé se ukáže po najetí myší.
+- **Zápisy:** snímek se otevře rovnou na místě, které čteme. Dřív se nejdřív ukázal celý a pak se přiblížil.
+- **Fotky:** zvětšení počká, až se načte velký obrázek. Dřív se fotka nejdřív smrskla a pak poskočila.
+
 ## 1.5.1 – 22. 12. 2026
 
 `precteno.py` už neříká „přečteno“ u snímků, které nikdo nečetl. **Díky: Pavel Zbornik** za přesné hlášení (#3).

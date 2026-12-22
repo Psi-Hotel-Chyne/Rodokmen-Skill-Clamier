@@ -163,9 +163,26 @@ function fillLightbox(dir = 0) {
   if (photos.length > 1) parts.push(btn('lb-prev', lb.dataset.prev ?? '', '‹'), btn('lb-next', lb.dataset.next ?? '', '›'));
   lb.replaceChildren(...parts);
 }
-function step(n: number) {
-  index = (index + n + photos.length) % photos.length;
+/** The large pictures, kept once asked for. An unloaded one has no size: the print would shrink to a dot, then jump to
+ *  full size when the file arrives, so the viewer waits for it, though never longer than 1.5 s. */
+const large = new Map<string, HTMLImageElement>();
+function loadPhoto(i: number) {
+  const src = photos[(i + photos.length) % photos.length]?.src;
+  if (!src) return Promise.resolve();
+  let im = large.get(src);
+  if (!im) { im = new Image(); im.src = src; large.set(src, im); }
+  return Promise.race([im.decode().catch(() => { /* the viewer shows the alt text */ }), new Promise<void>((r) => { setTimeout(r, 1500); })]);
+}
+let turn = 0;   // a newer click wins over one still waiting for its picture
+let wanted = 0;   // where the clicks are heading; index is the photo on show
+async function step(n: number) {
+  wanted = (wanted + n + photos.length) % photos.length;
+  const mine = ++turn;
+  await loadPhoto(wanted);
+  if (mine !== turn || !lb?.open) return;
+  index = wanted;
   fillLightbox(n);
+  void loadPhoto(index + n);
   lb?.querySelector<HTMLElement>(n > 0 ? '.lb-next' : '.lb-prev')?.focus();
 }
 const bigPhoto = () => lb?.querySelector<HTMLElement>('.lb-stage img') ?? null;
@@ -175,10 +192,13 @@ function printOf(i: number) {
   const r = im?.getBoundingClientRect();
   return im && r && r.bottom > 0 && r.top < innerHeight && r.width > 0 ? im : null;
 }
-function openLightbox(set: HTMLElement | null, i: number) {
-  if (!lb) return;
-  printSet = set; index = i;
+async function openLightbox(set: HTMLElement | null, i: number) {
+  if (!lb || lb.open) return;
+  printSet = set; index = wanted = i;
   photos = JSON.parse(set?.dataset.photos ?? '[]');
+  const mine = ++turn;
+  await loadPhoto(i);
+  if (mine !== turn || lb.open) return;
   const from = printOf(i);
   if (from) from.style.viewTransitionName = 'photo';
   photoMorph(() => {
@@ -189,6 +209,7 @@ function openLightbox(set: HTMLElement | null, i: number) {
 }
 function closeLightbox() {
   if (!lb?.open) return;
+  turn++;
   const big = bigPhoto(), to = printOf(index);
   if (big && to) big.style.viewTransitionName = 'photo';
   photoMorph(() => {
@@ -197,6 +218,7 @@ function closeLightbox() {
     if (big && to) to.style.viewTransitionName = 'photo';
   }, () => { if (to) to.style.viewTransitionName = ''; });
 }
+document.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !lb?.open) turn++; });   // changed their mind while it loads
 lb?.addEventListener('cancel', (e) => { e.preventDefault(); closeLightbox(); });
 lb?.addEventListener('click', (e) => {
   const el = e.target as HTMLElement;
