@@ -192,14 +192,19 @@ export function scanViewer(root: HTMLElement, ms: (token: string) => number) {
   root.querySelector('.drawer-in')?.addEventListener('keydown', (ev) => {
     const e = ev as KeyboardEvent;
     if (e.code === 'Escape' && zoomed()) { e.preventDefault(); back(); return; }   // the second Escape closes the drawer
-    if ((e.code !== 'ArrowRight' && e.code !== 'ArrowLeft') || (plain && !zoomed())) return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;   // the browser's own, such as Alt+Left for Back
+    const dx = Number(e.code === 'ArrowRight') - Number(e.code === 'ArrowLeft');
+    // Up and down move the scan only from the scan itself; elsewhere they scroll the page.
+    const dy = plain && e.target === stage ? Number(e.code === 'ArrowDown') - Number(e.code === 'ArrowUp') : 0;
+    if ((!dx && !dy) || (plain && !zoomed())) return;
     e.preventDefault();
-    const d = e.code === 'ArrowRight' ? 1 : -1;
-    if (plain) go(clamp({ ...aim, x: aim.x + d * size()[0] * 0.4 / aim.k }), view); else step(d);
+    if (plain) go(clamp({ ...aim, x: aim.x + dx * size()[0] * 0.4 / aim.k, y: aim.y + dy * size()[1] * 0.4 / aim.k }), view);
+    else step(dx);
   });
 
   stage.addEventListener('pointerdown', (e) => { if (e.button === 0 && cam) drag = { x: e.clientX, y: e.clientY, cam, moved: false }; });
   stage.addEventListener('pointermove', (e) => {
+    if (drag && !e.buttons) drop();   // released outside the window of the scan
     if (!drag) { if (e.pointerType === 'mouse') setHover(hit(e)); return; }
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) < 6) return;

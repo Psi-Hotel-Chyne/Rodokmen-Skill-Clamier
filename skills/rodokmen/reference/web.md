@@ -5,6 +5,7 @@ Web je statický (Astro, vyhledávání Pagefind), česky a s anglickou verzí `
 výročí dne, vzpomínka dne), **Strom** (vějíř předků, na telefonu žebřík; karta osoby pod vějířem), **Příběhy** (rodové
 příběhy, Vzpomínky, Doby a události, Jak se žilo, Zajímavosti, Jména), **Místa** (mapa obcí s rody a sňatky, stránka obce s domy
 na starých mapách a posuvníkem tehdy/dnes) a **Archiv** (Co přibylo, Co hledáme s přehledem pokrytí, Zápisy, Fotky).
+Zápis: snímek s lupou, vedle překlad a přepis; u označených zápisů klik na slova ukáže jejich místo na snímku.
 Stránka osoby: shrnutí, vzpomínky, co prožila, životní cesta se zdroji, fotky, rodina, „Jak to víme“ se zápisy.
 **Kdo jsi?** (výběr v hlavičce): návštěvník si vybere sebe a příbuzenská slova se přepočítají z jeho pohledu
 (`OSLOVENI` v `data.md`). **Doplnit** (+): rodina pošle vzpomínku, opravu nebo fotky (jen na Cloudflare, `rodina.md`).
@@ -85,6 +86,20 @@ Náhled spouštěj na pozadí a uživateli pošli odkaz. Vzhled si ověř sám (
   `kontrola.py` je pak nehlásí mezi předky bez obce na mapě, např. `[370, 586]`.
 - `mapa_fary`: mapa ukazuje obce, kde osoba sama žila, a farnosti jejího křtu a sňatku („fara …“). S `false` farnosti
   vynechá. Rodné obce matky a nevěsty ani „okres …“ se nepočítají nikdy.
+
+## Klikací slova u zápisů (volitelné)
+Lupu má každý zápis sám. Aby šlo kliknout na slova překladu nebo přepisu a snímek na ně přejel, označ, kde na snímku
+stojí. Začni předky, které rodina zná nejlíp (čísla 4–31), dál pokračuj, jen když to rodina používá. Potřebuje `Pillow` (`instalace.md`).
+1. `python3 -I tools/pole_zapisu.py mrizka <klic> [x0,y0,x1,y1]` nakreslí snímek (nebo jeho část) s mřížkou v pixelech do
+   `pracovni/pole_zapisu/`. Prohlédni si ho a odečti rámečky.
+2. Napiš `pracovni/pole.json`, pole v pořadí, v jakém se mají procházet šipkami (může v něm být víc zápisů):
+   `{"<klic>": [{"id": "otec", "label": "Otec", "boxes": [[830, 590, 1110, 800]], "cs": ["kováře Václava Nováka"], "orig": ["Václav Novák, kovář"]}]}`.
+   Slova opiš přesně z `prepisy.json`, i s „(?)“. Opakují-li se v textu, napiš před ně okolí: `"matka ‖Marie"`.
+3. `python3 -I tools/pole_zapisu.py zapis pracovni/pole.json` vše zkontroluje a uloží; při jediné chybě neuloží nic. Kontrolní
+   obrázky s rámečky **si vždy prohlédni**, nástroj nepozná rámeček kolem cizího slova.
+- Stačí 5–8 polí: datum, dům, jméno, rodiče, kmotři nebo svědci. Pole, u kterého si místem nejsi jistý, vynech.
+- Čteš přitom zápis znovu zblízka: najdeš-li chybu v přepisu, oprav nejdřív ji (`matriky.md` → Sporná čtení).
+- Po opravě přepisu změněná slova přestanou být klikací; `kontrola.py` řekne, který zápis označit znovu.
 
 ## Zveřejnění na Cloudflare (výchozí, zdarma)
 Nasazování i přenos jsou zdarma bez limitu; brána běží před každým souborem a to se počítá do 100 000 požadavků denně
@@ -181,7 +196,8 @@ zkus v `launch.json` `"runtimeExecutable": "node"` a `"runtimeArgs": ["web/node_
   `.htaccess` ignoruje, je web otevřený všem a kontrola to ohlásí. Jiný server bez Apache (statický hosting bez
   `.htaccess`, nginx bez Dockeru) bránu nemá – web se žijícími tam nenahrávej; nabídni Cloudflare, Netlify nebo Docker.
 - Docker: `web/Dockerfile` (build Astro → nginx s `nginx.conf` z `nginx.sablona.conf`). Před buildem image vždy `npm run data`.
-  Bez Node.js na počítači: `python3 -I tools/export_web.py --nasazeni`, pak `docker build` ve `web/` (Astro se sestaví v image).
+  Bez Node.js na počítači: `python3 -I tools/export_web.py --nasazeni`, pak `docker build` ve `web/` (Astro se sestaví v image);
+  zápisy pak mají jen výřez bez lupy a klikacích slov.
 - Přestavba nechává na disku starý image bez tagu (stovky MB). Po `docker build` smaž jen starý image tohoto webu:
   ```
   OLD=$(docker images -q rodokmen-web:latest); docker build -t rodokmen-web .

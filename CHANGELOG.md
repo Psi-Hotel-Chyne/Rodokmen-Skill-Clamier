@@ -6,6 +6,25 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 1.5.0 – 22. 12. 2026
+
+Zápis z matriky si teď rodina na webu projde slovo po slovu. Projekt aktualizuj, pak `npm run data` a web znovu sestav.
+
+**Nové**
+- **Prohlížeč zápisů:** každý snímek jde přiblížit a posouvat myší, prstem i z klávesnice, na stránce zápisu i v okně
+  u osoby.
+- **Klikací slova:** klikneš v překladu na „syn kováře Václava Nováka“ a snímek přejede na to místo a orámuje ho.
+  Funguje to i obráceně, klikem do snímku. Slova se u zápisu nejdřív označí: `pole_zapisu.py`, návod v `web.md`. Bez
+  označení má zápis jen lupu, nic dalšího se kvůli tomu dělat nemusí.
+- `kontrola.py` upozorní, když po opravě přepisu označená slova nesedí.
+- Ukázková rodina má u dvou zápisů nakreslené stránky matriky, na kterých si to jde vyzkoušet.
+
+**Opravy**
+- Přepis na webu ukazuje všechny řádky. Řádky bez `[názvu sloupce]` dřív potichu vynechal, takže zápis psaný souvislým
+  textem neměl přepis žádný.
+- „Dům čp. 38“ se na webu nezdvojí na „Dům dům č. 38“.
+- Okno se zápisem se zavře až po dokončení animace.
+
 ## 1.4.5 – 22. 12. 2026
 
 **Opravy**

@@ -42,7 +42,8 @@ book, a richer data model, stricter research rules and more sources.*
 
 ## Co z toho budete mít
 - **Rodokmen, kterému se dá věřit.** U každého údaje je zdroj: snímek z matriky s vyznačeným zápisem, přepis
-  a překlad. Co je jisté, pravděpodobné, nebo jen z vyprávění, je na první pohled vidět.
+  a překlad. Klik na slova překladu ukáže místo, kde stojí v matrice. Co je jisté, pravděpodobné, nebo jen
+  z vyprávění, je na první pohled vidět.
 - **Web, který rodina opravdu čte.** Vějíř předků, příběhy rodů, mapa obcí, domy na starých mapách, „co prožili“
   a vzpomínky. Každý si vybere, kdo je („Kdo jsi?“), a web mu píše „tvůj prapradědeček“.
 - **Kniha, která zůstane v rodině.** PDF k tisku a kroužkové vazbě pro ty, kdo web neotevřou.
@@ -83,7 +84,7 @@ Matriky jsou online jen do určitého data: narození starší než 100 let, sň
 restartujte. Claude na začátku práce sám řekne, když vyjde nová verze, a rozpracovaný projekt nabídne aktualizovat;
 data i vlastní úpravy zůstanou.
 
-**Aktuální verze: 1.4.5 (22. 12. 2026).** Opravy z původního skillu jsou převzaté po verzi 0.12.5 včetně. Změny
+**Aktuální verze: 1.5.0 (22. 12. 2026).** Opravy z původního skillu jsou převzaté po verzi 0.12.5 včetně. Změny
 po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
 
 ## Co je jinak než v původním skillu
@@ -107,7 +108,7 @@ rodokmenu (230 předků, 92 sezení) a změny míří hlavně na tři věci:
 | Velký projekt | sezení navazují přes `STAV.md`, velká kola s pomocníky | navíc víc sezení vedle sebe: role, předávání, validační kola, mapa mezer |
 | Prameny | matriky, noviny, gruntovní knihy, policejní přihlášky a další | navíc staré mapy, letecké snímky, jmenný index PM Genealogie, databáze padlých; přesnější postup pro skici, RÚIAN a hroby |
 | Data | osoby, zápisy, místa, příběh | navíc vzpomínky, domy, časová osa, kontext, příjmení, žijící příbuzní |
-| Web | úvodní stránka s ukázkou všeho a podstránky | pět částí, „Kdo jsi?“, Doplnit, anglická verze |
+| Web | úvodní stránka s ukázkou všeho a podstránky | pět částí, „Kdo jsi?“, Doplnit, anglická verze, zápisy s klikacími slovy na snímku |
 | Kniha | není | tištěná rodinná kniha (PDF A4) |
 | Žijící lidé | pravidla v návodu, ochrana při exportu do GEDCOM | navíc je hlídá kontrola dat a stavba webu, i když u člověka chybí poznámka „Žijící“ |
 | Nasazení | Cloudflare, Netlify, Apache, vlastní server | na Cloudflare brána jako Worker se schránkou Doplnit; ostatní zůstávají |
@@ -230,7 +231,7 @@ a **Doplnit** (+): příbuzný pošle vzpomínku, opravu nebo fotku do schránky
 | **Místa: mapa obcí** | **Stránka obce s domy** |
 | ![Mapa míst s rody a sňatky](docs/matrika/mista.png) | ![Stránka obce Holice](docs/matrika/misto.png) |
 | **Domy: tehdy a dnes** | |
-| ![Domy v Holicích s posuvníkem mezi starou mapou a leteckým snímkem](docs/matrika/dum.png) | |
+| ![Domy v Holicích s posuvníkem mezi starou mapou a leteckým snímkem](docs/matrika/dum.png) | ![Zápis křtu: klik na otce v překladu ukáže jeho jméno na snímku matriky](docs/matrika/zapis.png) |
 
 <img src="docs/matrika/mobil.png" alt="Stránka osoby na telefonu" width="260" align="right">
 

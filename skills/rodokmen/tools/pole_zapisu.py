@@ -212,7 +212,7 @@ def zapis(file):
             + "\n ]}" for k, r in data.items()) + "\n}\n")
     os.replace(tmp, DATA)
     for key, im in hotovo:
-        print(f"{key}: uloženo {len(data[key]['fields'])} míst; zkontrolujte: {kontrolni(key, im, data[key]['fields'])}")
+        print(f"{key}: uloženo {len(data[key]['fields'])} míst; prohlédni si {kontrolni(key, im, data[key]['fields'])}")
 
 
 def nahled(key):

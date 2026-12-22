@@ -3,6 +3,7 @@
 //. Order: what and when, who is in it,
 // the scan (ScanViewer.astro), the Czech reading, then the transcription and the archive
 // citation folded away. Archive signatures never enter the reading flow.
+import Pencil from './Pencil.astro';
 import ScanViewer from './ScanViewer.astro';
 import { fullImg, img, link } from '../../lib/links';
 import { who } from '../../lib/people';
@@ -58,7 +59,11 @@ const H = page ? 'h1' : 'h2';
     )}
     {size
       ? <ScanViewer entry={entry} w={size[0]} h={size[1]} fields={fields} lang={lang} />
-      : entry.img && <img class="rec-plain" src={img(entry.key)} alt={t('rec.crop_alt', { title: entry.title })} />}
+      : entry.img && (
+        <figure class="rec-plain">
+          <img src={img(entry.key)} alt={t('rec.crop_alt', { title: entry.title })} /><Pencil boxes={entry.boxes} />
+        </figure>
+      )}
     <div class="rec-read">
       <section>
         <Say>{t('rec.says')}</Say>

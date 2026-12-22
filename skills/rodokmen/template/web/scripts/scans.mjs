@@ -61,7 +61,10 @@ function readMarks(project) {
   if (!existsSync(file)) return {};
   try {
     const all = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
-    const usable = (f) => f && [f.cs, f.orig, f.boxes].every(Array.isArray) && f.boxes.length;
+    const phrase = (p) => typeof p === 'string' || (Array.isArray(p) && typeof p[0] === 'string' && Number.isInteger(p[1]));
+    const box = (b) => Array.isArray(b) && b.length === 4 && b.every(Number.isFinite);
+    const usable = (f) => f && [f.cs, f.orig, f.boxes].every(Array.isArray) && [...f.cs, ...f.orig].every(phrase)
+      && f.boxes.length > 0 && f.boxes.every(box);
     return Object.fromEntries(Object.entries(all).filter(([, m]) => Array.isArray(m?.fields) && m.fields.every(usable)));
   } catch {
     console.warn('web: data/pole_zapisu.json nejde přečíst (poškozený JSON), zápisy budou bez klikacích slov.');

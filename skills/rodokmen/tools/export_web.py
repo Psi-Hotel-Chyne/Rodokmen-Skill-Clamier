@@ -774,6 +774,12 @@ def main():
 
     gated = login_files(cfg)
 
+    # Čisté snímky prohlížeče dělá až web/scripts/scans.mjs (npm run data). Kdo web sestaví jen z tohoto exportu, nesmí
+    # zveřejnit snímek, který mezitím z dat vyřadil nebo ořízl; bez scans.json ukáže web výřez s rámečkem.
+    shutil.rmtree(os.path.join(WEB, "public", "img", "z"), ignore_errors=True)
+    if os.path.exists(os.path.join(gen_dir, "scans.json")):
+        os.remove(os.path.join(gen_dir, "scans.json"))
+
     copied = 0
     # rámečky už nakreslené do public/zdroje (klíč → rámečky): překreslit jen snímky, jejichž rámečky se změnily.
     # Dřív se po každé změně data/zvyrazneni.json (každý ramecek.py) překreslovaly všechny plné snímky s rámečky

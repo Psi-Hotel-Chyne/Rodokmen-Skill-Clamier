@@ -21,11 +21,12 @@ const UNSURE_WORD = /([\p{L}\p{N}][\p{L}\p{N}.…’'-]*)\s*\(\?\)/gu;   // "Loh
 export function plainHtml(text: string | null | undefined, lang: Lang): string {
   return esc(text)
     .replace(/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/g, (_, d, m, y) => `${+d}.${NBSP}${CZ_MONTHS[+m - 1] ?? m + '.'} ${y}`)
-    // "čp." reads "dům č.", declined after a preposition ("z čp. 247" → "z domu č. 247").
-    .replace(/(^|[^\p{L}])(dům|domě|domu)\s+čp\.\s*/giu, `$1$2 č.${NBSP}`)
-    .replace(/(^|[^\p{L}])(z|ze|do|od|u)\s+čp\.\s*/giu, `$1$2 domu č.${NBSP}`)
-    .replace(/(^|[^\p{L}])(v|ve)\s+čp\.\s*/giu, `$1v domě č.${NBSP}`)
-    .replace(/(^|[^\p{L}])na\s+čp\.\s*/giu, `$1na domě č.${NBSP}`)
+    // "čp." reads "dům č.", declined after a preposition ("z čp. 247" → "z domu č. 247"). A spot may start right at
+    // "čp.": its private-use character (lib/spots.ts) stays in front of the replaced words.
+    .replace(/(^|[^\p{L}])(dům|domě|domu)\s+([\ue000-\uefff]?)čp\.\s*/giu, `$1$2 $3č.${NBSP}`)
+    .replace(/(^|[^\p{L}])(z|ze|do|od|u)\s+([\ue000-\uefff]?)čp\.\s*/giu, `$1$2 $3domu č.${NBSP}`)
+    .replace(/(^|[^\p{L}])(v|ve)\s+([\ue000-\uefff]?)čp\.\s*/giu, `$1v $3domě č.${NBSP}`)
+    .replace(/(^|[^\p{L}])na\s+([\ue000-\uefff]?)čp\.\s*/giu, `$1na $2domě č.${NBSP}`)
     .replace(/čp\.\s*/g, `dům č.${NBSP}`)
     .replace(/†\s*/g, 'zemř. ')
     .replace(/(^|\s)\*\s*(?=\d)/g, '$1nar. ')

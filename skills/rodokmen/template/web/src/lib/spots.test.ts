@@ -46,6 +46,15 @@ test('a spot survives the plain-language rewrites; an uncertain word in it is no
   assert.deepEqual(caption('corrected since', f, 1), { words: '', unsure: false });
 });
 
+test('a spot that starts at "čp." does not change how the house number reads', () => {
+  for (const text of ['v čp. 7', 'V čp. 7', 'v domě čp. 7', 'Dům čp. 7', 'z čp. 7', 'na čp. 7', 'čp. 7']) {
+    const f = [field('dum', ['čp. 7'])];
+    const html = spotsHtml(plainHtml(markSpots(text, f, 'cs'), 'cs'), f);
+    assert.match(html, /class="spot"/);
+    assert.equal(html.replace(/<[^>]+>/g, ''), plainHtml(text, 'cs'));
+  }
+});
+
 test('a changed phrase loses only its own spot; markup in a phrase stays text', () => {
   const f = [field('a', ['<b>Jan</b>']), field('b', ['Holice'])];
   assert.equal(findSpots('<b>Jan</b> z Holic', f, 'cs').length, 1);
@@ -83,6 +92,12 @@ test('copyScans: no marks file, a full scan cut differently, a missing crop, an 
   const read = (f: string) => JSON.parse(readFileSync(join(dir, 'web/src/generated', f), 'utf8'));
   assert.deepEqual(read('scans.json'), { a: [300, 100], b: [600, 200] });
   assert.deepEqual(read('pole_zapisu.json'), {});
+  const entry = (cs: unknown) => ({ w: 300, h: 100, fields: [{ id: 'x', label: 'X', cs, orig: [], boxes: [[0, 0, 1, 1]] }] });
+  mkdirSync(join(dir, 'data'));
+  put('data/pole_zapisu.json', JSON.stringify({ a: entry(['Jan', ['Jan', 1]]), b: entry([null]), c: entry([1]), d: entry([['Jan']]) }));
+  console.log = () => {}; console.warn = () => {};
+  try { copyScans(pathToFileURL(join(dir, 'web') + sep)); } finally { console.warn = warn; console.log = log; }
+  assert.deepEqual(Object.keys(read('pole_zapisu.json')), ['a']);
   assert.equal(warned.length, 1);
   assert.match(warned[0], /vyrezy\/c\.jpg/);
   rmSync(dir, { recursive: true });

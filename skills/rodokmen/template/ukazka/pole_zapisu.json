@@ -1,0 +1,20 @@
+{
+ "ukazka_krest_jan_novak_1890": {"w": 2400, "h": 1500, "fields": [
+  {"id": "datum", "label": "Datum narození", "cs": ["14. února 1890"], "orig": ["14. února 1890"], "boxes": [[0.0462, 0.3973, 0.1321, 0.4873]]},
+  {"id": "dum", "label": "Číslo domu", "cs": ["v domě čp. 112"], "orig": ["112"], "boxes": [[0.1671, 0.4, 0.2033, 0.4373]]},
+  {"id": "dite", "label": "Dítě", "cs": ["Jan"], "orig": ["Jan"], "boxes": [[0.2317, 0.3947, 0.2687, 0.4333]]},
+  {"id": "otec", "label": "Otec", "cs": ["kováře Václava Nováka"], "orig": ["Václav Novák, kovář v Holicích"], "boxes": [[0.3404, 0.394, 0.4629, 0.534]]},
+  {"id": "matka", "label": "Matka", "cs": ["Barbory"], "orig": ["Barbora"], "boxes": [[0.545, 0.394, 0.62, 0.436]]},
+  {"id": "dedecek", "label": "Otec matky", "cs": ["dcery Františka Malého z Ostřetína (?)"], "orig": ["dcera Františka Malého z Ostřetína (?)"], "boxes": [[0.5429, 0.444, 0.6837, 0.594]]},
+  {"id": "kmotri", "label": "Kmotři", "cs": ["rolník Josef Urban a jeho manželka Anna"], "orig": ["Josef Urban, rolník, a Anna, jeho manželka"], "boxes": [[0.7692, 0.3927, 0.9071, 0.5427]]}
+ ]},
+ "ukazka_snatek_jan_novak_josefa_pokorna_1919": {"w": 2400, "h": 1500, "fields": [
+  {"id": "datum", "label": "Datum sňatku", "cs": ["20. června 1919"], "orig": ["20. června 1919"], "boxes": [[0.045, 0.398, 0.1367, 0.4847]]},
+  {"id": "zenich", "label": "Ženich", "cs": ["Jan Novák, kovář z Holic čp. 112"], "orig": ["Jan Novák, kovář v Holicích 112"], "boxes": [[0.1737, 0.394, 0.3633, 0.486]]},
+  {"id": "vek_zenicha", "label": "Věk ženicha", "cs": ["29 let"], "orig": ["29 let"], "boxes": [[0.1742, 0.4933, 0.2313, 0.5327]]},
+  {"id": "nevesta", "label": "Nevěsta", "cs": ["Josefu"], "orig": ["Josefa"], "boxes": [[0.445, 0.396, 0.5033, 0.4447]]},
+  {"id": "otec", "label": "Otec nevěsty", "cs": ["dceru Josefa Pokorného, sedláka z Dolní Rovně čp. 7"], "orig": ["dcera Josefa Pokorného, sedláka v Dolní Rovni 7"], "boxes": [[0.4446, 0.4447, 0.66, 0.5353]]},
+  {"id": "vek_nevesty", "label": "Věk nevěsty", "cs": ["čtyřiadvacetiletou"], "orig": ["24 let"], "boxes": [[0.445, 0.5433, 0.5017, 0.584]]},
+  {"id": "svedci", "label": "Svědci", "cs": ["rolník Václav Král a nevěstin otec"], "orig": ["Václav Král, rolník; Josef Pokorný"], "boxes": [[0.7529, 0.3933, 0.8779, 0.544]]}
+ ]}
+}

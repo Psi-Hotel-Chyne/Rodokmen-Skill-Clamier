@@ -225,7 +225,8 @@ dialog.drawer::backdrop { background: var(--scrim-soft); }
 .who { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0 0 var(--sp-5); }
 .who a { font: 500 var(--fs-small)/1 var(--font-sans); padding: 7px var(--sp-3); border: 1px solid var(--rule); border-radius: var(--r-pill); text-decoration: none; color: var(--ink-2); }
 .who a:hover { border-color: var(--accent); color: var(--accent); }
-.rec-plain { display: block; max-width: 100%; height: auto; margin: 0 auto var(--sp-6); border: 1px solid var(--rule); }
+.rec-plain { position: relative; width: fit-content; max-width: 100%; margin: 0 auto var(--sp-6); }
+.rec-plain img { display: block; max-width: 100%; height: auto; }
 .seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: var(--r-1); overflow: hidden; }
 .seg button { min-height: 36px; padding: 0 var(--sp-4); border: 0; background: transparent; color: var(--ink-2); font: 600 var(--fs-meta)/1 var(--font-sans); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }

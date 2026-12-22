@@ -98,6 +98,12 @@ matrik, aby kniha byla k nalezení pro celý rozsah; bez nich vezme rozsah z ná
 `{"<klic>": {"boxes": [[x0, y0, x1, y1]], "status": "ok", "note": ""}}` – zlomky šířky/výšky obrázku `vyrezy/<klic>.jpg`.
 Zapisuje `ramecek.py`. Rámeček má obepnout celý čtený zápis (ne jen jméno).
 
+## `pole_zapisu.json` (volitelné)
+`{"<klic>": {"w": 2400, "h": 1500, "fields": [{"id": "otec", "label": "Otec", "boxes": [[x0, y0, x1, y1]],
+"cs": ["syn kováře Václava Nováka"], "orig": ["Václav Novák, kovář"]}]}}` – která slova překladu (`cs`) a přepisu (`orig`) patří
+ke kterému místu snímku (`boxes` jsou zlomky šířky a výšky). Zapisuje jen `pole_zapisu.py` (`web.md` → Klikací slova
+u zápisů), ručně ho neupravuj.
+
 ## `mista.json`
 `{"Holice": {"re": "Holic", "dotaz": "Holice, Česko", "lat": 50.066, "lon": 15.986}}` – `re` je regulární výraz hledaný
 ve faktech osob (kmen slova, aby sedělo skloňování: „Holic“ najde Holice i v Holicích). Spravuje `mista.py`.

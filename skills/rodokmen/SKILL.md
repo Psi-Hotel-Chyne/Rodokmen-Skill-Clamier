@@ -256,6 +256,8 @@ Postup, nastavení a hlášky v `reference/web.md`. Nezapomeň:
 - `data/web.json`: název, úvod, kontakt a **přihlašovací otázka a odpověď** (web je jen pro rodinu).
 - Po každé změně dat `npm run data && npm run build`; hlášky `POZOR: nefunkční odkaz` oprav hned, po větším kole
   zkontroluj i texty úvodu (`uvod`, `zajimavosti_na_uvodu`).
+- **Klikací slova u zápisů** (klik na „syn kováře Václava“ ukáže to místo na snímku) nabídni, až web stojí;
+  začni nejbližšími předky (`reference/web.md` → Klikací slova u zápisů).
 - Před zveřejněním projdi s uživatelem `reference/soukromi.md` (žijící lidé, hlášky `CITLIVÉ` z `kontrola.py`;
   schválené do `web.json` → `citlive_schvaleno`).
 
@@ -291,7 +293,7 @@ v `reference/sprava.md`. **Nic sám neposílej.**
 
 ## Soubory projektu
 `data/`: `STAV.md` (vstupní bod), `osoby.py` (předci, `LINES`, `SIDE`, `ISSUES`, `HYPOTEZY`, `SAME`), `zaznamy.json`,
-`svazky.json`, `prepisy.json`, `zvyrazneni.json`, `research_log.md` (deník), `udaje_od_rodiny.md`, `archivni_dotazy.md`,
+`svazky.json`, `prepisy.json`, `zvyrazneni.json`, `pole_zapisu.json`, `research_log.md` (deník), `udaje_od_rodiny.md`, `archivni_dotazy.md`,
 `zajimavosti.md`, `pribeh.md` (a `pribeh_<rod>.md`, témata `jak_se_zilo_<slug>.md`), `web.json`, `dokumenty.json`, `mista.json`, volitelně `vzpominky.json`,
 `domy.json`, `casova_osa.json`, `koreny.json`, `kontext.json` (formát `reference/data.md`), `sdileni.json` (souhlas se sdílením a co už odešlo),
 `STAV_archiv.md` (starší odrážky ze `STAV.md`). Dál `vyrezy/`
@@ -322,6 +324,7 @@ celou stránku v plném rozlišení neotvírej (jde po dlaždicích, archiv by z
 | `ged_import.py`, `ftb_export.py` | rodinný strom (GEDCOM, záloha MyHeritage); `--ged-id` vazba osob na strom (`ged`, `uid`) – `data.md` |
 | `ged_export.py` | export rodokmenu do GEDCOM (ZIP s obrázky, `--slozka` rozbalený; do MyHeritage s obrázky jen přes Family Tree Builder) – `data.md` |
 | `vyrez.py`, `ramecek.py`, `overit.py` | výřez zápisu (zlomky stránky), rámeček (zlomky výřezu, `--pozn` poznámka), ověření čtení na dvou polovinách |
+| `pole_zapisu.py` | klikací slova zápisu na webu: mřížka k odečtení míst, kontrola a uložení (`web.md`) |
 | `zapis.py` | zápis do `data/*.json` a odkazů `r` v `osoby.py` beze změny formátu |
 | `mista.py` | místa pro mapu (OpenStreetMap) |
 | `napady.py` | náměty na zajímavosti z dat |

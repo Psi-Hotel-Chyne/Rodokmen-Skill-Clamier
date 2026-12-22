@@ -96,8 +96,13 @@ def test_every_accepted_answer_opens_the_gate_and_dropped_pictures_go(projekt):
     img = projekt / "web" / "public" / "img"
     img.mkdir(parents=True, exist_ok=True)
     (img / "vyrazena.jpg").write_bytes(b"x")
+    ciste, velikosti = img / "z" / "vyrazena.jpg", projekt / "web" / "src" / "generated" / "scans.json"
+    for f in (ciste, velikosti):
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("{}", encoding="utf-8")
     code, out = spust(projekt, "export_web.py")
     assert code == 0, out
+    assert not ciste.exists() and not velikosti.exists()   # web sestavený jen z exportu nesmí ukázat starý čistý snímek
     otisky = [hashlib.sha256(f"rodokmen:{x}".encode()).hexdigest() for x in ("alik", "alicek")]
     web = projekt / "web"
     nginx = (web / "nginx.conf").read_text(encoding="utf-8")
