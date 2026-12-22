@@ -7,6 +7,8 @@ Použití (z kořene projektu):
       Vypíše: hlavičku svazku, jeho zápisy z data/zaznamy.json (klíč, snímek, datum, název; výřez/zdroj/přepis),
       řádky deníku data/research_log.md (svazek nebo jeho signatura, u snímku i číslo snímku) a soubory v pracovni/.
       Kód 0 = něco nalezeno (vypsané řádky deníku projdi: řádek může snímek jen zmínit), 1 = nic, 2 = špatné použití.
+      Řádky, kde snímek stojí u jiného svazku, jsou zvlášť na konci a do kódu se nepočítají.
+      Snímek v názvu souboru = číslo za sn/sk, jinak první číslo za svazkem (0058_vyrez_57.jpg je snímek 58).
 """
 import json, os, re, sys
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
@@ -29,12 +31,16 @@ def slovo(cislo, text):
     return re.search(rf"(?<![\w]){re.escape(cislo)}(?![\w])", text) is not None
 
 
-def ma_snimek(n, text):
-    """Číslo snímku jen v údaji o snímcích (sn. 12, sk. 105–107), ne kdekoli v řádku: malá čísla jsou v deníku všude."""
+def ma_snimek(n, text, od=0, do=None):
+    """Číslo snímku jen v údaji o snímcích (sn. 12, sk. 105–107), ne kdekoli v řádku: malá čísla jsou v deníku všude.
+    od, do = část řádku, ve které údaj musí stát; „zbývá“ a „asi“ se hledají i před ní."""
+    do = len(text) if do is None else do
     if not n.isdigit():
-        return slovo(n, text)
+        return slovo(n, text[od:do])
     for m in re.finditer(r"(?<!\w)(?:sn|sk|snímky|snímek|snímků)\.?\s", text):
-        pred, za = text[max(0, m.start() - 15):m.start()].lower(), text[m.end():m.end() + 80]
+        if not od <= m.start() < do:
+            continue
+        pred, za = text[max(0, m.start() - 15):m.start()].lower(), text[m.end():min(m.end() + 80, do)]
         if re.search(r"asi|zbýv|nečten|nepřečt|odhad|≈|~", pred) or za.lstrip()[:1] in "~≈":
             continue   # odhad nebo zbytek k hledání, ne přečtený snímek
         seg = re.sub(r"\([^)]*(\)|$)", "", za)
@@ -50,6 +56,63 @@ def stejny(a, b):
     return a == b or (a.isdigit() and b.isdigit() and int(a) == int(b))
 
 
+def signatura(s):
+    return (re.search(r"sign\.\s*([^,(]+)", str(s.get("svazek", ""))) or [None, ""])[1].strip()
+
+
+def snimek_souboru(zbytek):
+    """Číslo snímku z cesty za označením svazku. Další čísla jsou rok, folio, strana nebo pořadí výřezu."""
+    m = re.search(r"(?<![^\W_])(?:sn|sk)[ ._]?(\d+)", zbytek, re.I) or re.search(r"(\d+)", zbytek)
+    return int(m[1]) if m else None
+
+
+def oznaceni(i, s):
+    """Jak se svazek v deníku píše: id a signatura. Signatura z pouhého čísla jen jako „sign. 12“, jinak by seděla na snímek."""
+    sig = signatura(s)
+    return [i] + ([f"sign. {sig}" if sig.isdigit() else sig] if sig else [])
+
+
+def u_svazku(moje, text, svazky):
+    """Části (od, do) řádku deníku, které patří svazku (moje = jeho označení): od něj k označení jiného svazku.
+    Řádek bez jiného svazku platí celý; [] = svazek v něm není."""
+    def mista(slova):
+        return [m.span() for w in slova for m in re.finditer(rf"(?<!\w){re.escape(w)}(?!\w)", text, re.I)]
+    vlastni = mista(moje)
+    if not vlastni:
+        return []
+    cizi = mista({w for i, s in svazky.items() for w in oznaceni(i, s)} - set(moje))
+    cizi += [m.span() for m in re.finditer(r"(?<!\w)[a-z]{2,6}_\d{3,}(?!\w)", text)]   # i svazek mimo svazky.json
+    # „IX 9“ uvnitř cizí signatury „Z IX 9“ není náš svazek; cizí „IX 9“ uvnitř naší není cizí
+    vlastni = [v for v in vlastni if not any(a <= v[0] and v[1] <= b and b - a > v[1] - v[0] for a, b in cizi)]
+    cizi = [c for c in cizi if not any(c[0] < b and a < c[1] for a, b in vlastni)]
+    if vlastni and not cizi:
+        return [(0, len(text))]
+    return [(a, min([c[0] for c in cizi if c[0] > a], default=len(text))) for a, _ in vlastni]
+
+
+def rozdel_radky(moje, snimek, svazky):
+    """Řádky deníku ke svazku (a snímku), nejnovější první: (jeho, ty, kde snímek stojí u jiného svazku)."""
+    jeho, jinde = [], []
+    for l, c in radky_deniku():
+        casti = u_svazku(moje, l, svazky)
+        if casti and (not snimek or any(ma_snimek(snimek, l, *cast) for cast in casti)):
+            jeho.insert(0, radek(c))
+        elif casti and ma_snimek(snimek, l):
+            jinde.insert(0, radek(c))
+    return jeho, jinde
+
+
+def vypis_radky(radky):
+    if radky:
+        print("\n".join(radky[:MAX]) + (f"\n  … a {len(radky) - MAX} dalších" if len(radky) > MAX else ""))
+
+
+def vypis_jinde(radky):
+    if radky:
+        print("  snímek stojí v řádku u jiného svazku (nepočítá se jako přečtený):")
+        vypis_radky(radky)
+
+
 def soubory(i, snimek):
     """Soubory v pracovni/ ke svazku (a snímku): pracovni/mza_1234/16.png i pracovni/mza_1234_16.png."""
     out = []
@@ -57,7 +120,8 @@ def soubory(i, snimek):
         for f in files:
             rel = os.path.relpath(os.path.join(base, f), ROOT).replace(os.sep, "/")
             m = re.search(re.escape(i) + r"(?!\d)(.*)", rel, re.I)
-            if m and (not snimek or (re.search(rf"(?<!\d)0*{int(snimek)}(?!\d)", m[1]) if snimek.isdigit() else slovo(snimek, rel))):
+            zbytek = m and re.sub(re.escape(i) + r"(?!\d)", " ", m[1], flags=re.I)   # mza_1234/mza_1234_16.png
+            if m and (not snimek or (snimek_souboru(zbytek) == int(snimek) if snimek.isdigit() else slovo(snimek, rel))):
                 out.append(rel)
     return sorted(out)
 
@@ -90,6 +154,7 @@ def main():
         sys.exit(2)
     hledane, snimek = args[0], (args[1].strip() if len(args) == 2 else None)
     svazky, zaz, prepisy = jload("svazky.json", {}), jload("zaznamy.json", []), jload("prepisy.json", {})
+    svazky = {i: s for i, s in svazky.items() if isinstance(s, dict)}
     if hledane in svazky:
         ids = [hledane]
     else:
@@ -99,7 +164,7 @@ def main():
     nalezeno = False
     for i in ids:
         s = svazky[i]
-        sig = (re.search(r"sign\.\s*([^,]+)", str(s.get("svazek", ""))) or [None, ""])[1].strip()
+        sig = signatura(s)
         print(f"svazek {i}" + (f" (sign. {sig})" if sig else "") + (f" {s.get('url')}" if s.get("url") else ""))
         nalezeno = nalezeno or not snimek   # u snímku musí něco najít i pod hlavičkou svazku
         for z in zaz:
@@ -111,23 +176,20 @@ def main():
                   f"[výřez {'ano' if os.path.exists(os.path.join(ROOT, 'vyrezy', f'{k}.jpg')) else 'ne'}, "
                   f"zdroj {'ano' if os.path.exists(os.path.join(ROOT, 'zdroje', f'{k}.jpg')) else 'ne'}, "
                   f"přepis {'ano' if k in prepisy else 'ne'}]")
-        rows = []
-        for l, c in radky_deniku():
-            if (slovo(i, l) or (sig and slovo(sig, l))) and (not snimek or ma_snimek(snimek, l)):
-                rows.insert(0, radek(c))   # nejnovější první
-        print("\n".join(rows[:MAX]) + (f"\n  … a {len(rows) - MAX} dalších" if len(rows) > MAX else ""))
+        rows, jinde = rozdel_radky(oznaceni(i, s), snimek, svazky)
+        vypis_radky(rows)
         nalezeno = nalezeno or bool(rows)
         obrazky = soubory(i, snimek)
         nalezeno = nalezeno or bool(obrazky)
         vypis_souboru(obrazky)
+        vypis_jinde(jinde)
     if not ids:   # svazek ještě není v svazky.json (rejstřík, kniha jen listovaná): aspoň deník a soubory
-        rows = [radek(c) for l, c in radky_deniku()
-                if slovo(hledane.lower(), l.lower()) and (not snimek or ma_snimek(snimek, l))][::-1]
+        rows, jinde = rozdel_radky([hledane], snimek, svazky)
         print(f"svazek „{hledane}“ není v data/svazky.json" + ("; deník:" if rows else ", ani v deníku nic"))
-        if rows:
-            print("\n".join(rows[:MAX]) + (f"\n  … a {len(rows) - MAX} dalších" if len(rows) > MAX else ""))
+        vypis_radky(rows)
         obrazky = soubory(hledane, snimek)
         vypis_souboru(obrazky)
+        vypis_jinde(jinde)
         nalezeno = bool(rows or obrazky)
     sys.exit(0 if nalezeno else 1)
 

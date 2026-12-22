@@ -113,7 +113,7 @@ Základní smyčka pro každou osobu:
    rejstřík, začni jím.
 4. **Nejdřív zjisti, jestli už snímek nemáš:** `python3 -I tools/precteno.py <id svazku nebo signatura> [snímek]` (bez sítě)
    najde zápisy, výřezy, přepisy, řádky deníku a soubory v `pracovni/`. Kód 1 = nic, stahuj. Kód 0 = vypsané řádky
-   projdi: deník snímek někdy jen zmíní (rozsah, který zbývá, nebo jiný svazek ve stejném řádku), ne přečte. U archivů
+   projdi: deník snímek někdy jen zmíní (rozsah, který zbývá), ne přečte, a soubor je stažený, ne vždy přečtený. U archivů
    s denním limitem (ZA Opava, MZA) vždy. **Stáhni snímek** do `pracovni/<svazek>/` a nech ho tam.
    Najdi zápis, **přečti ho sám ze snímku** (přiblíž si výřez v plném rozlišení).
 5. **Zapiš nález** (vždy všech 6 kroků, i když to zdržuje):

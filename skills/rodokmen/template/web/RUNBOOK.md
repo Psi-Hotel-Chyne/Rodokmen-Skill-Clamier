@@ -1,266 +1,271 @@
-# web: runbook
+# Web: provozní příručka
 
-The family site of the rodokmen skill ("Matrika" design). Everything it shows comes from `../data/` through
-`npm run data`; site texts are in `src/i18n/`, site settings in `../data/web.json`.
+Rodinný web skillu rodokmen (vzhled „Matrika“). Všechno, co ukazuje, pochází z `../data/` přes `npm run data`;
+texty rozhraní jsou v `src/i18n/`, nastavení webu v `../data/web.json`.
 
-**Private.** The data includes living relatives. It goes online only behind the family login (see "Family login"),
-and only when the owner says so. A git remote, if any, must be a private repository.
+**Soukromé.** V datech jsou žijící příbuzní. Na internet jde web jen za rodinným přihlášením (viz „Rodinné přihlášení“)
+a jen když to majitel řekne. Případný git remote musí být soukromý repozitář.
 
-## Run it
+Komentáře v kódu webu jsou anglicky, příručky a hlášky česky.
 
-From `web/` (Windows, Git Bash or PowerShell):
+## Spuštění
+
+Ze složky `web/`:
 
 ```bash
-npm install          # once, or after package.json changes
-npm run data         # refresh the export (writes src/data/site.json, src/generated/, public/img|zdroje)
-npm run dev          # http://127.0.0.1:4340, reloads on save
+npm install          # jednou, nebo po změně package.json
+npm run data         # obnoví export (zapíše src/data/site.json, src/generated/, public/img|zdroje)
+npm run dev          # http://127.0.0.1:4340, po uložení se sám obnoví
 ```
 
-In Claude Code: `.claude/launch.json` config `web` starts the dev server on port 4340, config `web-nahled`
-serves the last build (`dist/`) on port 4341 (search only works there, see below).
+V Claude Code: `web` v `.claude/launch.json` spustí vývojový server na portu 4340, `web-nahled` ukáže poslední
+sestavený web (`dist/`) na portu 4341 (jen tam funguje hledání, viz níže).
 
-`npm run build` writes the static site to `dist/`; `npm run preview` serves `dist/` on the same port;
-`npm run nahled` does data, build and preview in one go. The build ends by writing the search index
-(`dist/pagefind/`, a few seconds); `npm run dev` has no index, so its search box says to use the built site. `npm test` checks the relationship engine, the login gate and that every Strom card shows what the person page shows
-(same portrait, photos, AI clips, memories). That last check reads `dist/`, so build first:
-`npm run data && npm run build && npm test`. Plain Node, no extra packages.
+`npm run build` sestaví statický web do `dist/`, `npm run preview` ho ukáže na stejném portu, `npm run nahled` udělá
+data, sestavení i náhled najednou. Sestavení na konci zapíše index hledání (`dist/pagefind/`, pár sekund); `npm run dev`
+index nemá, proto tam hledání odkáže na sestavený web. `npm test` kontroluje výpočet příbuznosti, přihlašovací bránu
+a to, že karta ve Stromu ukazuje totéž co stránka osoby (stejný portrét, fotky, oživené fotky, vzpomínky). Poslední
+kontrola čte `dist/`, takže nejdřív sestav: `npm run data && npm run build && npm test`. Stačí Node, žádné další balíky.
 
-## Where things live
+## Co kde je
 
-| What | Where |
+| Co | Kde |
 |---|---|
-| Pages (thin, one per language) | `src/pages/` (Czech) and `src/pages/en/` (English, same path segments) |
-| Page bodies shared by both languages | `src/views/` |
-| Frame: head, header, tab bar, picker | `src/layouts/Base.astro`, `src/components/` |
-| UI text | `src/i18n/cs.ts` and `src/i18n/en.ts` (identical keys) |
-| Colours, type, spacing, motion | `src/styles/tokens.css` (components use tokens, never raw colours) |
-| Shell behaviour (picker, nudge, transitions) | `src/scripts/shell.ts` |
-| Person pages (`/osoba/<slug>/`) | `src/views/PersonView.astro` (ancestors), `LivingView.astro` (living: name, birth year, family only), parts in `src/components/person/`, behaviour (record drawer, photos) in `src/scripts/person.ts` |
-| Strom (`/strom/`, `?osoba=<slug>`) | `src/views/StromView.astro` (drawn at build time, no JS needed), behaviour in `src/scripts/strom.ts`, geometry, labels and markup shared by both in `src/lib/fan-core.ts`, the page's data slice in `src/lib/fan-data.ts`, styles `src/styles/strom.css` |
-| Card under the fan | `src/components/strom/PersonCard.astro`, built once per person as a partial page `/strom/karta/<slug>/` and fetched on re-root; it reuses the person page parts in `src/components/person/` (PersonHead, PersonSummary, LifeList, FamilyBlock, PhotoPrints) |
-| Místa (`/mista/`, `?obec=<slug>`) | `src/views/MistaView.astro` (drawn at build time), behaviour in `src/scripts/mista.ts`, projection and markup shared by both in `src/lib/map-core.ts`, the page's data slice and each village's layout (`GEO`: region, label offset) in `src/lib/map-data.ts`, styles `src/styles/mista.css` |
-| Relief picture under the map | `public/mista/relief.webp` + `src/lib/relief.json`, made by `tools/build_relief.py` (see below) |
-| Village pages (`/misto/<slug>/`) | `src/views/MistoView.astro`; houses and their cadastral crops come from the export's `houses.domy` |
-| Doby timeline (`/pribehy/doby/`, `?rok=1866`) | `src/views/DobyView.astro`, behaviour `src/scripts/doby.ts`, lives and ages `src/lib/time-core.ts` (shared), data `src/lib/time-data.ts`, styles `src/styles/doby.css` |
-| Era pages (`/doba/<id>/`) and the era set | `src/views/DobaView.astro`; eras and their boundaries `src/lib/eras-core.ts`, texts and events `src/lib/eras.ts` (from `doby.json` and the timeline export), event card `src/components/doby/EventCard.astro` |
-| Who is what to whom | `src/lib/relations.ts` + `graph.ts` (from parent and spouse links), words in `src/i18n/relations.ts`; per-viewer texts are built in `src/lib/people.ts` and swapped in by `ftApplyViewer` in `Base.astro` |
-| Family memories ("Vzpomínky", high on the person page; also living pages, and a list on the Příběhy hub) | Text in `../data/vzpominky.json` (one entry per memory: who it is about, who told it, when, words, source round); English drafts in `preklady/vzpominky.en.json`; rendered by `src/components/person/Memories.astro`. A new memory goes there, not into the person's note in `osoby.py`; `tools/kontrola.py` checks the file |
-| AI-animated photos (person pages only, in "Fotky a dokumenty") | List in `src/data/animace.json` (photo key, clip file, which person pages show it, tool, year, `added` day for Co přibylo, optional note, optional `cover`: a frame of the clip in `public/animace/` shown on the print and in Co přibylo instead of the photo, the lightbox still opens on the photo; the file is not in the git-dated export, so `added` is written by hand); clips in `public/animace/` (re-encoded H.264 about 300 KB: `ffmpeg -i in.mp4 -an -c:v libx264 -preset slow -crf 23 -pix_fmt yuv420p -movflags +faststart out.mp4`); originals and captions in `dokumenty/<datum>_animace/`. **No text inside the clip** (no end card, caption or any burned-in text; the "Oživeno AI, 2026" card added that day was removed again). The AI notice lives only in the page around the video. The print gets a play mark and "Oživená fotka (AI)", the lightbox opens on the original with a "Původní fotka / Oživená (AI)" switch (the clip loops until "Původní fotka" is pressed or the photo is closed;and the AI label (`clip.*` keys). Code: `PhotoPrints.astro` (`clips` prop, set only by `PersonView`), `clipPlayer` in `src/scripts/person.ts`, styles in `components.css`. Strom card and Archiv photos show no clips |
-| Life rows, mentions, plain language | `src/lib/events.ts`, `mentions.ts`, `dates.ts`, `plain.ts`, `places.ts` (add a village's "v …" form there) |
-| Every internal link | `src/lib/links.ts` |
-| Domů (`/`) | `src/views/HomeView.astro`, picks in `src/lib/home-data.ts` (oldest ancestor, anniversary candidates, newest entries, featured zajímavost, open question), anniversary for today's date in `src/scripts/home.ts`, styles `src/styles/home.css` |
-| Příběhy hub, Zajímavosti, Jména | `src/views/PribehyView.astro`, `ZajimavostiView.astro` (`/pribehy/zajimavosti/#<id>`), `JmenaView.astro` (`/pribehy/jmena/#<id>`); cards and their facets `src/lib/facts.ts`, `src/components/pribehy/FactCard.astro`; sub-nav `src/components/SubNav.astro`; styles `src/styles/pribehy.css` |
-| Lineage stories (`/pribeh/<line slug>/`, `?osoba=`) | `src/views/PribehView.astro`; Markdown to chapters (a small renderer, no package) in `src/lib/stories.ts`, key to URL slug in `src/lib/story-keys.ts`; period images per chapter in `STORY_IMAGES` there; rail and `?osoba=` in `src/scripts/pribeh.ts` |
-| Archiv (`/archiv/`, `zapisy/`, `fotky/`, `hledame/`, `co-pribylo/`; the old `jak-to-vime/` redirects to Zápisy) | `src/views/ArchivView.astro`, `ZapisyView.astro`, `FotkyView.astro`, `HledameView.astro`, `NovinkyView.astro` (days built in `src/lib/novinky.ts`); data (records index, year strip, photos, coverage grid) in `src/lib/archive.ts`; coverage grid `src/components/archiv/Coverage.astro`; filters `src/scripts/filter.ts`, year strip `src/scripts/zapisy.ts`; styles `src/styles/archiv.css` |
-| One register entry (`/zapis/<key>/`) | `src/views/ZapisView.astro`; the entry's content `src/components/person/RecordBody.astro` (also inside the drawer's `<template>`, `RecordTemplate.astro`). Pages without the template (home, records index) fetch it from this page when a row is clicked. The scan is `ScanViewer.astro` with `src/scripts/scan-viewer.ts`; an entry with marked fields also has clickable words (`src/lib/spots.ts`), see "Marked fields" below |
-| Search | button in `src/components/SiteHeader.astro`, form `src/components/SearchBox.astro`, dialog in `Base.astro`, page `/hledat/` (`src/views/HledatView.astro`), behaviour `src/scripts/search.ts`; the index is written after each build by `integrations/pagefind.mjs`. Pages join the index with `data-pagefind-body` and say what they are with `data-pagefind-meta="typ:person|story|place|record"` (the result groups) |
-| English versions of the long texts | `preklady/` (stories `pribeh*.en.md`, `zajimavosti.en.json`, `jmena.en.json`, `doby.en.json`, `vzpominky.en.json`); read by `src/lib/translations.ts`, states and counting in `src/lib/preklady-core.mjs`; the note on English pages is `src/components/TrNote.astro`. See "English texts" below |
-| Family login gate (Cloudflare) | `brana/worker.js`, shared helpers `brana/spolecne.js` (the Workers runtime allows only handlers as exports of the main file), tests `brana/worker.test.mjs`, settings `wrangler.jsonc`; old-address table written by `integrations/redirects.mjs` into `dist/presmerovani.json`. See "Family login" below |
-| Doplnit (memory, photo or correction from family) | The (+) in `src/components/SiteHeader.astro` opens `/doplnit/`: `src/views/DoplnitView.astro` (form and waiting list), behaviour `src/scripts/doplnit.ts`, thank-you page `src/views/DekujemeView.astro` (`/doplnit/dekujeme/`); the gate stores submissions in Cloudflare KV; download script `scripts/doplneni.mjs`. See "Doplnit inbox" below |
-| Export (gitignored, written by `npm run data`) | `src/data/site.json`, `src/generated/*.md`, `public/img/`, `public/zdroje/` |
-| Era data and pictures (tracked; written by hand or by your own scripts) | `src/data/doby.json`, `public/doby/`, `public/domy/`, `public/osa/` |
-| Fonts | npm packages `@fontsource-variable/literata` and `/source-sans-3` (weight-only files), wired in `astro.config.mjs` (self-hosted, no font CDN); `src/fonts/` holds the Czech-trimmed Latin Extended-A files and the static "Literata Title" cut for page titles (token `--font-title`), made by `python -I -X utf8 web/tools/fonts_cz.py` (fontTools): run it again after updating a font package |
-| Clean scans for the record viewer | `public/img/z/<key>.jpg` (gitignored), copied from `../zdroje/` (or `../vyrezy/`) by `npm run data`; sizes in `src/generated/scans.json`, marked fields in `src/generated/pole_zapisu.json` (`scripts/scans.mjs`); `public/zdroje/` has the red box burned in |
-| Small photo copies | `public/img/s/<key>-480.webp` and `-960.webp` (gitignored), made for new or changed photos by `npm run data` (`scripts/thumbs.mjs`, ImageMagick); listed in `src/generated/thumbs.json` and used through `lib/thumbs.ts` / `printSrc` for prints, cameos and the gallery; the photo viewer still opens the full JPG. Without them the site shows the full JPGs |
+| Stránky (tenké, jedna na jazyk) | `src/pages/` (česky) a `src/pages/en/` (anglicky, stejné části adresy) |
+| Obsah stránek společný oběma jazykům | `src/views/` |
+| Rám: hlavička, lišta, výběr osoby | `src/layouts/Base.astro`, `src/components/` |
+| Texty rozhraní | `src/i18n/cs.ts` a `src/i18n/en.ts` (stejné klíče) |
+| Barvy, písmo, rozestupy, pohyb | `src/styles/tokens.css` (komponenty berou tokeny, nikdy přímé barvy) |
+| Chování rámu (výběr osoby, nápověda, přechody) | `src/scripts/shell.ts` |
+| Stránky osob (`/osoba/<slug>/`) | `src/views/PersonView.astro` (předkové), `LivingView.astro` (žijící: jen jméno, rok narození, rodina), části v `src/components/person/`, chování (okno se zápisem, fotky) v `src/scripts/person.ts` |
+| Strom (`/strom/`, `?osoba=<slug>`) | `src/views/StromView.astro` (kreslí se při sestavení, bez JavaScriptu), chování `src/scripts/strom.ts`, geometrie, popisky a značky společné oběma `src/lib/fan-core.ts`, data stránky `src/lib/fan-data.ts`, styly `src/styles/strom.css` |
+| Karta pod vějířem | `src/components/strom/PersonCard.astro`, pro každou osobu jednou jako část stránky `/strom/karta/<slug>/`, načte se po přesunutí vějíře; používá části stránky osoby ze `src/components/person/` (PersonHead, PersonSummary, LifeList, FamilyBlock, PhotoPrints) |
+| Místa (`/mista/`, `?obec=<slug>`) | `src/views/MistaView.astro` (kreslí se při sestavení), chování `src/scripts/mista.ts`, projekce a značky společné oběma `src/lib/map-core.ts`, data stránky a umístění obcí (`GEO`: oblast, posun popisku) `src/lib/map-data.ts`, styly `src/styles/mista.css` |
+| Reliéf pod mapou | `public/mista/relief.webp` a `src/lib/relief.json`, vyrábí je `tools/build_relief.py` (viz „Když něco nejde“) |
+| Stránky obcí (`/misto/<slug>/`) | `src/views/MistoView.astro`; domy a výřezy jejich map jsou v exportu v `houses.domy` |
+| Časová osa Doby (`/pribehy/doby/`, `?rok=1866`) | `src/views/DobyView.astro`, chování `src/scripts/doby.ts`, životy a věk `src/lib/time-core.ts` (společné), data `src/lib/time-data.ts`, styly `src/styles/doby.css` |
+| Stránky dob (`/doba/<id>/`) a jejich seznam | `src/views/DobaView.astro`; doby a jejich hranice `src/lib/eras-core.ts`, texty a události `src/lib/eras.ts` (z `doby.json` a exportu časové osy), karta události `src/components/doby/EventCard.astro` |
+| Kdo je komu kým | `src/lib/relations.ts` a `graph.ts` (z vazeb na rodiče a partnery), slova v `src/i18n/relations.ts`; texty podle návštěvníka skládá `src/lib/people.ts` a vyměňuje `ftApplyViewer` v `Base.astro` |
+| Vzpomínky rodiny (nahoře na stránce osoby, i u žijících, a seznam v Příbězích) | text v `../data/vzpominky.json` (každá vzpomínka zvlášť: o kom je, kdo ji vyprávěl, kdy, slova, kolo, ze kterého je); anglické překlady `preklady/vzpominky.en.json`; vykresluje `src/components/person/Memories.astro`. Nová vzpomínka patří sem, ne do poznámky osoby v `osoby.py`; soubor kontroluje `tools/kontrola.py` |
+| Fotky oživené AI (jen na stránkách osob, ve „Fotky a dokumenty“) | seznam `src/data/animace.json`, pravidla viz „Oživené fotky“ níže |
+| Řádky života, zmínky, běžná řeč | `src/lib/events.ts`, `mentions.ts`, `dates.ts`, `plain.ts`, `places.ts` (sem přidej tvar obce „v …“) |
+| Všechny vnitřní odkazy | `src/lib/links.ts` |
+| Domů (`/`) | `src/views/HomeView.astro`, výběr obsahu `src/lib/home-data.ts` (nejstarší předek, výročí, nejnovější zápisy, zajímavost, otevřená otázka), výročí pro dnešní datum `src/scripts/home.ts`, styly `src/styles/home.css` |
+| Příběhy, Zajímavosti, Jména | `src/views/PribehyView.astro`, `ZajimavostiView.astro` (`/pribehy/zajimavosti/#<id>`), `JmenaView.astro` (`/pribehy/jmena/#<id>`); karty a jejich třídění `src/lib/facts.ts`, `src/components/pribehy/FactCard.astro`; podnabídka `src/components/SubNav.astro`; styly `src/styles/pribehy.css` |
+| Rodové příběhy (`/pribeh/<slug rodu>/`, `?osoba=`) | `src/views/PribehView.astro`; převod Markdownu na kapitoly (malý vlastní, bez balíku) `src/lib/stories.ts`, klíč na adresu `src/lib/story-keys.ts`; dobové obrázky ke kapitolám tamtéž v `STORY_IMAGES`; postranní lišta a `?osoba=` v `src/scripts/pribeh.ts` |
+| Archiv (`/archiv/`, `zapisy/`, `fotky/`, `hledame/`, `co-pribylo/`; starý `jak-to-vime/` vede na Zápisy) | `src/views/ArchivView.astro`, `ZapisyView.astro`, `FotkyView.astro`, `HledameView.astro`, `NovinkyView.astro` (dny skládá `src/lib/novinky.ts`); data (seznam zápisů, pás let, fotky, přehled pokrytí) `src/lib/archive.ts`; přehled pokrytí `src/components/archiv/Coverage.astro`; filtry `src/scripts/filter.ts`, pás let `src/scripts/zapisy.ts`; styly `src/styles/archiv.css` |
+| Jeden zápis (`/zapis/<klic>/`) | `src/views/ZapisView.astro`; obsah zápisu `src/components/person/RecordBody.astro` (i uvnitř `<template>` okna, `RecordTemplate.astro`). Stránky bez šablony (Domů, seznam zápisů) si ho po kliknutí načtou z této stránky. Snímek je `ScanViewer.astro` a `src/scripts/scan-viewer.ts`; zápis s označenými poli má i klikací slova (`src/lib/spots.ts`), viz „Označená pole“ |
+| Hledání | tlačítko v `src/components/SiteHeader.astro`, formulář `src/components/SearchBox.astro`, okno v `Base.astro`, stránka `/hledat/` (`src/views/HledatView.astro`), chování `src/scripts/search.ts`; index zapisuje po každém sestavení `integrations/pagefind.mjs`. Stránka se do indexu hlásí přes `data-pagefind-body` a svůj druh uvádí v `data-pagefind-meta="typ:person\|story\|place\|record"` (skupiny výsledků) |
+| Anglické verze dlouhých textů | `preklady/` (příběhy `pribeh*.en.md`, `zajimavosti.en.json`, `jmena.en.json`, `doby.en.json`, `vzpominky.en.json`); čte je `src/lib/translations.ts`, stavy a počty `src/lib/preklady-core.mjs`; poznámka na anglických stránkách `src/components/TrNote.astro`. Viz „Anglické texty“ |
+| Brána rodinného přihlášení (Cloudflare) | `brana/worker.js`, společné funkce `brana/spolecne.js` (Cloudflare dovolí z hlavního souboru vyvézt jen obsluhu požadavků), testy `brana/worker.test.mjs`, nastavení `wrangler.jsonc`; převod starých adres zapisuje `integrations/redirects.mjs` do `dist/presmerovani.json`. Viz „Rodinné přihlášení“ |
+| Doplnit (vzpomínka, fotka nebo oprava od rodiny) | (+) v `src/components/SiteHeader.astro` otevře `/doplnit/`: `src/views/DoplnitView.astro` (formulář a co čeká), chování `src/scripts/doplnit.ts`, poděkování `src/views/DekujemeView.astro` (`/doplnit/dekujeme/`); brána ukládá do Cloudflare KV, stahuje `scripts/doplneni.mjs`. Viz „Schránka Doplnit“ |
+| Export (mimo git, zapisuje `npm run data`) | `src/data/site.json`, `src/generated/*.md`, `public/img/`, `public/zdroje/` |
+| Data a obrázky dob (v gitu; ručně nebo vlastním skriptem) | `src/data/doby.json`, `public/doby/`, `public/domy/`, `public/osa/` |
+| Písma | npm balíky `@fontsource-variable/literata` a `/source-sans-3` (jen soubory s tloušťkou), zapojené v `astro.config.mjs` (z vlastního webu, žádná cizí adresa); v `src/fonts/` jsou česky zmenšené soubory Latin Extended-A a řez „Literata Title“ pro nadpisy stránek (token `--font-title`). Vyrábí je `python3 -I web/tools/fonts_cz.py` (fontTools), po aktualizaci balíku s písmem spusť znovu |
+| Čisté snímky pro prohlížeč zápisů | `public/img/z/<klic>.jpg` (mimo git), kopíruje je `npm run data` ze `../zdroje/` (nebo `../vyrezy/`); rozměry v `src/generated/scans.json`, označená pole v `src/generated/pole_zapisu.json` (`scripts/scans.mjs`); v `public/zdroje/` je červený rámeček vypálený do obrázku |
+| Malé kopie fotek | `public/img/s/<klic>-480.webp` a `-960.webp` (mimo git), pro nové a změněné fotky je dělá `npm run data` (`scripts/thumbs.mjs`, ImageMagick); seznam `src/generated/thumbs.json`, používají se přes `lib/thumbs.ts` / `printSrc` v náhledech, medailonech a galerii; prohlížeč fotek otevírá plný JPG. Bez nich web ukazuje plné JPG |
 
-## Where the data comes from
+### Oživené fotky
+- `src/data/animace.json`: klíč fotky, soubor klipu, na kterých stránkách osob se ukáže, nástroj, rok, den přidání `added`
+  pro Co přibylo (soubor není v exportu s daty z gitu, proto se píše ručně), případně poznámka a `cover`: snímek klipu
+  v `public/animace/`, který se na náhledu a v Co přibylo ukáže místo fotky (velký náhled se vždy otevře na fotce).
+- Klipy jsou v `public/animace/`, H.264 kolem 300 KB:
+  `ffmpeg -i in.mp4 -an -c:v libx264 -preset slow -crf 23 -pix_fmt yuv420p -movflags +faststart out.mp4`.
+  Originály a popisky patří do `dokumenty/<datum>_animace/`.
+- **V klipu nesmí být žádný text** (závěrečná karta, titulek ani jiný vypálený text). Že jde o AI, říká jen stránka
+  kolem videa: náhled má značku přehrání a „Oživená fotka (AI)“, velký náhled se otevře na originálu s přepínačem
+  „Původní fotka / Oživená (AI)“ (klip se opakuje, dokud ho návštěvník nepřepne nebo nezavře) a popisek AI (klíče `clip.*`).
+- Kód: `PhotoPrints.astro` (vlastnost `clips`, nastavuje ji jen `PersonView`), `clipPlayer` v `src/scripts/person.ts`,
+  styly v `components.css`. Karta ve Stromu ani fotky v Archivu klipy neukazují.
 
-`npm run data` runs `../tools/export_web.py`, which writes straight into this folder, then checks that `site.json`
-has `schemaVersion` 2 or higher. Pages read only the structured fields of the export contract
-(`tools/export_struktura.py` docstring); they never parse fact strings. `npm run data -- --jen-kopie` skips the
-export and only checks, for when a research round has just exported.
+## Odkud jsou data
 
-**Land-book entries** (gruntovní / pozemkové knihy) are records like the register entries, with `"druh": "G"` in
-`data/zaznamy.json` plus `"folio"` (the leaf, "fol. 97") and `"cteno"`: `"sken"` (read on the archive scan) or `"opis"`
-(known only from another researcher's transcription, for example a local historian's website). They get the same crop, box and transcription and
-show on `/zapis/<key>/`, in the person's evidence and on Zápisy (filter "Gruntovní kniha", a flat bar in the year strip),
-never on Doby or "Dnes před N lety". A fact that cites "G 594 fol. 97" links to the entry with that folio.
-`tools/kontrola.py` refuses a "doc" person whose only cited records are `opis` land-book entries.
+`npm run data` spustí `../tools/export_web.py`, který zapisuje rovnou do této složky, a pak ověří, že `site.json` má
+`schemaVersion` 2 nebo vyšší. Stránky čtou jen strukturovaná pole exportu (popis v `tools/export_struktura.py`), nikdy
+nerozebírají texty faktů. `npm run data -- --jen-kopie` export přeskočí a jen kontroluje (když ho kolo bádání právě udělalo).
 
-**Marked fields** (click a phrase, the scan flies to it) live in `../data/pole_zapisu.json`: for each entry which words of
-the reading and the transcription belong to which boxes on the scan. Entries that are not in the file have
-the same viewer with zoom only; an entry without a scan has none. To mark one (needs Pillow), from the project root:
-`python -I -X utf8 tools/pole_zapisu.py mrizka KEY` draws the scan with a pixel grid, then `... zapis FILE.json` checks
-the marks, draws a proof picture to look at and saves (format: `tools/pole_zapisu.py --help`). If you correct an entry
-in `data/prepisy.json` or cut its scan again, `npm test` and `tools/kontrola.py` name the entry whose marks no longer
-fit; until it is marked again, the changed phrase stops being clickable (after a new scan shape, all of them).
+**Zápisy z gruntovních a pozemkových knih** jsou zápisy jako z matriky, s `"druh": "G"` v `data/zaznamy.json` a navíc
+`"folio"` (list, „fol. 97“) a `"cteno"`: `"sken"` (čteno na snímku archivu), nebo `"opis"` (známé jen z přepisu jiného
+badatele, třeba z webu místního historika). Mají stejný výřez, rámeček i přepis a jsou na `/zapis/<klic>/`, v dokladech
+osoby a v Zápisech (filtr „Gruntovní kniha“, plochý proužek v pásu let), nikdy v Dobách ani v „Dnes před N lety“. Fakt,
+který cituje „G 594 fol. 97“, odkazuje na zápis s tímto listem. `tools/kontrola.py` odmítne osobu ve stavu „doc“, která
+cituje jen zápisy `opis`.
 
-**"Přidáno" dates and Co přibylo (`/archiv/co-pribylo/`) come from git, nothing is kept by hand.** The export
-(`tools/export_pridano.py`, called by `export_web.py`) reads the history of the five data files in one `git log` and
-one `git cat-file` pass: every person, register entry, photo, house and timeline card gets `added`, the day of the
-commit it first appeared in (not committed yet: the export day), and name or proof-status corrections to people
-become `changes`. Without git the site builds without dates and the export prints a `POZOR` line. An optional
-note per day goes in `data/novinky.json`: `{"2026-11-13": {"cs": "…", "en": "…"}}`.
+**Označená pole** (klik na slova, snímek na ně přejede) jsou v `../data/pole_zapisu.json`: která slova překladu a přepisu
+patří ke kterému místu snímku. Zápis, který v souboru není, má stejný prohlížeč jen s lupou; zápis bez snímku nemá žádný.
+Jak zápis označit: `reference/web.md` ve skillu → Klikací slova u zápisů, tvar vstupu `tools/pole_zapisu.py --help`.
+Po opravě zápisu v `data/prepisy.json` nebo novém ořezu snímku řekne `npm test` i `tools/kontrola.py`, které značky už
+nesedí; dokud zápis neoznačíš znovu, změněná slova nejsou klikací (po změně tvaru snímku žádná).
 
-**Then/now pictures in the house cards** (village pages). `python -I -X utf8 tools/dnes_domy.py` (from the project
-root) takes every house in `data/domy.json` that has a map crop and control points (`mapa.georef`), downloads one ČÚZK
-aerial photo through the network brake (open data, CC BY 4.0, credited "ČÚZK, year"), aligns it to the crop and
-writes `public/domy/dnes/<crop>.jpg` and `src/data/dnes_domy.json`. It fetches only what is missing; `--znovu`
-refetches all (a new ČÚZK photo: also update `ZDROJ` in the tool), `<house id>` refetches one (after its crop or
-control points change). A house without an entry keeps the plain picture. Its tests are in the
-skill's repository (`tests/export/test_dnes_domy.py`).
+**Data „Přidáno“ a Co přibylo (`/archiv/co-pribylo/`) jsou z gitu, ručně se nic nevede.** Export (`tools/export_pridano.py`,
+volá ho `export_web.py`) přečte historii pěti datových souborů: každá osoba, zápis, fotka, dům a karta časové osy dostane
+`added`, den commitu, ve kterém se poprvé objevila (ještě necommitnuté: den exportu), a opravy jmen nebo stavu doložení
+jdou do `changes`. Bez gitu se web sestaví bez dat a export vypíše řádek `POZOR`. Poznámku ke dni můžeš přidat do
+`data/novinky.json`: `{"2026-11-13": {"cs": "…", "en": "…"}}`.
 
-**Village map, then and now** (`/misto/<slug>/mapa/`, linked from the houses section of each village page that has
-a mapped house). `src/views/MapaView.astro` + `src/scripts/mapa.ts`, Leaflet 1.9.4 (npm, pinned). The same houses
-and control points as the slider; the family label comes from `src/lib/house-family.ts` (tested). This is the one
-place where visitors' browsers load something from outside the site: map tiles from ČÚZK
-(`ags.cuzk.gov.cz/arcgis1/rest/services/ORTOFOTO_WM` and `ZTM_WM`, open data, CC BY 4.0). ČÚZK moved its tile
-addresses in 2023 and will again: when the map turns grey, find the new Web Mercator tile service on
-`ags.cuzk.gov.cz` and update `CUZK`/`BASES` in `src/scripts/mapa.ts`. The house crops still show without tiles.
+**Tehdy a dnes v kartách domů** (stránky obcí). `python3 -I tools/dnes_domy.py` (z kořene projektu) vezme každý dům
+v `data/domy.json`, který má výřez mapy a vlícovací body (`mapa.georef`), přes brzdu stáhne jeden letecký snímek ČÚZK
+(otevřená data, CC BY 4.0, uvedeno „ČÚZK, rok“), srovná ho s výřezem a zapíše `public/domy/dnes/<vyrez>.jpg`
+a `src/data/dnes_domy.json`. Stahuje jen to, co chybí; `--znovu` stáhne vše (nový snímek ČÚZK: uprav i `ZDROJ` v nástroji),
+`<id domu>` jen jeden (po změně výřezu nebo bodů). Dům bez záznamu má jen obyčejný obrázek. Testy jsou v repozitáři
+skillu (`tests/export/test_dnes_domy.py`).
 
-Under the crops on the "then" side lies the 2nd military survey (1836 to 1840 in Moravia and Silesia), one stored
-picture per village in `public/mapa/stara/<slug>.webp`, listed in `src/data/stara_mapa.json` with three corners and
-placed like the crops. Source: CENIA's WMS `gis.cenia.cz/mapcache/II_vojenske_mapovani` ("no conditions apply";
-credit line `mapa.attr_old` in `src/i18n/`, as UJEP asks). Nothing is loaded from CENIA by visitors. A new village or
-a house whose crop moves: from the project root run `python -I -X utf8 tools/stara_mapa.py` (only missing or changed
-villages; `--znovu` for all, or a village slug for one), then build. The service publishes only in S-JTSK, so the tool
-converts coordinates itself (tested in the skill's `tests/export/test_stara_mapa.py` on a RÚIAN address point). The map is coarse: it
-reads well at village zoom and goes soft at house zoom, where the crops take over. Sheet seams of the original are
-visible in places. A sharper layer (the imperial prints) needs ČÚZK's permission.
+**Mapa obce, tehdy a dnes** (`/misto/<slug>/mapa/`, odkaz z části o domech u obce, která má dům na mapě).
+`src/views/MapaView.astro` a `src/scripts/mapa.ts`, Leaflet 1.9.4 (npm, pevná verze). Domy a vlícovací body jsou stejné
+jako u posuvníku; popisek rodiny dává `src/lib/house-family.ts` (s testy). Jen tady si prohlížeč návštěvníka něco stahuje
+odjinud: dlaždice map ČÚZK (`ags.cuzk.gov.cz/arcgis1/rest/services/ORTOFOTO_WM` a `ZTM_WM`, otevřená data, CC BY 4.0).
+ČÚZK adresy dlaždic v roce 2023 změnil a zase je změní: když mapa zešedne, najdi na `ags.cuzk.gov.cz` novou službu ve
+Web Mercatoru a uprav `CUZK`/`BASES` v `src/scripts/mapa.ts`. Výřezy domů se ukazují i bez dlaždic.
 
-Per-device choices are in the browser's localStorage: `ft-viewer` (who picked "Kdo jsi?"), `ft-nudge` (the
-first-visit hint was shown; it appears 1.5 s after the first page loads, or at the first scroll). Language is in the URL (`/en/…`). One theme only: day (no night mode).
+Pod výřezy na straně „tehdy“ leží II. vojenské mapování (na Moravě a ve Slezsku 1836–1840), pro každou obec jeden uložený
+obrázek `public/mapa/stara/<slug>.webp`, v `src/data/stara_mapa.json` se třemi rohy a umístěný jako výřezy. Zdroj: WMS
+CENIA `gis.cenia.cz/mapcache/II_vojenske_mapovani` (bez podmínek; text zdroje `mapa.attr_old` v `src/i18n/` podle přání
+UJEP). Návštěvníci z CENIA nic nestahují. Nová obec nebo posunutý výřez domu: z kořene projektu
+`python3 -I tools/stara_mapa.py` (jen chybějící a změněné obce; `--znovu` všechny, slug obce jen jednu) a pak web sestav.
+Služba umí jen S-JTSK, souřadnice proto nástroj převádí sám (ověřeno na adresním bodu RÚIAN v testu skillu
+`tests/export/test_stara_mapa.py`). Mapa je hrubá: v měřítku obce se čte dobře, u domu je rozmazaná a přebírají to
+výřezy. Místy jsou vidět spoje listů originálu. Ostřejší podklad (císařské otisky) potřebuje souhlas ČÚZK.
 
-## English texts
+Volby návštěvníka jsou v localStorage prohlížeče: `ft-viewer` (kdo si vybral „Kdo jsi?“) a `ft-nudge` (nápověda při první
+návštěvě už byla; ukáže se 1,5 s po načtení první stránky nebo při prvním posunu). Jazyk je v adrese (`/en/…`). Vzhled je
+jen jeden, denní.
 
-UI text is translated in `src/i18n/en.ts`. The long texts (the two lineage stories, the zajímavosti, Jména, the era
-texts and picture captions) have English versions in `preklady/`, written as drafts for the owner to read.
+## Anglické texty
 
-- Every unit has `"stav": "draft"` (stories: `stav: draft` in the front matter). When the owner has read and approved
-  one, change it to `"ok"`. English pages show "Draft translation, not checked yet." while anything on the page is a
-  draft, and "only in Czech so far" where a text has no English version (that text keeps `lang="cs"`).
-- `"zdroj"` is a fingerprint of the Czech the translation was made from. If research changes the Czech, the build
-  and `npm run preklady` list that text as "out of date"; update the English, then re-stamp it:
-  `npm run preklady -- --razitko <id>` (the ids are in the list, e.g. `fact:nejstarsi-predek-1720`).
-- A new Czech text (a new zajímavost, surname, era or story) shows up as "untranslated" until an entry is added to
-  the matching file; `npm run preklady -- --razitko` then stamps every entry that has no fingerprint yet.
-- Every build prints one line: `English texts: N checked, N draft, N out of date, N untranslated`.
+Texty rozhraní překládá `src/i18n/en.ts`. Dlouhé texty (rodové příběhy, zajímavosti, Jména, texty dob a popisky obrázků)
+mají anglické verze v `preklady/`, psané jako návrh, který si majitel přečte.
+
+- Každý kus má `"stav": "draft"` (příběhy `stav: draft` v hlavičce). Když ho majitel přečte a schválí, změň ho na `"ok"`.
+  Anglická stránka ukazuje „Draft translation, not checked yet.“, dokud je na ní něco ve stavu draft, a „only in Czech so
+  far“ tam, kde anglická verze chybí (ten text má `lang="cs"`).
+- `"zdroj"` je otisk češtiny, ze které překlad vznikl. Když bádání češtinu změní, sestavení i `npm run preklady` text
+  uvedou jako „out of date“; uprav angličtinu a otisk obnov: `npm run preklady -- --razitko <id>` (id jsou ve výpisu,
+  třeba `fact:nejstarsi-predek-1720`).
+- Nový český text (zajímavost, příjmení, doba, příběh) je „untranslated“, dokud do příslušného souboru nepřidáš záznam;
+  `npm run preklady -- --razitko` pak dá otisk všem záznamům, které ho ještě nemají.
+- Každé sestavení vypíše jeden řádek: `English texts: N checked, N draft, N out of date, N untranslated`.
 
 ## Hosting
-`data/web.json` → `"hosting"` says where the site runs. **cloudflare** (default): the Worker gate below
-(`brana/worker.js`): family question, family link, Doplnit inbox; `npm run nasadit-cloudflare` creates the KV store and
-sets the secrets from `web.json` → `prihlaseni`. **netlify**, **server** (Docker/CapRover) and **apache**: the older
-cookie gate made by `tools/export_web.py` (`public/prihlaseni.html`, `netlify/edge-functions/brana.js`, `nginx.conf`,
-`apache.htaccess`); commands `npm run nasadit`, `npm run deploy-caprover`, `npm run pripravit-apache`, then
-`npm run overit -- --url …`. Off Cloudflare there is no Doplnit inbox and no family link, so the (+) button is hidden.
+Kde web běží, říká `data/web.json` → `"hosting"`. **cloudflare** (výchozí): brána popsaná níže (`brana/worker.js`) s rodinnou
+otázkou, rodinným odkazem a schránkou Doplnit; `npm run nasadit-cloudflare` založí úložiště KV a nastaví tajné hodnoty
+z `web.json` → `prihlaseni`. **netlify**, **server** (Docker/CapRover) a **apache**: starší brána s cookie, kterou vyrábí
+`tools/export_web.py` (`public/prihlaseni.html`, `netlify/edge-functions/brana.js`, `nginx.conf`, `apache.htaccess`);
+příkazy `npm run nasadit`, `npm run deploy-caprover`, `npm run pripravit-apache`, pak `npm run overit -- --url …`. Mimo
+Cloudflare není schránka Doplnit ani rodinný odkaz, tlačítko (+) je proto skryté.
 
-## Family login
+## Rodinné přihlášení
 
-Without the cookie the gate serves only `OPEN_FILES` (`brana/spolecne.js`): the login page's title font and 1922 postcard in `public/dvere/`, and the favicon, home-screen icons and `site.webmanifest`, which phones fetch without cookies. A new file the login page needs goes into that list (`worker.test.mjs` checks the page loads nothing else). The page footer links to Odhlásit (`components/SiteFooter.astro`).
+Na webu jsou žijící příbuzní, proto je na Cloudflare za rodinným přihlášením. `brana/worker.js` běží před každým souborem
+(`run_worker_first` ve `wrangler.jsonc`): bez správné cookie ukáže každá adresa přihlašovací stránku (česky, pod `/en/`
+anglicky). Dovnitř vedou dvě cesty, obě dají stejnou podepsanou cookie (prohlížeč ji nepřečte, platí rok): rodinná otázka,
+nebo rodinný odkaz. `/odhlasit/` odhlásí, odkaz je v patičce (`components/SiteFooter.astro`). Staré adresy prvního webu se
+přesměrují ještě před bránou.
 
-The site holds living relatives, so on Cloudflare it sits behind a family login. `brana/worker.js` runs before
-every file (`run_worker_first` in `wrangler.jsonc`): without the right cookie every address shows the login page
-(Czech, or English under `/en/`). Two ways in, both giving the same signed cookie (the browser cannot read it, valid a
-year): the family question, or the family link. `/odhlasit/` logs out. Old addresses of the first site are redirected
-before the gate.
+Bez cookie vydá brána jen `OPEN_FILES` (`brana/spolecne.js`): písmo nadpisu a obrázek přihlašovací stránky v `public/dvere/`,
+ikonu webu, ikony na plochu a `site.webmanifest`, které telefony stahují bez cookie. Nový soubor, který přihlašovací
+stránka potřebuje, přidej do tohoto seznamu (`worker.test.mjs` kontroluje, že stránka nic jiného nenačítá).
 
-Nothing secret is in the repo or in `dist/`. Cloudflare secrets, set from `web/` (the first `wrangler` run asks to
-log in to Cloudflare in the browser; `npx wrangler@4 secret list` shows which are set):
+Nic tajného není v repozitáři ani v `dist/`. Tajné hodnoty Cloudflare se nastavují z `web/` (první spuštění `wrangler`
+požádá o přihlášení ke Cloudflare v prohlížeči; co je nastavené, ukáže `npx wrangler@4 secret list`):
 
-| Secret | What | How |
+| Hodnota | Co to je | Jak |
 |---|---|---|
-| `RODINA_OTAZKA` | the question on the login page | `npx wrangler@4 secret put RODINA_OTAZKA`, type the question |
-| `RODINA_OTISK` | fingerprints of the accepted answers, comma-separated | `npm run brana-otisk`, type each answer (hidden), empty line ends; paste the printed line into `npx wrangler@4 secret put RODINA_OTISK` |
-| `RODINA_KLIC` | signs the cookie | `npx wrangler@4 secret put RODINA_KLIC`, paste a long random string (a password manager can make one) |
-| `RODINA_VSTUP` | the family link code (optional) | see "Family link" below |
+| `RODINA_OTAZKA` | otázka na přihlašovací stránce | `npx wrangler@4 secret put RODINA_OTAZKA`, napiš otázku |
+| `RODINA_OTISK` | otisky přijímaných odpovědí oddělené čárkou | `npm run brana-otisk`, napiš každou odpověď (není vidět), prázdný řádek skončí; vypsaný řádek vlož do `npx wrangler@4 secret put RODINA_OTISK` |
+| `RODINA_KLIC` | podepisuje cookie | `npx wrangler@4 secret put RODINA_KLIC`, vlož dlouhý náhodný text (udělá ho správce hesel) |
+| `RODINA_VSTUP` | kód rodinného odkazu (nepovinný) | viz „Rodinný odkaz“ |
 
-The answers ignore case, accents and spaces ("Alík", "alik " are the same). Several answers let every branch in
-(for example how mum's side and dad's side each know the same person). Without the first three secrets the gate
-stays shut (503) instead of opening.
+U odpovědí nezáleží na velikosti písmen, háčcích, čárkách a mezerách („Alík“ i „alik “ je totéž). S více odpověďmi se
+dostane dovnitř každá větev rodiny (třeba maminčina a tatínkova strana znají téhož člověka pod jiným jménem). Bez prvních
+tří hodnot zůstane brána zavřená (503), neotevře se.
 
-**Who gets logged out.** A new `RODINA_KLIC` logs everyone out: the fix when someone who should not be in got in.
-Changing the question, the answers or the link logs nobody out.
+**Koho to odhlásí.** Nový `RODINA_KLIC` odhlásí všechny: použij ho, když se dovnitř dostal někdo, kdo tam nemá být. Změna
+otázky, odpovědí nebo odkazu neodhlásí nikoho.
 
+### Rodinný odkaz
 
-### Family link
+Soukromá adresa, která přihlásí jedním klepnutím, pro příbuzné, kterým by otázka dělala potíže (třeba přes WhatsApp):
+`https://rodokmen.VAS-UCET.workers.dev/vstup/<kód>`. Otevře úvodní stránku, která nabídne „Kdo jsi?“.
 
-A private address that logs in with one tap, for sharing on WhatsApp with relatives who would struggle with the
-question: `https://rodokmen.VAS-UCET.workers.dev/vstup/<code>`. It opens the home page, which offers "Kdo jsi?".
+- **Vytvořit nebo vyměnit:** `npm run brana-odkaz` vypíše nový náhodný kód a celý odkaz (nic neukládá). Pak
+  `npx wrangler@4 secret put RODINA_VSTUP` a vlož kód. Od té chvíle odkaz funguje.
+- **Poslat:** pošli vypsaný odkaz. Náhled ve WhatsAppu ukáže jen název webu a nikoho nepřihlásí.
+- **Zavřít:** udělej oba kroky znovu (nový kód starý odkaz hned zavře), nebo `npx wrangler@4 secret delete RODINA_VSTUP`,
+  a odkaz nebude žádný. Kdo už je přihlášený, zůstane; odhlásí ho až nový `RODINA_KLIC`.
+- Špatný nebo starý kód ukáže obyčejnou přihlašovací stránku bez vysvětlení. Kódy kratší než 24 znaků neplatí.
 
-- **Make or rotate:** `npm run brana-odkaz` prints a new random code and the full link (nothing is saved). Then
-  `npx wrangler@4 secret put RODINA_VSTUP` and paste the code. The link works from that moment.
-- **Share:** send the printed link. WhatsApp's link preview shows only the site name; the preview does not log in.
-- **Shut it:** run both steps again (a new code shuts the old link at once), or `npx wrangler@4 secret delete
-  RODINA_VSTUP` for no link at all. People who already came in stay in; to log them out too, change `RODINA_KLIC`.
-- A wrong or old code shows the normal login page, with no hint. Codes shorter than 24 characters are ignored.
+Kdo má odkaz, dostane se dovnitř stejně jako ten, kdo zná odpověď. Posílej ho jen v rodině.
 
-Anyone who has the link is in, like anyone who knows an answer. Share it in family chats only.
+### Nasazení a kontrola
 
-### Deploying and checking
+**O nasazení rozhoduje majitel, nikdy se neděje samo.** Na jeho slovo: `npm run nasadit-cloudflare` (export, sestavení,
+nahrání, tajné hodnoty, kontrola); adresa je `https://rodokmen.VAS-UCET.workers.dev`. Zkontroluj ji v anonymním okně:
+každá stránka musí nejdřív ukázat otázku. Bránu na počítači zkouší `npm test` (správné a špatné odpovědi, víc odpovědí,
+rodinný odkaz správný, špatný i vyměněný, podvržená cookie, cizí přesměrování, staré adresy, chybějící hodnoty, Doplnit).
 
-**Deploying is the owner's call, never automatic.** On their word: `npm run nasadit-cloudflare`
-(export, build, upload, secrets, check); the address is `https://rodokmen.VAS-UCET.workers.dev`. Check it in a private window: every page must show the
-question first. `npm test` covers the gate locally (wrong and right answers, several answers, family link right,
-wrong and rotated, forged cookie, open redirect, old addresses, missing secrets, Doplnit).
+Skutečnou bránu si na počítači vyzkoušíš takto: sestav web, do `web/.dev.vars` (mimo git) napiš vymyšlené čtyři tajné
+hodnoty (`JMENO=hodnota` na řádek, otisk z `npm run brana-otisk`) a spusť `npx wrangler@4 dev --port 4342`.
 
-To try the real gate on this computer, build, put made-up values of the four secrets into `web/.dev.vars` (gitignored;
-`NAME=value` per line, the fingerprint from `npm run brana-otisk`) and run `npx wrangler@4 dev --port 4342`.
+**Hádání odpovědi.** Rodinná otázka je slabý zámek: kdo odpověď zná nebo uhodne, dostane se dovnitř. Vyber odpověď, kterou
+si cizí člověk nikde nenajde. Brána špatné odpovědi zpomaluje, ale nepočítá, proto na Cloudflare přidej omezení počtu
+pokusů pro `POST /prihlaseni` (Security → WAF → Rate limiting rules, zdarma jedno pravidlo), třeba 10 za minutu z jedné IP.
 
-Limits: a family question is a soft lock. Anyone who knows an answer, or guesses it, gets in; wrong answers are
-slowed down but not counted. Pick answers outsiders cannot look up.
+## Schránka Doplnit
 
-**Guessing.** The gate slows wrong answers but does not count them. Family answers are short words, so on
-Cloudflare add a rate-limiting rule for `POST /prihlaseni` (dashboard → Security → WAF → Rate limiting rules, free
-plan: one rule), for example 10 requests per minute per IP.
+(+) v hlavičce vedle „Kdo jsi?“ otevře `/doplnit/` (anglicky „Add“). Ze stránky osoby nebo obce začne rovnou o ní (`?o=`),
+jinde „O kom nebo o čem“ nabídne všechny osoby a obce, nebo volný text. Odesílatel je ten, kdo je na zařízení vybraný
+v „Kdo jsi?“, nebo nikdo; jméno, vztah ani kontakt nikdo nepíše. Formulář má krátkou nápovědu, co napsat (kdo, kdy a kde,
+odkud to víš, co je na fotce), text a až 5 fotek nebo dokumentů (JPG, PNG, HEIC, PDF; každý do 10 MB, dohromady 25 MB).
+Brána ho přijme jen z přihlášeného zařízení a uloží do úložiště Cloudflare KV `doplneni-<název webu>` (vazba `DOPLNENI`
+ve `wrangler.jsonc`). Odesílatel uvidí poděkování.
 
-## Doplnit inbox
+„Čeká na zpracování“ pod formulářem ukazuje, co ještě není zpracované, **jen nadpisy**: o kom, od koho, kolik souborů
+a který den. Každé doplnění má malý klíč `cek:<id>`, v jehož metadatech je jen tohle; `/doplnit/cekaji.json` (jen po
+přihlášení) tyto klíče vypíše a zprávy ani soubory nečte. Kód: stránka `src/views/DoplnitView.astro`, chování
+`src/scripts/doplnit.ts`, brána `brana/worker.js`, testy `brana/worker.test.mjs`.
 
-The (+) in the header, next to "Kdo jsi?", opens `/doplnit/` (EN "Add"). From a person or village page it starts
-about that page (`?o=`); elsewhere "O kom nebo o čem" picks from everyone and every village, or takes free text. The
-sender is the "Kdo jsi?" person of that device, or no one; nobody types a name, relation or contact. The form has a
-short hint on what to write (who, when and where, how you know, what the photo shows), the text, and up to 5 photos
-or documents (JPG, PNG, HEIC, PDF; 10 MB each, 25 MB in all). It posts to the gate, which takes it only from a
-logged-in device and stores it in the Cloudflare KV namespace `doplneni-<site name>` (binding `DOPLNENI` in
-`wrangler.jsonc`). The sender sees a thank-you page.
+Limity jsou v `brana/spolecne.js` (`LIMITS`): druh souboru se pozná podle obsahu, ne podle názvu; 5 doplnění ze zařízení
+za hodinu, 50 denně za celou rodinu (Cloudflare zdarma dovolí 1000 zápisů a 1000 výpisů denně).
 
-Below the form, "Čeká na zpracování" lists what still waits to be sorted, **titles only**: about whom, who sent it,
-how many files, which day. Each submission gets a small `cek:<id>` key whose metadata holds just that; the gate's
-`/doplnit/cekaji.json` (login only) lists those keys and never reads a message or a file. Code: page
-`src/views/DoplnitView.astro`, behaviour `src/scripts/doplnit.ts`, gate `brana/worker.js`, tests `brana/worker.test.mjs`.
-
-Limits in `brana/spolecne.js` (`LIMITS`): file types are judged by content, not name; 5 submissions per device per
-hour, 50 per day for the whole family (Cloudflare's free plan allows 1000 writes and 1000 lists a day).
-
-**Check the inbox** (from `web/`, logged in to Cloudflare as above), best at the start of a session:
+**Vybrat schránku** (z `web/`, přihlášený ke Cloudflare jako výše), nejlíp na začátku sezení:
 
 ```bash
 npm run doplneni
 ```
 
-New submissions land in `../dokumenty/<today>_doplneni/<id>/`: `zprava.txt` (who, about whom, which page, when, the
-text) plus `foto-1.jpg`, `dokument-2.pdf` and so on, and are marked fetched on Cloudflare, so the next run says
-"Nic nového." It ends with how many still wait on the site. Once a submission is sorted (integrated, or decided
-against), take it off the waiting list: `npm run doplneni -- --zpracovano <id>` (several ids, or `vse`).
-`npm run doplneni -- --smazat` also deletes from Cloudflare the ones already in `dokumenty/` (the local copies stay).
-Each call to Cloudflare takes a few seconds.
+Nová doplnění se uloží do `../dokumenty/<dnes>_doplneni/<id>/`: `zprava.txt` (kdo, o kom, ze které stránky, kdy, text)
+a k ní `foto-1.jpg`, `dokument-2.pdf` a podobně. Na Cloudflare se označí jako stažená, takže příště příkaz řekne „Nic
+nového.“ Na konci vypíše, kolik jich na webu ještě čeká. Zpracované doplnění (zapracované, nebo zamítnuté) odeber ze seznamu:
+`npm run doplneni -- --zpracovano <id>` (víc id, nebo `vse`). `npm run doplneni -- --smazat` smaže z Cloudflare i ta, která
+už jsou v `dokumenty/` (kopie na počítači zůstanou). Každé volání Cloudflare trvá pár sekund.
 
-Nothing goes on the site by itself. A later session integrates them under the usual rules: memories verbatim into
-`../data/vzpominky.json` (who told it, when, source), corrections checked against the records first, photos into
-`dokumenty/` and restored before they go on a page.
+Samo se na web nedostane nic. Zapracuje to až další sezení podle běžných pravidel: vzpomínky doslova do
+`../data/vzpominky.json` (kdo je vyprávěl, kdy, odkud), opravy nejdřív ověřené v zápisech, fotky do `dokumenty/` a před
+zveřejněním zrestaurované.
 
-## When it breaks
+## Když něco nejde
 
-| Symptom | Fix |
+| Co se děje | Co s tím |
 |---|---|
-| `site.json not found` or `schemaVersion … needs 2` | Run `npm run data`. If the export itself fails, read its message; the export code is in `tools/` (owned by the research side, not this site). |
-| `UI catalogues src/i18n/cs.ts and en.ts do not match` | The message lists the key. Add it to the file that lacks it, or add the missing plural form (Czech needs one, few, many, other). |
-| `Python 3.9+ not found` | Install Python from python.org (`python` must work in the terminal). |
-| Port 4340 busy | Another dev server is running: stop it, or start this one with `npm run dev -- --port 4341`. |
-| Images missing in dev | `public/img` is empty: run `npm run data` (the export copies crops there). |
-| Fonts look like Georgia or Arial | Run `npm install` (the font packages live in `node_modules`). |
-| Fan labels overlap or get cut after a font change | Labels are fitted with a width table for Source Sans 3 in `src/lib/fan-core.ts` (the build has no fonts). Re-measure it in the browser (the comment there says how) and paste the new numbers. |
-| A new village from research has no mark label or sits in the wrong region on the map | Add a line for it to `GEO` in `src/lib/map-data.ts` (region B, D or X, label offset). If it lies outside the relief picture, widen the bounds in `tools/build_relief.py` and run it again: `python -I -X utf8 tools/slusne.py web/tools/build_relief.py` from the project root (needs numpy and Pillow; tiles are cached in %TEMP%). |
-| `doby.json eras (…) differ from ERA_STARTS` | Research added or renamed an era in `doby.json`: add its id and start date to `ERA_STARTS` in `src/lib/eras-core.ts`. |
-| Card under the fan says it could not be loaded | The partial page `/strom/karta/<slug>/` is missing: run `npm run build` again; in dev, restart `npm run dev`. |
-| Search says it works only in the built site | You are on `npm run dev`. Run `npm run build` and open the `web-nahled` preview (port 4341), or `npm run nahled`. |
-| Build stops with `Pagefind could not start` | Run `npm install` (the `pagefind` package brings its own program for Windows). |
-| A new page type is missing from search results | Give its main element `data-pagefind-body` and `data-pagefind-meta="typ:…"` (see the Search row above); parts that should not be searched get `data-pagefind-ignore`. |
-| Build says "N out of date" for English texts | Research changed the Czech of those texts. Update the English in `preklady/`, then `npm run preklady -- --razitko <id>` (see "English texts"). Nothing breaks meanwhile: the page shows the old English as a draft. |
-| Co přibylo says "Zatím tu nic není" or the "přidáno" dates are gone | The export could not read git history (its `POZOR: data „Co přibylo“` line says why). Run `npm run data` from inside the repository with Git installed. |
-| An English page shows Czech text | That text has no entry in `preklady/` yet (`npm run preklady` lists it as untranslated). |
-| The deployed site says "The family login is not set up yet" | One of the three secrets is missing or `RODINA_OTISK` holds no valid fingerprint: `npx wrangler@4 secret list`, then set it (see "Family login"). |
-| Doplnit says "Posílání doplnění zatím není zapnuté" | The `DOPLNENI` binding is missing from `wrangler.jsonc` or the namespace was deleted: `npx wrangler@4 kv namespace list`, put its id back, deploy. |
-| "Čeká na zpracování" says the list could not be loaded | Normal in `npm run dev` and `npm run preview` (no gate there; see "Deploying and checking"). Live: the `DOPLNENI` binding is missing, or the day's 1000 free KV lists are used up (it works again the next day). |
-| `npm run doplneni` fails | Log in again: `npx wrangler@4 login`. It needs the `kv_namespaces` entry in `wrangler.jsonc`. |
-| `wrangler dev` stops with "Incorrect type for map entry" | Something that is not a function is exported from `brana/worker.js`; move it to `brana/spolecne.js`. |
-| Page transitions do not animate | Normal in Firefox and in a background tab; Chrome and Safari 18+ animate them. Reduced motion in the system settings shortens them to a fade on purpose. |
+| `site.json not found` nebo `schemaVersion … needs 2` | Spusť `npm run data`. Když selže sám export, přečti jeho hlášku; kód exportu je v `tools/`. |
+| `UI catalogues src/i18n/cs.ts and en.ts do not match` | Hláška říká, který klíč. Přidej ho do souboru, kde chybí, nebo doplň chybějící tvar množného čísla (čeština potřebuje one, few, many, other). |
+| `Python 3.9+ not found` | Nainstaluj Python z python.org (`python` musí jít spustit v terminálu). |
+| Port 4340 je obsazený | Běží jiný vývojový server: zastav ho, nebo spusť tento přes `npm run dev -- --port 4341`. |
+| Při vývoji chybí obrázky | `public/img` je prázdné: spusť `npm run data` (výřezy tam kopíruje export). |
+| Písmo vypadá jako Georgia nebo Arial | Spusť `npm install` (balíky s písmy jsou v `node_modules`). |
+| Popisky vějíře se po změně písma překrývají nebo uřezávají | Šířku popisků počítá tabulka pro Source Sans 3 v `src/lib/fan-core.ts` (při sestavení písma nejsou). Změř ji znovu v prohlížeči (postup je v komentáři) a vlož nová čísla. |
+| Nová obec nemá na mapě popisek nebo je ve špatné oblasti | Přidej její řádek do `GEO` v `src/lib/map-data.ts` (oblast B, D nebo X, posun popisku). Když leží mimo reliéf, rozšiř hranice v `tools/build_relief.py` a z kořene projektu ho spusť znovu: `python3 -I tools/slusne.py web/tools/build_relief.py` (potřebuje numpy a Pillow, dlaždice zůstávají v dočasné složce). |
+| `doby.json eras (…) differ from ERA_STARTS` | V `doby.json` přibyla nebo se přejmenovala doba: doplň její id a začátek do `ERA_STARTS` v `src/lib/eras-core.ts`. |
+| Karta pod vějířem píše, že se nenačetla | Chybí část stránky `/strom/karta/<slug>/`: spusť znovu `npm run build`, při vývoji restartuj `npm run dev`. |
+| Hledání píše, že funguje jen v sestaveném webu | Běží `npm run dev`. Spusť `npm run build` a otevři náhled `web-nahled` (port 4341), nebo `npm run nahled`. |
+| Sestavení skončí s `Pagefind could not start` | Spusť `npm install` (balík `pagefind` si nese vlastní program pro Windows). |
+| Nový druh stránky chybí ve výsledcích hledání | Dej jejímu hlavnímu prvku `data-pagefind-body` a `data-pagefind-meta="typ:…"` (viz řádek Hledání výše); části, které se hledat nemají, dostanou `data-pagefind-ignore`. |
+| Sestavení hlásí u anglických textů „N out of date“ | Bádání změnilo češtinu. Uprav angličtinu v `preklady/`, pak `npm run preklady -- --razitko <id>` (viz „Anglické texty“). Mezitím se nic nerozbije, stránka ukazuje starou angličtinu jako návrh. |
+| Co přibylo píše „Zatím tu nic není“ nebo zmizela data „přidáno“ | Export nepřečetl historii gitu (proč, říká jeho řádek `POZOR: data „Co přibylo“`). Spusť `npm run data` uvnitř repozitáře s nainstalovaným Gitem. |
+| Anglická stránka ukazuje češtinu | Text ještě nemá záznam v `preklady/` (`npm run preklady` ho uvádí jako untranslated). |
+| Nasazený web píše „Rodinné přihlášení ještě není nastavené“ | Chybí jedna ze tří tajných hodnot, nebo v `RODINA_OTISK` není platný otisk: `npx wrangler@4 secret list` a nastav ji (viz „Rodinné přihlášení“). |
+| Doplnit píše „Posílání doplnění zatím není zapnuté“ | Ve `wrangler.jsonc` chybí vazba `DOPLNENI`, nebo někdo smazal úložiště: `npx wrangler@4 kv namespace list`, vrať jeho id a nasaď. |
+| „Čeká na zpracování“ píše, že se seznam nenačetl | V `npm run dev` a `npm run preview` je to normální (nemají bránu, viz „Nasazení a kontrola“). Na nasazeném webu chybí vazba `DOPLNENI`, nebo je vyčerpaných 1000 výpisů KV zdarma na den (druhý den to zase jde). |
+| `npm run doplneni` selže | Přihlas se znovu: `npx wrangler@4 login`. Příkaz potřebuje záznam `kv_namespaces` ve `wrangler.jsonc`. |
+| `wrangler dev` skončí s „Incorrect type for map entry“ | Z `brana/worker.js` se vyváží něco, co není funkce; přesuň to do `brana/spolecne.js`. |
+| Přechody mezi stránkami nejsou animované | Ve Firefoxu a na kartě v pozadí je to normální; animuje je Chrome a Safari od verze 18. Omezený pohyb v nastavení systému je schválně zkrátí na prolnutí. |

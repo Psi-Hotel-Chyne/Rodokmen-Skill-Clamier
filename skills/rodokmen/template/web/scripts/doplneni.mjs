@@ -1,6 +1,6 @@
 // Downloads new Doplnit submissions from the private Cloudflare KV namespace (binding DOPLNENI in wrangler.jsonc)
 // into ../dokumenty/<date>_doplneni/<id>/ (zprava.txt + photos) and marks them fetched on Cloudflare.
-// Nothing goes on the site from here: a later session integrates them by hand. RUNBOOK "Doplnit inbox".
+// Nothing goes on the site from here: a later session integrates them by hand. RUNBOOK "Schránka Doplnit".
 // A submission stays on the site's waiting list ("Čeká na zpracování", titles only) until it is marked sorted.
 //   npm run doplneni                  new submissions only, then how many still wait to be sorted
 //   npm run doplneni -- --zpracovano <id> …   mark these sorted (off the waiting list); "vse" = all of them

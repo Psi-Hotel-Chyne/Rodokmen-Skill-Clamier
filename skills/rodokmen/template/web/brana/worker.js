@@ -1,6 +1,6 @@
 // Family login gate for Cloudflare (a Worker in front of the static site in dist/). The answer is checked here on
 // the server, the cookie is a signed token the browser cannot read (HttpOnly), and nothing secret is in the repo or
-// in dist/. Cloudflare secrets (`npx wrangler secret put …`, RUNBOOK "Family login"):
+// in dist/. Cloudflare secrets (`npx wrangler secret put …`, RUNBOOK "Rodinné přihlášení"):
 //   RODINA_OTAZKA  the family question shown on the login page
 //   RODINA_OTISK   SHA-256 of "rodokmen:" + the normalised answer (scripts/brana-otisk.mjs prints it); several
 //                  accepted answers = several fingerprints separated by commas
@@ -268,7 +268,7 @@ export default {
     if (to) return Response.redirect(new URL(to, url).toString(), 301);
 
     if (!env.RODINA_OTAZKA || !fingerprints(env).length || !env.RODINA_KLIC) {
-      return new Response('The family login is not set up yet (RUNBOOK: Family login).', { status: 503, headers: { 'x-robots-tag': ROBOTS } });
+      return new Response('Rodinné přihlášení ještě není nastavené (web/RUNBOOK.md, Rodinné přihlášení).', { status: 503, headers: { 'x-robots-tag': ROBOTS } });
     }
     const who = await visitor(request, env);
 

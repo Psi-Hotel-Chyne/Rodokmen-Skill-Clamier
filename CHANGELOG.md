@@ -6,6 +6,21 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 1.5.1 – 22. 12. 2026
+
+`precteno.py` už neříká „přečteno“ u snímků, které nikdo nečetl. **Díky: Pavel Zbornik** za přesné hlášení (#3).
+
+**Opravy**
+- Výřez `0058_vyrez_57.jpg` platí jen pro snímek 58, ne i pro 57. Číslo snímku je to za `sn`/`sk`, jinak první za svazkem;
+  rok, folio nebo strana dál v názvu se nepočítají.
+- Řádek deníku s více svazky: snímek patří jen svazku, u kterého stojí. Ostatní takové řádky vypíše zvlášť a jako přečtené
+  je nepočítá.
+- Svazek, který má za signaturou závorku („sign. Q IV 8 (fara …)“), se v deníku najde i podle signatury. Dřív ho kvůli
+  závorce nenašel.
+
+**Návody**
+- `web/RUNBOOK.md` je česky jako ostatní příručky.
+
 ## 1.5.0 – 22. 12. 2026
 
 Zápis z matriky si teď rodina na webu projde slovo po slovu. Projekt aktualizuj, pak `npm run data` a web znovu sestav.

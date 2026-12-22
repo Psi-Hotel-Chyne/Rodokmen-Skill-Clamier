@@ -1,6 +1,6 @@
 // Prints the fingerprints of the accepted family answers for the Cloudflare secret RODINA_OTISK. The answers are
 // typed here one by one (not shown, not saved, not sent anywhere); an empty line ends. Only the fingerprints are
-// printed, joined by commas, ready to paste. RUNBOOK "Family login".
+// printed, joined by commas, ready to paste. RUNBOOK "Rodinné přihlášení".
 //   npm run brana-otisk
 import { createInterface } from 'node:readline';
 import { answerHash, normalise } from '../brana/spolecne.js';

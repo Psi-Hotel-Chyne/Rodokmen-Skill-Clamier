@@ -10,7 +10,7 @@ Stránka osoby: shrnutí, vzpomínky, co prožila, životní cesta se zdroji, fo
 **Kdo jsi?** (výběr v hlavičce): návštěvník si vybere sebe a příbuzenská slova se přepočítají z jeho pohledu
 (`OSLOVENI` v `data.md`). **Doplnit** (+): rodina pošle vzpomínku, opravu nebo fotky (jen na Cloudflare, `rodina.md`).
 Volitelná data (vzpomínky, domy, časová osa, kořeny, kontext) web ukáže, jakmile jsou; bez nich se části skryjí.
-Vzhled, pravidla a co kde je: `web/RUNBOOK.md` (anglicky, pro Clauda).
+Vzhled, pravidla a co kde je: `web/RUNBOOK.md`.
 
 ## Příkazy (ve složce `web/`)
 | příkaz | co dělá |

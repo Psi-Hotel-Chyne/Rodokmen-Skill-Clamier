@@ -1,5 +1,5 @@
 // Makes a new family link code for the Cloudflare secret RODINA_VSTUP and prints the link to share. Nothing is saved
-// or sent; the code only works once the owner puts it into Cloudflare. A new code shuts the old link. RUNBOOK "Family login".
+// or sent; the code only works once the owner puts it into Cloudflare. A new code shuts the old link. RUNBOOK "Rodinné přihlášení".
 //   npm run brana-odkaz
 import { randomInt } from 'node:crypto';
 
