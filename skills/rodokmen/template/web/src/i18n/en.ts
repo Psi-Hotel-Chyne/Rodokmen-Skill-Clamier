@@ -603,5 +603,8 @@ export default {
   'search.g_place': 'Places',
   'search.g_record': 'Records',
   'search.none': 'Nothing for "{q}".',
+  'search.near': 'Nothing for “{q}”, showing “{s}”.',
+  'search.all': 'Show all {n}',
+  'search.cut': 'Showing the first 40 of {n} results.',
   'search.dev': 'Search works in the built site (npm run nahled), not in the dev preview.',
 } satisfies Record<keyof typeof cs, Entry>;

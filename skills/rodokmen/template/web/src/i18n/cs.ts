@@ -605,5 +605,8 @@ export default {
   'search.g_place': 'Místa',
   'search.g_record': 'Zápisy',
   'search.none': 'Na „{q}“ nic není.',
+  'search.near': 'Na „{q}“ nic není, ukazuji „{s}“.',
+  'search.all': 'Zobrazit všech {n}',
+  'search.cut': 'Ukazuji prvních 40 nálezů z {n}.',
   'search.dev': 'Hledání funguje v sestaveném webu (npm run nahled), ve vývojovém náhledu ne.',
 } satisfies Record<string, Entry>;
