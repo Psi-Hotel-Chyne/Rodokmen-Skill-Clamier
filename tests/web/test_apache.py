@@ -114,7 +114,8 @@ try:
     nginx = open(os.path.join(projekt, "web", "nginx.conf"), encoding="utf-8").read()
     otisk = (re.search(r'"([0-9a-f]{64})" 1;', nginx) or [None, None])[1]
     check("s otázkou: export proběhl", r.returncode == 0, r.stderr)
-    check("s otázkou: stejný otisk jako nginx.conf", otisk and f"rodokmen={otisk}(" in s_otazkou, s_otazkou[-400:])
+    brana = re.search(r"rodokmen=\(\?:([0-9a-f|]+)\)\(", s_otazkou)   # přijímané otisky oddělené |
+    check("s otázkou: stejný otisk jako nginx.conf", otisk and brana and brana[1].split("|") == [otisk], s_otazkou[-400:])
     check("s otázkou: 401 a přihlašovací stránka", "RewriteRule ^ - [R=401,L]" in s_otazkou
           and "ErrorDocument 401 /prihlaseni.html" in s_otazkou, s_otazkou)
     check("brána bez <IfModule mod_rewrite> (selže zavřeně)", "IfModule mod_rewrite" not in s_otazkou)
