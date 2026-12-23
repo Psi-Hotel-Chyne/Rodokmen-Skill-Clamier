@@ -17,7 +17,7 @@ import PersonRow from '../person/PersonRow.astro';
 import RecordTemplate from '../person/RecordTemplate.astro';
 import OpenPage from '../OpenPage.astro';
 import { site } from '../../lib/site';
-import { familyOf, familySlugs, lineVars, personRelJson, templateRecords, who } from '../../lib/people';
+import { familyOf, familySlugs, lifeOf, lineVars, personRelJson, templateRecords, templateRecordsOf, who } from '../../lib/people';
 import { link } from '../../lib/links';
 import { useT, type Lang } from '../../i18n';
 
@@ -27,18 +27,22 @@ const t = useT(lang);
 const p = site.people[slug];
 const w = who(slug)!;
 
-/* living parents: LivingView's header, memories, photos and close family */
-const fam = w.living ? familyOf(slug) : null;
-const { spouses, kids } = familySlugs(p);
-const relJson = w.living
+/* living parents and people of the second tree (osoby.py PARTNERI): LivingView's sections */
+const short = w.living || !p;
+const life = w.liv?.died ? lifeOf(slug) : null;
+const fam = short ? familyOf(slug) : null;
+const { spouses, kids } = short ? { spouses: [], kids: [] } : familySlugs(p);
+const relJson = short
   ? personRelJson(slug, [...fam!.parents, ...fam!.spouses, ...fam!.children], lang)
   : personRelJson(slug, [...spouses, ...kids, p.father, p.mother], lang);
-const templates = w.living ? [] : templateRecords(p, false);
+const templates = short ? (life ? templateRecordsOf(life) : []) : templateRecords(p, false);
 ---
-{w.living ? (
+{short ? (
   <article class="pcard pcard--living" data-card={slug} data-preview={link.person(lang, slug)} aria-label={w.name}>
     <LivingHead lang={lang} slug={slug} card />
+    {w.liv?.text && <PersonSummary lang={lang} slug={slug} text={w.liv.text} />}
     <Memories lang={lang} slug={slug} />
+    {life && <LifeList lang={lang} slug={slug} />}
     <PhotoPrints lang={lang} slug={slug} />
     <section class="sec">
       <div class="sec-h"><h2>{t('person.family')}</h2></div>
@@ -49,6 +53,7 @@ const templates = w.living ? [] : templateRecords(p, false);
     </section>
     <OpenPage href={link.person(lang, slug)} label={t('strom.open')} name={w.name} dir="past" />
     <script type="application/json" class="card-rel" set:html={relJson} />
+    {templates.map((r) => <RecordTemplate entry={r} lang={lang} />)}
   </article>
 ) : (
   <article class="pcard" data-card={slug} data-preview={link.person(lang, slug)} style={lineVars(p.line)} aria-label={w.name}>

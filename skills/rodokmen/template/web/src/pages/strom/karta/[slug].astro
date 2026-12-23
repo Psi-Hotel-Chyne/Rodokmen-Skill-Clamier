@@ -3,10 +3,12 @@
 // by src/scripts/strom.ts when the fan re-roots. One per person in the fan above the three siblings (living parents get the short card).
 import PersonCard from '../../../components/strom/PersonCard.astro';
 import { site } from '../../../lib/site';
+import { secondTree } from '../../../lib/people';
 
 export const partial = true;
 export function getStaticPaths() {
-  return Object.values(site.people).filter((p) => p.k > 1).map((p) => ({ params: { slug: p.slug } }));
+  const slugs = new Set([...Object.values(site.people).filter((p) => p.k > 1).map((p) => p.slug), ...secondTree.people.filter(([k]) => k > 1).map(([, s]) => s)]);
+  return [...slugs].map((slug) => ({ params: { slug } }));
 }
 const { slug } = Astro.params;
 ---

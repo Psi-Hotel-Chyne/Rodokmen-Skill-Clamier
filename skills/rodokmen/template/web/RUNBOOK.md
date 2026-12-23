@@ -39,6 +39,8 @@ kontrola čte `dist/`, takže nejdřív sestav: `npm run data && npm run build &
 | Chování rámu (výběr osoby, nápověda, přechody) | `src/scripts/shell.ts` |
 | Stránky osob (`/osoba/<slug>/`) | `src/views/PersonView.astro` (předkové), `LivingView.astro` (žijící: jen jméno, rok narození, rodina), části v `src/components/person/`, chování (okno se zápisem, fotky) v `src/scripts/person.ts` |
 | Strom (`/strom/`, `?osoba=<slug>`) | `src/views/StromView.astro` (kreslí se při sestavení, bez JavaScriptu), chování `src/scripts/strom.ts`, geometrie, popisky a značky společné oběma `src/lib/fan-core.ts`, data stránky `src/lib/fan-data.ts`, styly `src/styles/strom.css` |
+| Druhý vějíř (`/strom/druhy/`, jen s `DRUHY_STROM` v `data/osoby.py`) | stejná stránka a kód s jinými daty: `secondFan` v `src/lib/fan-data.ts`, čísla předků počítá `src/lib/second-tree.ts` z rodičů |
+| Světlý a tmavý vzhled | barvy obou v `src/styles/tokens.css`, výchozí `"rezim"` ve `web.json`, tlačítko `src/components/ThemeToggle.astro`, před vykreslením `src/layouts/Base.astro` |
 | Karta pod vějířem | `src/components/strom/PersonCard.astro`, pro každou osobu jednou jako část stránky `/strom/karta/<slug>/`, načte se po přesunutí vějíře; používá části stránky osoby ze `src/components/person/` (PersonHead, PersonSummary, LifeList, FamilyBlock, PhotoPrints) |
 | Místa (`/mista/`, `?obec=<slug>`) | `src/views/MistaView.astro` (kreslí se při sestavení), chování `src/scripts/mista.ts`, projekce a značky společné oběma `src/lib/map-core.ts`, data stránky a umístění obcí (`GEO`: oblast, posun popisku) `src/lib/map-data.ts`, styly `src/styles/mista.css` |
 | Reliéf pod mapou | `public/mista/relief.webp` a `src/lib/relief.json`, vyrábí je `tools/build_relief.py` (viz „Když něco nejde“) |

@@ -9,6 +9,7 @@ import { href, type Lang } from '../i18n';
 import { site } from './site';
 import { dec, eraIdAt, type When } from './eras-core';
 import { storySlug } from './story-keys';
+import { inSecondTree } from './people';
 
 const PLACES = new Set(site.places.map((p) => p.slug));
 
@@ -16,7 +17,9 @@ export const link = {
   home: (lang: Lang) => href(lang, '/'),
   person: (lang: Lang, slug: string) => href(lang, `/osoba/${slug}/`),
   /** Strom centred on a person (the fan on desktop, the ladder on phones); no slug = the three siblings. */
-  tree: (lang: Lang, slug?: string | null) => href(lang, '/strom/') + (slug ? `?osoba=${encodeURIComponent(slug)}` : ''),
+  tree: (lang: Lang, slug?: string | null) => href(lang, slug && !site.people[slug] && inSecondTree.has(slug) ? '/strom/druhy/' : '/strom/') + (slug ? `?osoba=${encodeURIComponent(slug)}` : ''),
+  /** The second fan (osoby.py DRUHY_STROM). */
+  secondTree: (lang: Lang) => href(lang, '/strom/druhy/'),
   stories: (lang: Lang) => href(lang, '/pribehy/'),
   /** A lineage story by its export key ("pribeh", "pribeh_kucerovi"); osoba = scroll to where it names that person. */
   story: (lang: Lang, key: string, osoba?: string | null) =>

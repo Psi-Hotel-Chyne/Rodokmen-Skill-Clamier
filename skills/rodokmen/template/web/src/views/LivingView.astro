@@ -16,7 +16,8 @@ import PathNav from '../components/person/PathNav.astro';
 import Memories from '../components/person/Memories.astro';
 import '../styles/person.css';
 import { site } from '../lib/site';
-import { familyOf, lifeOf, lineVars, personRelJson, who, yearsOf } from '../lib/people';
+import { familyOf, lifeOf, lineVars, personRelJson, templateRecordsOf, who, yearsOf } from '../lib/people';
+import RecordTemplate from '../components/person/RecordTemplate.astro';
 import { link } from '../lib/links';
 import { useT, type Lang } from '../i18n';
 
@@ -90,6 +91,8 @@ const life = late ? lifeOf(slug) : null;
   </div>
   <!-- PhotoPrints opens its photos (and clips) here, as on ancestors' pages; without it a click did nothing -->
   <dialog class="lightbox" id="lightbox" aria-label={t('lb.label')} data-prev={t('lb.prev')} data-next={t('lb.next')} data-close={t('picker.close')}></dialog>
+  {life && templateRecordsOf(life).map((r) => <RecordTemplate entry={r} lang={lang} />)}
+  {life && <dialog class="drawer" id="record-drawer" aria-labelledby="drawer-title"></dialog>}
   <script type="application/json" id="rel-map" set:html={relJson} />
 </Base>
 

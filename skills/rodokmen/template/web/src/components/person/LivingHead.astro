@@ -4,7 +4,7 @@
 // living parent (card: h2, no tree link), the way PersonHead serves ancestors.
 import Portrait from './Portrait.astro';
 import PageHead from '../PageHead.astro';
-import { lifeOf, portraitOf, relationText, who, yearsOf } from '../../lib/people';
+import { inSecondTree, lifeOf, portraitOf, relationText, who, yearsOf } from '../../lib/people';
 import { ageAtDeath, yearsShort } from '../../lib/dates';
 import { link } from '../../lib/links';
 import { useT, type Lang } from '../../i18n';
@@ -27,7 +27,7 @@ const ageText = age ? t.g(age.approx ? 'person.lived_approx' : 'person.lived', w
   {!card && <Fragment slot="top"><slot name="top" /></Fragment>}
     <p slot="eyebrow" class="ph-eyebrow">
       <span class="rel-chip" data-rel={slug} hidden={!rel}>{rel?.[0]}</span>
-      {!card && w.person && <a class="tree-link" href={link.tree(lang, slug)} data-dir="past">{t('person.in_tree')} <span class="arrow" aria-hidden="true"></span></a>}
+      {!card && (w.person || inSecondTree.has(slug)) && <a class="tree-link" href={link.tree(lang, slug)} data-dir="past">{t('person.in_tree')} <span class="arrow" aria-hidden="true"></span></a>}
     </p>
     {w.liv?.birthSurname && <p class="ph-alt">{lang === 'cs' ? (w.sex === 'F' ? 'rozená' : 'rozený') : 'née'} {w.liv.birthSurname}</p>}
     {born && <p class="ph-life num">{t.g('person.born', w.sex, { y: born })}</p>}

@@ -44,7 +44,7 @@ def jload(name, default):
 def load_people():
     ns = {}
     exec(open(os.path.join(DATA, "osoby.py"), encoding="utf-8-sig").read(), ns)
-    for name, default in (("P", {}), ("SIDE", []), ("LINES", {}), ("ISSUES", []), ("HYPOTEZY", []), ("SAME", {}), ("ZIJICI", [])):
+    for name, default in (("P", {}), ("SIDE", []), ("LINES", {}), ("ISSUES", []), ("HYPOTEZY", []), ("SAME", {}), ("ZIJICI", []), ("PARTNERI", []), ("DRUHY_STROM", {})):
         ns.setdefault(name, default)
     return ns
 
@@ -311,8 +311,9 @@ def cloudflare_files(cfg, digest):
           + json.dumps(wrangler, ensure_ascii=False, indent=2) + "\n")
 
 
-def build_living(ZIJICI, P, SAME, slugs, people, families, docs_cfg, cfg):
+def build_living(ZIJICI, P, SAME, slugs, people, families, docs_cfg, cfg, zemreli=()):
     """Žijící příbuzní (data/osoby.py ZIJICI) pro web: stránky /dnes/<slug>/, strom „Naše rodina dnes“, blok sourozenců.
+    `zemreli` = id z PARTNERI: smí být rodičem žijícího, odkaz na ně doplní add_partners.
     Pravidla soukromí hlídá tady, ne jen v datech: nezletilí bez příjmení a roku, dospělí jen jméno, rok a vztahy."""
     lv = {z["id"]: z for z in ZIJICI}
     if len(lv) != len(ZIJICI):
@@ -357,7 +358,7 @@ def build_living(ZIJICI, P, SAME, slugs, people, families, docs_cfg, cfg):
             partner[z["partner"]] = z["id"]
     for z in ZIJICI:
         for r in z.get("rodice", []):
-            if isinstance(r, int) and r not in slugs or isinstance(r, str) and r not in lv:
+            if isinstance(r, int) and r not in slugs or isinstance(r, str) and r not in lv and r not in zemreli:
                 sys.exit(f"CHYBA: ZIJICI {z['id']}: rodič {r!r} neexistuje.")
 
     def kids_of(*parents):   # žijící děti kteréhokoli z rodičů, nejstarší první
@@ -374,7 +375,7 @@ def build_living(ZIJICI, P, SAME, slugs, people, families, docs_cfg, cfg):
         out[lslug[i]] = dict(
             id=i, slug=lslug[i], name=z["n"], minor=bool(z.get("minor")), sex=z.get("sex", "F"),
             years="" if z.get("minor") or not yv else ("* %s" % yv if isinstance(yv, int) else years(str(yv))),
-            parents=[ref(r) for r in z.get("rodice", [])],
+            parents=[ref(r) for r in z.get("rodice", []) if r not in zemreli],
             spouse=ref(partner[i]) if i in partner else None,
             children=[ref(j) for j in kids_of(i)],
             siblings=sibs,
@@ -453,25 +454,31 @@ def add_dates(site, slugs):
         print(f"POZOR: data „Co přibylo“ selhala ({type(e).__name__}: {e}); web se postaví bez nich.")
 
 
-def add_partners(PARTNERI, slugs, living, docs_cfg, people=None, families=None):
+def add_partners(PARTNERI, slugs, living, docs_cfg, people=None, families=None, ZIJICI=(), recs=None):
     """Zemřelí příbuzní mimo přímou linii s vlastní stránkou (osoby.py PARTNERI): partneři předků (druhý manžel
     matky) a sourozenci předků s `rodice` (sestra babičky). Na webu jdou mezi žijící příbuzné
     (stránka s rodinou, fotkami a vzpomínkami), ale s died=True, roky života a textem; Kekulého číslování ani
-    „Kdo jsi?“ se jich netýká. Sourozenec s `rodice` se přidá rodičům do dětí (pole today) podle roku narození."""
+    „Kdo jsi?“ se jich netýká. Sourozenec s `rodice` se přidá rodičům do dětí (pole today) podle roku narození. `rodice` a `partner` smí být
+    i id z PARTNERI: tak vznikají celé větve mimo přímou linii (druhý strom, DRUHY_STROM). Rodičem z PARTNERI může být
+    i žijící ze ZIJICI (nevlastní sourozenec)."""
     used = set(slugs.values()) | set(living)
     by_id = {v["id"]: s for s, v in living.items()}
-    for z in PARTNERI:
+    for z in PARTNERI:   # nejdřív adresy všech, ať na sebe mohou ukazovat v libovolném pořadí
         if z["id"] in by_id:
-            sys.exit(f"CHYBA: PARTNERI {z['id']}: stejné id už má žijící v ZIJICI.")
+            sys.exit(f"CHYBA: PARTNERI {z['id']}: stejné id už má jiný příbuzný v ZIJICI nebo PARTNERI.")
         ys = re.findall(r"\d{4}", str(z.get("y", "")))
         s = slugify(z["n"].split(",")[0] + (f" {ys[0]}" if ys else ""))
         if s in used or not s:
             s = f"{s}-{z['id']}"
         used.add(s)
+        by_id[z["id"]] = s
+    late = {z["id"] for z in PARTNERI}
+    for z in PARTNERI:
+        s, ys = by_id[z["id"]], re.findall(r"\d{4}", str(z.get("y", "")))
         p = z.get("partner")
         spouse = dict(k="a", s=slugs[p]) if isinstance(p, int) and p in slugs else (dict(k="l", s=by_id[p]) if p in by_id else None)
         rodice = [r for r in z.get("rodice", []) if isinstance(r, int) and r in slugs]
-        parents = [dict(k="a", s=slugs[r]) for r in rodice]
+        parents = [dict(k="a", s=slugs[r]) for r in rodice] + [dict(k="l", s=by_id[r]) for r in z.get("rodice", []) if r in late]
         me = dict(k="l", s=s)
         siblings = []
         if rodice and people is not None:
@@ -503,12 +510,28 @@ def add_partners(PARTNERI, slugs, living, docs_cfg, people=None, families=None):
                     insert(v.setdefault("siblings", []))
         living[s] = dict(
             id=z["id"], slug=s, name=z["n"], minor=False, sex=z.get("sex", "M"), years=years(str(z.get("y", ""))),
-            died=True, text=z.get("t", ""), parents=parents, spouse=spouse, children=[], siblings=siblings,
+            died=True, text=z.get("t", ""), parents=parents, spouse=spouse, siblings=siblings,
+            children=[dict(k="l", s=by_id[c["id"]]) for c in [*PARTNERI, *ZIJICI] if z["id"] in c.get("rodice", [])],
+            st=z.get("st", "fam"), records=[r for r in z.get("r", []) if r in (recs or {})],
             docs=[dict(img=d["img"], caption=d.get("popis", "")) for d in docs_cfg
                   if z["id"] in d.get("osoby", []) and os.path.exists(os.path.join(VYREZY, d["img"] + ".jpg"))],
             # fakta → events/birth/death (Životní cesta, „dožil se“) v export_struktura.rozsir, stejně jako u předků
             facts=list(z.get("f", [])), **({"eras": False} if z.get("doby") is False else {}),
         )
+    for z in ZIJICI:   # rodič z PARTNERI: build_living jeho adresu ještě neznal
+        living[by_id[z["id"]]]["parents"] += [dict(k="l", s=by_id[r]) for r in z.get("rodice", []) if r in late]
+
+
+def druhy_strom(cfg, slugs, living):
+    """osoby.py DRUHY_STROM = dict(koren=<číslo z P nebo id>, nadpis="…", rody={8: "Dvořákovi"}) → druhý vějíř
+    /strom/druhy/. Předky a jejich čísla si web spočítá z rodičů kořene (web/src/lib/second-tree.ts)."""
+    if not cfg:
+        return None
+    k = cfg.get("koren")
+    root = slugs.get(k) if isinstance(k, int) else next((s for s, v in living.items() if v["id"] == k), None)
+    if not root or not cfg.get("nadpis"):
+        sys.exit("CHYBA: DRUHY_STROM v data/osoby.py potřebuje koren (číslo z P nebo id ze ZIJICI či PARTNERI) a nadpis.")
+    return dict(root=root, title=cfg["nadpis"], lines={str(n): t for n, t in (cfg.get("rody") or {}).items()})
 
 
 def osloveni(OSLOVENI, slugs, living):
@@ -661,13 +684,17 @@ def main():
             if x:
                 people[x]["ownFamily"] = fid
 
-    living, dnes_branches, sib_cards = build_living(ZIJICI, P, SAME, slugs, people, families, docs_cfg, cfg)
-    add_partners(ns.get("PARTNERI", []), slugs, living, docs_cfg, people, families)
+    living, dnes_branches, sib_cards = build_living(ZIJICI, P, SAME, slugs, people, families, docs_cfg, cfg,
+                                                    {z["id"] for z in ns["PARTNERI"]})
+    add_partners(ns["PARTNERI"], slugs, living, docs_cfg, people, families, ZIJICI, recs)
     relation_words = osloveni(ns.get("OSLOVENI", []), slugs, living)
 
     refs = {}
     for s, p in people.items():
         for r in p["records"] + [r for e in p["side"] for r in e["records"]]:
+            refs.setdefault(r, []).append(s)
+    for s, v in living.items():
+        for r in v.get("records", []):
             refs.setdefault(r, []).append(s)
     hl = jload("zvyrazneni.json", {})
     prep = jload("prepisy.json", {})
@@ -730,7 +757,7 @@ def main():
     public_cfg["maPribeh"] = has_story
     site = dict(config=public_cfg, places=places, root=slugs[1], aliases={a: slugs[a] for a in SAME}, people=people,
                 families=families, records=records, lines=lines,
-                living=living, relationWords=relation_words, dnes=dict(branches=dnes_branches), siblings=sib_cards, memories=memories(slugs, living), context=context(),
+                living=living, relationWords=relation_words, secondTree=druhy_strom(ns["DRUHY_STROM"], slugs, living), dnes=dict(branches=dnes_branches), siblings=sib_cards, memories=memories(slugs, living), context=context(),
                 issues=[dict(title=i, text="") if isinstance(i, str) else dict(title=i[0], text=i[1]) for i in ISSUES
                         if isinstance(i, str) or (isinstance(i, (tuple, list)) and len(i) == 2)],   # jiné hlásí kontrola.py
                 stats=stats, hypotheses=hypotheses,

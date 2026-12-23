@@ -3,18 +3,70 @@
 // cost about 3 KB instead of repeating the words. The person card under the fan is fetched separately
 // (src/pages/strom/karta/), so record text and life rows never travel with the fan.
 import { site } from './site';
-import { joinNames } from '../i18n/relations';
-import { ROOTS, VIEWER_IDS, relationText, rootsWord, who, yearsOf } from './people';
-import { createFan, type FanData, type FanPerson } from './fan-core';
+import { joinNames, relationWord } from '../i18n/relations';
+import { ROOTS, VIEWER_IDS, graph, relationText, rootsWord, secondTree, who, yearsOf } from './people';
+import { createFan, genOf, lineOfK, type FanData, type FanPerson } from './fan-core';
 import { link } from './links';
 import { repeatedSlots } from './repeats';
 import { href, useT, type Key, type Lang } from '../i18n';
 
-const cache = new Map<Lang, FanData>();
+const cache = new Map<string, FanData>();
+/** 2 = the second fan, /strom/druhy/ (second-tree.ts). */
+export type TreeNo = 1 | 2;
 
-export function fanData(lang: Lang): FanData {
-  const hit = cache.get(lang);
+export function fanData(lang: Lang, tree: TreeNo = 1): FanData {
+  const hit = cache.get(lang + tree);
   if (hit) return hit;
+  const data = tree === 2 ? secondFan(lang) : firstFan(lang);
+  cache.set(lang + tree, data);
+  return data;
+}
+
+/** The second fan is the first one's data with other people, numbers, line names and root. */
+function secondFan(lang: Lang): FanData {
+  const t = useT(lang), two = site.secondTree!;
+  const people: FanPerson[] = [...secondTree.people].sort((a, b) => a[0] - b[0]).map(([k, slug]) => {
+    const w = who(slug)!;
+    return { k, slug, given: w.called, surname: w.person?.surname ?? w.liv?.surname ?? '', sex: w.sex, st: w.person?.st ?? w.liv?.st ?? 'fam',
+      line: lineOfK(k), yrs: yearsOf(w, lang, false), ...(w.person?.fatherUnknown ? { fu: 1 as const } : {}),
+      ...(w.person?.motherUnknown ? { mu: 1 as const } : {}), ...(w.living ? { liv: 1 as const } : {}) };
+  });
+  const { words, rel } = relationWords(people, lang, two.root);
+  const root = people[0], anc = people.slice(1), name = [root.given, root.surname].filter(Boolean).join(' ');
+  const self = Object.fromEntries(site.viewers.flatMap((v) => { const p = people.find((x) => x.slug === v.slug); return p ? [[v.id, p.k]] : []; }));
+  const first = firstFan(lang);
+  return { ...first, people, words, rel, me: self, self, also: secondTree.also,
+    lines: Object.entries(two.lines).map(([k, n]) => ({ k: Number(k), name: n, root: people.find((p) => p.k === Number(k))?.slug ?? null }))
+      .filter((l) => l.root).sort((a, b) => a.k - b.k),
+    urls: { ...first.urls, tree: href(lang, '/strom/druhy/') },
+    s: { ...first.s, title: two.title, phone_title: two.title, us: name, us_short: root.given, us_life: root.yrs, us_stats: rootStats(t, anc.map((p) => ({ gen: genOf(p.k), st: p.st }))) } };
+}
+
+const rootStats = (t: ReturnType<typeof useT>, anc: { gen: number; st: string }[]) => (!anc.length ? '' : t('strom.us_stats', {
+  ancestors: t.n('n.ancestors_acc', anc.length),
+  generations: t.n('n.generations_in', Math.max(...anc.map((p) => p.gen))),
+  documented: t.num(anc.filter((p) => p.st === 'doc').length),
+}));
+
+/** Relationship words of `people` per viewer, as indexes into one word list. `from` = whose relatives they are when nobody
+ *  is picked (the second fan: its root); without it the root siblings'. */
+function relationWords(people: FanPerson[], lang: Lang, from?: string) {
+  const words: string[] = [];
+  const wordIx = new Map<string, number>();
+  const rel: Record<string, number[]> = {};
+  for (const id of VIEWER_IDS) {
+    rel[id] = people.map((p) => {
+      const rooted = id === 'nobody' && from && p.slug !== from ? graph.relate(from, p.slug) : null;
+      const r = rooted ? relationWord(rooted, p.sex, lang) : relationText(id, p.slug, lang)?.[0];
+      if (!r) return -1;
+      if (!wordIx.has(r)) { wordIx.set(r, words.length); words.push(r); }
+      return wordIx.get(r)!;
+    });
+  }
+  return { words, rel };
+}
+
+function firstFan(lang: Lang): FanData {
   const t = useT(lang);
   const ppl = Object.values(site.people).filter((p) => p.k).sort((a, b) => a.k - b.k);
   const people: FanPerson[] = ppl.map((p) => {
@@ -26,17 +78,7 @@ export function fanData(lang: Lang): FanData {
     return fp;
   });
 
-  const words: string[] = [];
-  const wordIx = new Map<string, number>();
-  const rel: Record<string, number[]> = {};
-  for (const id of VIEWER_IDS) {
-    rel[id] = people.map((p) => {
-      const r = relationText(id, p.slug, lang)?.[0];
-      if (!r) return -1;
-      if (!wordIx.has(r)) { wordIx.set(r, words.length); words.push(r); }
-      return wordIx.get(r)!;
-    });
-  }
+  const { words, rel } = relationWords(people, lang);
 
   // The root siblings' names and birth years, from the export's sibling list.
   const three = ROOTS.map((slug) => who(slug)!);
@@ -57,11 +99,7 @@ export function fanData(lang: Lang): FanData {
   S.us_life = t('strom.us_life', { years: joinNames(born.map(String), lang) });
   if (ROOTS.length === 1) S.us_short = S.us;
   else S.us_short = t('strom.us_short', { n: rootsWord(lang) });
-  S.us_stats = !anc.length ? '' : t('strom.us_stats', {
-    ancestors: t.n('n.ancestors_acc', anc.length),
-    generations: t.n('n.generations_in', Math.max(...anc.map((p) => p.gen))),
-    documented: t.num(anc.filter((p) => p.st === 'doc').length),
-  });
+  S.us_stats = rootStats(t, anc);
   for (const st of ['doc', 'fam', 'prob', 'mh']) S[`st_${st}`] = t(`badge.${st}` as Key);
   S.close = t('picker.close');
 
@@ -87,9 +125,8 @@ export function fanData(lang: Lang): FanData {
     genUp: Array.from({ length: 24 }, (_, n) => (n ? t.n('strom.gen_up', n) : '')),
     more: Array.from({ length: 13 }, (_, n) => (n ? t.n('strom.more', n) : '')),
   };
-  cache.set(lang, data);
   return data;
 }
 
 /** The fan for the build: same code the browser runs, viewer "Jen se dívám". */
-export const fanFor = (lang: Lang) => createFan(fanData(lang));
+export const fanFor = (lang: Lang, tree: TreeNo = 1) => createFan(fanData(lang, tree));

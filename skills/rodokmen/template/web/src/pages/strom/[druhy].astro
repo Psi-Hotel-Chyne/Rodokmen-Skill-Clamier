@@ -1,0 +1,8 @@
+---
+// The second fan, only when osoby.py has DRUHY_STROM.
+import StromView from '../../views/StromView.astro';
+import { site } from '../../lib/site';
+
+export const getStaticPaths = () => (site.secondTree ? [{ params: { druhy: 'druhy' } }] : []);
+---
+<StromView lang="cs" tree={2} />

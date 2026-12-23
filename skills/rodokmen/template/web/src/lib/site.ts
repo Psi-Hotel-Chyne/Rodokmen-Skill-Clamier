@@ -92,6 +92,8 @@ export interface Living {
   added?: string;
   died?: boolean;               // a late partner of an ancestor with a page of his own (osoby.py PARTNERI)
   text?: string;                // that partner's short life story (Czech); blank lines part paragraphs
+  st?: Person['st'];            // PARTNERI only: how well that relative is proved, and their register entries
+  records?: string[];
   // that partner's facts as an ancestor's (osoby.py PARTNERI `f`): Životní cesta and "dožil se"
   events?: LifeEvent[];
   birth?: Person['birth'];
@@ -153,6 +155,7 @@ export interface Site {
   living: Record<string, Living>;
   relationWords?: { viewer: string; target: string; cs: string; en: string }[];   // osoby.py OSLOVENI
   records: RecordEntry[];
+  secondTree?: { root: string; title: string; lines: Record<string, string> } | null;   // osoby.py DRUHY_STROM
   lines: Record<string, { k: number; slug: string; name: string; desc?: string; root?: string }>;
   places: { slug: string; name: string }[];
   zajimavosti: { id: string; title: string; year?: number; yearTo?: number; text: string; people: string[] }[];

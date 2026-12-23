@@ -300,12 +300,22 @@ ZIJICI = [
  dict(id="ema", n="Ema", sex="F", minor=True, rodice=[1]),
 ]
 
-# Zemřelí příbuzní mimo přímou linii s vlastní stránkou. Ukázka: druhý manžel babičky Anny.
+# Zemřelí příbuzní mimo přímou linii s vlastní stránkou. Ukázka: druhý manžel babičky Anny a jeho předci.
 PARTNERI = [
- dict(id="bohumil", n="Bohumil Malý", y="1930–2012", sex="M", partner=7,
+ dict(id="bohumil", n="Bohumil Malý", y="1930–2012", sex="M", partner=7, rodice=["maly_o", "maly_m"],
       f=["* 1930 Pardubice", "× 2001 Chrudim, Anna Šimková", "† 2012 Chrudim"],
       t="Druhý manžel babičky Anny. Vnoučata ho znala jako dědečka.\n\nByl strojník v cukrovaru."),
+ dict(id="maly_o", n="Karel Malý", y="1899–1971", sex="M", partner="maly_m", rodice=["maly_oo", "maly_om"],
+      f=["* 14. 3. 1899 Chrast", "strojvedoucí", "× 6. 2. 1926 Pardubice, Růžena Tichá", "† 2. 11. 1971 Pardubice"]),
+ dict(id="maly_m", n="Růžena Tichá", y="1904–1980", sex="F", rodice=["maly_mo", "maly_mm"], f=["* 30. 8. 1904 Heřmanův Městec", "† 1980 Pardubice"]),
+ dict(id="maly_oo", n="Václav Malý", y="1866–1931", sex="M", st="prob", partner="maly_om", f=["* 1866 Chrast", "kočí na panství", "† 1931 Chrast"]),
+ dict(id="maly_om", n="Kateřina Bílá", y="1870–1942", sex="F", f=["* 1870 Skuteč", "† 1942 Chrast"]),
+ dict(id="maly_mo", n="František Tichý", y="1875–1949", sex="M", partner="maly_mm", f=["* 1875 Heřmanův Městec", "švec", "† 1949 Heřmanův Městec"]),
+ dict(id="maly_mm", n="Marie Hájková", y="1879–1953", sex="F", f=["* 1879 Ronov", "† 1953 Heřmanův Městec"]),
 ]
+
+# Druhý vějíř na webu: předci jednoho vybraného člověka, který nepatří k předkům osoby 1. Rody 8–15 jako v LINES.
+DRUHY_STROM = dict(koren="bohumil", nadpis="Předkové dědečka Bohumila", rody={})
 
 # Slovo, kterým jeden divák oslovuje jednoho příbuzného (jen se souhlasem dotčených). Ukázka.
 OSLOVENI = [

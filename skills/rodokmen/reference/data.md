@@ -63,7 +63,13 @@ P = {
   předka nebo id ze `ZIJICI`. Bez souhlasu dotčených sem nikoho nepiš (`soukromi.md`).
 - `PARTNERI` – zemřelí příbuzní mimo přímou linii s vlastní stránkou: partner předka (druhý manžel matky) nebo sourozenec
   předka. `dict(id="karel", n="Karel Svoboda", y="1927–2010", sex="M", partner=3, f=[fakta jako v P], t="Text stránky.")`,
-  sourozenec místo `partner` s `rodice=[12, 13]`; `doby=False` = žil jinde, bez „Co prožil“.
+  sourozenec místo `partner` s `rodice=[12, 13]`; `doby=False` = žil jinde, bez „Co prožil“. `t` smí chybět, má-li osoba `f`.
+  Navíc jako v `P`: `st` (výchozí `fam`) a `r=[klíče zápisů]`. `rodice` a `partner` smí být i id z `PARTNERI`, takže tu jde
+  vést celá větev mimo přímou linii; `rodice` žijícího v `ZIJICI` také (nevlastní sourozenec: `rodice=[2, "bohumil"]`).
+- `DRUHY_STROM = dict(koren="bohumil", nadpis="Předkové dědečka Bohumila", rody={8: "Malých"})` – druhý vějíř na webu
+  (`/strom/druhy/`, odkaz je u nadpisu prvního): předci manžela nebo manželky, druhého rodiče nevlastního sourozence,
+  bratranců z druhé strany. `koren` = číslo z `P` nebo id ze `ZIJICI` či `PARTNERI`, `rody` = názvy rodů 8–15 počítané od
+  kořene. Čísla předků si web spočítá sám z `rodice` a `sex`; společní předci z `P` navážou sami.
 - `OSLOVENI` – slovo, kterým jeden divák „Kdo jsi?“ oslovuje jednoho příbuzného, kde rodina mluví jinak než rodokmen:
   `dict(divak=1, koho="karel", cs="otec", en="father")`. Jen se souhlasem dotčených, žádné domácké přezdívky.
 

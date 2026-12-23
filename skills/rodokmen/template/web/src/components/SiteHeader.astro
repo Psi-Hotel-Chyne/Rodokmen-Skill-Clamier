@@ -3,7 +3,7 @@
 // destinations, viewer chip and language. Phone (< 768 px): 52 px bar with wordmark and the two utilities; the
 // destinations move to the bottom tab bar (TabBar.astro). Search is the first utility: a link to /hledat/ that
 // src/scripts/search.ts turns into the search dialog (Base.astro).
-// The theme button (ThemeToggle.astro) is here from 1100 px up, otherwise only in the footer.
+// The theme button (ThemeToggle.astro) is here from 1200 px up, otherwise only in the footer.
 // The (+) next to the viewer chip opens the Doplnit form (/doplnit/); on a person or village page it carries that
 // page (?o=), so the form starts about them.
 import { NAV, type NavId } from '../lib/nav';
@@ -118,6 +118,11 @@ const addHref = link.add(lang, path);
     /* Nobody picked yet: say "Kdo jsi?" in words instead of a bare "?" circle */
     :global(html:not([data-viewer])) .viewer-chip { padding: 0 var(--sp-3) 0 7px; gap: var(--sp-2); }
     :global(html:not([data-viewer])) .vc-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+  }
+  /* 768 to 919 px: the top nav and the buttons need the whole row (it ran 148 px over at 768), so the wordmark shows
+     only its icon; the name stays for screen readers */
+  @media (min-width: 768px) and (max-width: 919.98px) {
+    .wm-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   }
   @media (max-width: 767.98px) {
     .site-header { gap: var(--sp-3); padding-inline: var(--sp-4); }

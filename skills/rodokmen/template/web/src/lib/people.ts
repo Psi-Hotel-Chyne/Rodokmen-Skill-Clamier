@@ -4,6 +4,7 @@
 // JSON; the head of every page swaps them in before the first paint (Base.astro, applyViewer).
 import { site, type Doc, type Living, type Person, type RecordEntry } from './site';
 import { buildGraph } from './graph.ts';
+import { numbered } from './second-tree.ts';
 import { overrideWord, shared, type Relation, type Sex } from './relations.ts';
 import { relationLong, relationWord, oneOfRoots } from '../i18n/relations';
 import { yearsShort } from './dates';
@@ -12,6 +13,9 @@ import type { Lang } from '../i18n';
 
 export const graph = buildGraph(site);
 export const records = new Map<string, RecordEntry>(site.records.map((r) => [r.key, r]));
+/** The second fan's people by number (osoby.py DRUHY_STROM); empty without one. */
+export const secondTree = numbered(graph, site.secondTree?.root ?? '');
+export const inSecondTree = new Set(secondTree.people.map(([, s]) => s));
 const livingBySlug = new Map<string, Living>(Object.values(site.living).map((l) => [l.slug, l]));
 /** The root siblings (web.json "sourozenci"): the reference point when nobody is picked. */
 export const ROOTS = site.siblings?.length ? site.siblings.map((s) => s.ref.s) : [site.root];
@@ -103,7 +107,7 @@ export function lifeOf(slug: string): Life | null {
   if (p) return p;
   const l = livingBySlug.get(slug);
   if (!l?.died || !l.events?.length) return null;
-  return { slug, sex: l.sex, st: 'fam', records: [], events: l.events, birth: l.birth, death: l.death, eras: l.eras };
+  return { slug, sex: l.sex, st: l.st ?? 'fam', records: l.records ?? [], events: l.events, birth: l.birth, death: l.death, eras: l.eras };
 }
 
 export const recordsOf = (p: Person) =>
@@ -230,6 +234,10 @@ export function familySlugs(p: Person) {
   const lineKids = p.children.filter((s) => who(s));
   return { spouses, kids, lineKids };
 }
+
+/** The same for a late relative outside the line (LivingView): their own entries only. */
+export const templateRecordsOf = (p: Life): RecordEntry[] =>
+  [...new Set([...p.records, ...p.events.map((e) => e.record)])].map((k) => records.get(k ?? '')).filter((r): r is RecordEntry => !!r);
 
 /** Every register entry the person's sections can open in the record drawer (one <template> each). */
 export function templateRecords(p: Person, withSides = true): RecordEntry[] {

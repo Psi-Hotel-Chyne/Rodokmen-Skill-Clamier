@@ -63,6 +63,7 @@ Náhled spouštěj na pozadí a uživateli pošli odkaz. Vzhled si ověř sám (
   Je to lehká ochrana proti náhodným návštěvníkům, ne bankovní zabezpečení – citlivé věci na web nepatří.
 - `uvod`: `nadpis` a `odstavce` ukáže úvodní stránka pod názvem webu. `uvod.foto` = klíč obrázku ve `vyrezy/` (ulož přes
   `vyrez.py`), na úvodu jen tehdy, když není `obrazek_uvod`; `foto_popis` je jeho popisek.
+- `rezim`: vzhled, dokud si ho návštěvník nepřepne tlačítkem: `svetly` (výchozí), `tmavy`, nebo `system` (podle zařízení).
 - `odpoved` může být seznam (víc správných odpovědí, třeba pro různé větve rodiny).
 - `hosting`: `cloudflare` (výchozí), `node` (vlastní server s Node.js), `netlify`, `server` (Docker/CapRover) nebo `apache`.
   Schránka Doplnit a odkaz pro rodinu potřebují bránu `web/brana/worker.js`, tedy `cloudflare` nebo `node`; jinde se

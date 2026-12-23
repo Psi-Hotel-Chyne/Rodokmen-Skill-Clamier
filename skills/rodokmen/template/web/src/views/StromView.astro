@@ -7,28 +7,33 @@
 import Base from '../layouts/Base.astro';
 import '../styles/person.css';
 import '../styles/strom.css';
-import { fanData, fanFor } from '../lib/fan-data';
+import { fanData, fanFor, type TreeNo } from '../lib/fan-data';
+import { site } from '../lib/site';
+import { link } from '../lib/links';
 import { useT, type Lang } from '../i18n';
 
-interface Props { lang: Lang }
-const { lang } = Astro.props;
+interface Props { lang: Lang; tree?: TreeNo }   // 2 = the second fan (osoby.py DRUHY_STROM)
+const { lang, tree = 1 } = Astro.props;
 const t = useT(lang);
-const F = fanFor(lang);
+const F = fanFor(lang, tree);
+// The way to the other fan, when there are two.
+const other = !site.secondTree ? null : tree === 2 ? { href: link.tree(lang), text: t('strom.title') } : { href: link.secondTree(lang), text: site.secondTree.title };
 const s = F.s;
 const R0 = 580;                               // build-time radius, all 6 rings (strom.ts starts from the same); the island resizes at once
 const fr = F.makeFrame(1, R0);
 const W = 2 * (R0 + 44), H = R0 + 42, cy = R0 + 36;
 const hub = F.hub(fr);
 const PF = F.PHONE_FAN;
-const json = JSON.stringify(fanData(lang)).replace(/</g, '\\u003c');
+const json = JSON.stringify(fanData(lang, tree)).replace(/</g, '\\u003c');
 // Viewers whose own line starts below the three: the page opens on them, so the overview must not flash first.
-const own = Object.entries(fanData(lang).me ?? {}).filter(([, k]) => k !== 1).map(([id]) => id).join(' ');
+const own = Object.entries(fanData(lang, tree).me ?? {}).filter(([, k]) => k !== 1).map(([id]) => id).join(' ');
 ---
-<Base lang={lang} path="/strom/" nav="tree" title={s.title}>
+<Base lang={lang} path={tree === 2 ? '/strom/druhy/' : '/strom/'} nav="tree" title={s.title}>
   <div class="strom" id="strom" data-own={own}>
     <section class="tr" aria-labelledby="tr-h1">
       <div class="tr-bar">
         <h1 id="tr-h1" class="tr-h1">{s.title}</h1>
+        {other && <a class="tr-other" href={other.href}>{other.text} <span class="arrow" aria-hidden="true"></span></a>}
         <div class="tr-searchslot js-only"></div>
         <div class="tr-actions js-only">
           <button type="button" class="tr-btn" data-act="back" disabled><span aria-hidden="true">←</span> {s.back}</button>
@@ -67,6 +72,7 @@ const own = Object.entries(fanData(lang).me ?? {}).filter(([, k]) => k !== 1).ma
     <section class="ld" aria-labelledby="ld-h1">
       <h1 id="ld-h1" class="tr-sr">{s.phone_title}</h1>
       <div class="ld-top">
+        {other && <a class="tr-other" href={other.href}>{other.text} <span class="arrow" aria-hidden="true"></span></a>}
         <span class="tr-seg js-only" role="group" aria-label={s.view}>
           <button type="button" data-mode="fan" aria-pressed="true">{s.ladder}</button><button type="button" data-mode="list" aria-pressed="false">{s.list}</button>
         </span>

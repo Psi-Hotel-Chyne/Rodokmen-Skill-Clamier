@@ -567,6 +567,9 @@ def rozsir(site, P, slugs, SAME, ZIJICI, recs, mista, data_dir):
             continue
         evs = [parse_fact(f, no_places) for f in facts]
         for ev in evs:
+            rec = _match_record(ev, z, rec_by_key)
+            if rec:
+                ev["record"] = rec
             if ev["type"] == "marriage" and z.get("spouse"):
                 # „× 4. 5. 2002 Olomouc“: the text is the place, the spouse comes from `partner`
                 place = ev.pop("partner", {}).get("name", "")

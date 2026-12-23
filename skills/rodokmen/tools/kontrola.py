@@ -230,6 +230,7 @@ def main():
                 err.append(f"boční příbuzný '{s.get('n')}' cituje neexistující zápis '{r}'")
         if not (s.get("t") or "").strip():
             warn.append(f"boční příbuzný '{s.get('n')}' nemá text (t) – na webu bude jen jméno")
+    zemreli = {z.get("id") for z in ns.get("PARTNERI", [])}
     zij = {z.get("id"): z for z in ns.get("ZIJICI", [])}   # žijící pro web: jen jméno, rok a vztahy; nezletilí jen jméno
     for i, z in zij.items():
         if z.get("minor") and (z.get("y") or len(z.get("n", "").split()) != 1):
@@ -239,7 +240,7 @@ def main():
         elif not z.get("minor") and nezletily(z, 19):
             warn.append(f"žijící {i}: osmnáct mu je až letos; do narozenin má mít minor=True, jen křestní jméno a žádný rok")
         for r in z.get("rodice", []) + ([z["partner"]] if z.get("partner") else []):
-            if (isinstance(r, int) and r not in P) or (isinstance(r, str) and r not in zij):
+            if (isinstance(r, int) and r not in P) or (isinstance(r, str) and r not in zij and not (r in zemreli and r in z.get("rodice", []))):
                 err.append(f"žijící {i}: odkaz na neexistující osobu {r!r}")
         extra = set(z) - {"id", "n", "y", "sex", "minor", "rodice", "partner"}
         if extra:
@@ -248,17 +249,36 @@ def main():
     for i, z in partneri_web.items():
         if i in zij:
             err.append(f"PARTNERI {i}: stejné id má žijící v ZIJICI")
-        if not z.get("n") or not z.get("t"):
-            err.append(f"PARTNERI {i}: chybí jméno (n) nebo text (t)")
+        if not z.get("n") or not (z.get("t") or z.get("f")):
+            err.append(f"PARTNERI {i}: chybí jméno (n), nebo text (t) i fakta (f)")
+        if z.get("st", "fam") not in ("doc", "prob", "fam", "mh"):
+            err.append(f"PARTNERI {i}: neznámý st {z['st']!r} (doc, prob, fam nebo mh)")
+        elif z.get("st") == "doc" and not z.get("r"):
+            warn.append(f"PARTNERI {i} ({z.get('n')}) je 'doc' (doloženo), ale necituje žádný zápis")
+        for x in z.get("r", []):
+            if x not in keys:
+                err.append(f"PARTNERI {i} cituje neexistující zápis '{x}'")
         r = z.get("partner")
         rodice = z.get("rodice") or []
-        if r is None and not rodice:
-            err.append(f"PARTNERI {i}: chybí partner i rodice")
-        if r is not None and ((isinstance(r, int) and r not in P) or (isinstance(r, str) and r not in zij)):
-            err.append(f"PARTNERI {i}: partner {r!r} není v P ani v ZIJICI")
+        dite = any(i in (x.get("rodice") or []) for x in [*zij.values(), *partneri_web.values()])
+        koren = (ns.get("DRUHY_STROM") or {}).get("koren") == i
+        if r is None and not rodice and not dite and not koren:
+            err.append(f"PARTNERI {i}: chybí partner i rodice a nikdo ho nemá za rodiče")
+        if r is not None and ((isinstance(r, int) and r not in P) or (isinstance(r, str) and r not in zij and r not in partneri_web)):
+            err.append(f"PARTNERI {i}: partner {r!r} není v P, ZIJICI ani PARTNERI")
         for x in rodice:
-            if not (isinstance(x, int) and x in P):
-                err.append(f"PARTNERI {i}: rodič {x!r} není předek v P")
+            if not (isinstance(x, int) and x in P) and x not in partneri_web:
+                err.append(f"PARTNERI {i}: rodič {x!r} není předek v P ani v PARTNERI")
+        pohlavi = [partneri_web[x].get("sex", "M") if x in partneri_web else "M" if x % 2 == 0 else "F" for x in rodice if x in partneri_web or isinstance(x, int)]
+        if len(rodice) > 2 or len(pohlavi) == 2 and pohlavi[0] == pohlavi[1]:
+            err.append(f"PARTNERI {i}: rodice mají být nejvýš otec a matka (druhý strom podle pohlaví pozná stranu)")
+    strom2 = ns.get("DRUHY_STROM") or {}   # druhý vějíř na webu
+    if strom2:
+        k = strom2.get("koren")
+        if not (k in P if isinstance(k, int) else k in zij or k in partneri_web) or not strom2.get("nadpis"):
+            err.append("DRUHY_STROM: koren musí být číslo z P nebo id ze ZIJICI či PARTNERI a nesmí chybět nadpis")
+        if any(not isinstance(n, int) or not 8 <= n <= 15 for n in strom2.get("rody") or {}):
+            err.append("DRUHY_STROM: rody mají čísla 8 až 15 (prarodiče rodičů kořene), jako LINES")
     lide = set(zij) | set(partneri_web)   # id, na která smí ukazovat vzpomínky
     for o in ns.get("OSLOVENI", []):   # slovo jednoho diváka pro jednoho příbuzného
         d, c = o.get("divak"), o.get("koho")
@@ -349,6 +369,7 @@ def main():
             warn.append(f"prepisy.json „{k}“: chybí překlad („cs“)")
 
     cited = ({r for p in P.values() for r in p.get("r", [])} | {r for s in SIDE for r in s.get("r", [])}
+             | {r for z in ns.get("PARTNERI", []) for r in z.get("r", [])}
              | {r for h in ns.get("HYPOTEZY", []) if isinstance(h, dict) for r in h.get("zaznamy", [])})
     for z in zaz:
         k = z.get("klic", "?")
