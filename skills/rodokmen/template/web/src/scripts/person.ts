@@ -17,7 +17,11 @@ const ms = (name: string) => {                              // the build shorten
 /** Give each crop its aspect ratio (--ar) once the image is known; the windows and the stage size from it. */
 export function measure(root: ParentNode) {
   root.querySelectorAll<HTMLImageElement>('img[data-ar]').forEach((im) => {
-    const set = () => { if (im.naturalWidth) im.parentElement?.style.setProperty('--ar', (im.naturalWidth / im.naturalHeight).toFixed(4)); };
+    const set = () => {
+      if (!im.naturalWidth) return;
+      const ar = (im.naturalWidth / im.naturalHeight).toFixed(4);
+      for (const el of [im.parentElement, im.closest<HTMLElement>('.scan-fill')]) el?.style.setProperty('--ar', ar);
+    };
     if (im.complete) set(); else im.addEventListener('load', set, { once: true });
   });
 }

@@ -23,6 +23,17 @@
 .rec-index > li[hidden] { display: none; }
 .ri { display: grid; grid-template-columns: 4rem 6rem minmax(0, 1fr) auto; grid-template-areas: "y k t img" "y k m img"; column-gap: var(--sp-4); align-items: baseline;
   padding: var(--sp-3) var(--sp-3); border-bottom: 1px solid var(--rule); color: var(--ink); text-decoration: none; transition: background var(--dur-hover); }
+#rec-list .ri { grid-template-areas: "y t img" "y m img"; grid-template-columns: 4rem minmax(0, 1fr) auto; }
+#rec-list .ri.has-scan { grid-template-columns: 4rem minmax(0, 1fr) minmax(0, 30rem); align-items: center; }
+#rec-list .has-scan .ri-t { align-self: end; }
+#rec-list .has-scan .ri-m { align-self: start; }
+#rec-list .ri-k { margin-right: var(--sp-3); }
+.ri-scan { grid-area: img; width: 100%; height: 72px; object-fit: cover; object-position: 0 50%; border: 1px solid var(--rule); background: var(--sunk); }
+@media (max-width: 1023.98px) { #rec-list .ri.has-scan { grid-template-columns: 4rem minmax(0, 1fr) minmax(0, 18rem); } }
+@media (max-width: 767.98px) {
+  #rec-list .ri.has-scan { grid-template-columns: 4rem minmax(0, 1fr); grid-template-areas: "y t" "y m" "img img"; }
+  .ri-scan { height: 64px; margin-top: var(--sp-3); }
+}
 .ri:hover { background: color-mix(in srgb, var(--sunk) 60%, transparent); color: var(--ink); }
 .ri:hover .ri-t { text-decoration: underline; text-decoration-color: var(--accent-line); }
 .ri-y { grid-area: y; font: 600 1.0625rem/1.4 var(--font-sans); color: var(--ink-2); }
@@ -33,7 +44,7 @@
 .ri-add { grid-area: img; align-self: center; font: 400 var(--fs-meta)/1.4 var(--font-sans); color: var(--ink-3); white-space: nowrap; }
 .rec-lead { max-width: var(--measure); margin: var(--sp-3) 0 0; scroll-margin-top: var(--sp-6); }
 @media (max-width: 767.98px) {
-  .ri { grid-template-columns: 3.25rem minmax(0, 1fr); grid-template-areas: "y k" "y t" "y m"; column-gap: var(--sp-3); }
+  .ri { grid-template-columns: 4rem minmax(0, 1fr); grid-template-areas: "y k" "y t" "y m"; column-gap: var(--sp-3); }
   .ri.has-add { grid-template-areas: "y k" "y t" "y m" "y img"; }
   .ri-img { display: none; }
 }

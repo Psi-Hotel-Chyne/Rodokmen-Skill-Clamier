@@ -192,6 +192,9 @@ a.prow:hover .pr-name { text-decoration: underline; text-decoration-color: var(-
   transform: translateX(clamp(min(calc(100cqw - var(--w)), calc((100cqw - var(--w)) / 2)), calc(50cqw - var(--cx, .5) * var(--w)), max(0px, calc((100cqw - var(--w)) / 2)))); }
 .st-in img { width: 100%; height: 100%; object-fit: fill; }
 @media (max-width: 767.98px) { .scan-thumb { --h: 44px; width: 96px; } .scan-strip { --h: 104px; } }
+/* The large windows (person head, Domů): zoomed until the marked row fills the height (at most 6x), never wider than the scan. */
+.scan-fill { --H: max(var(--h), var(--h) * .84 / max(var(--bh, 1), .14)); max-width: calc(var(--H) * var(--ar, 4)); }
+.scan-fill .st-in { --w: calc(var(--H) * var(--ar, 4)); height: var(--H); top: clamp(var(--h) - var(--H), var(--h) / 2 - var(--cy, .5) * var(--H), 0px); }
 
 .pencil { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .pencil rect { fill: none; vector-effect: non-scaling-stroke; }
@@ -485,6 +488,8 @@ dialog.lightbox::backdrop { background: transparent; }
   .page-head.fig-first .pg-fig { order: -1; justify-self: center; }
   .page-head:not(.fig-first) .pg-fig { justify-self: stretch; }
 }
+/* A scan has no width of its own: its column must not shrink to the caption. */
+.page-head .pg-fig:has(.ph-strip), .page-head.fig-first .pg-fig:has(.ph-strip) { justify-self: stretch; }
 
 /* Filter row (records index, zajímavosti): chips that toggle, a select per facet */
 .filters[hidden] { display: none !important; }
