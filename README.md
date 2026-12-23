@@ -42,11 +42,13 @@ and OpenAI Codex is included but not yet tested in either app. A fork of
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/matrika/still-zapis.webp">
+    <source type="image/avif" srcset="docs/matrika/film-zapis.avif">
     <img src="docs/matrika/film-zapis.webp" width="880" alt="Video: klik na otce, dědečka, číslo domu a kmotry v překladu křestního zápisu ukáže stejné místo na snímku matriky">
   </picture>
 </p>
 
-Kliknete na slovo v překladu a web ukáže, kde přesně stojí v matrice. U každého předka je vidět, co je doložené, co
+Kliknete na slovo v překladu a web ukáže, kde přesně stojí v matrice. Kousek rukopisu vidíte i v seznamu zápisů, ještě
+než zápis otevřete. U každého předka je vidět, co je doložené, co
 pravděpodobné a co se v rodině jen vypráví. Za doloženého platí předek, až když Claude zápis sám přečte a najde dva
 nezávislé znaky, že je to opravdu váš člověk (rodiče, dům, manželka, přesné datum).
 
@@ -55,18 +57,23 @@ nezávislé znaky, že je to opravdu váš člověk (rodiče, dům, manželka, p
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/matrika/still-web.webp">
-    <img src="docs/matrika/film-web.webp" width="880" alt="Video: návštěvník si vybere, že je Petr, otevře vějíř předků, klikne na pradědečka Jana Nováka, projde jeho životní cestu a skončí na mapě míst">
+    <source type="image/avif" srcset="docs/matrika/film-web.avif">
+    <img src="docs/matrika/film-web.webp" width="880" alt="Video: návštěvník si vybere, že je Petr, ve vějíři předků klikne na pradědečka Jana Nováka, uvidí kousek jeho křestního zápisu a nakonec najde Dvořákovy, i když do hledání napíše dvrak">
   </picture>
 </p>
 
 Každý si nejdřív vybere, kdo je, a web mu pak píše „tvůj pradědeček“. Najde tu vějíř předků, příběhy rodů, vzpomínky
-a stránku každého člověka i obce, česky a anglicky. Tlačítkem **Doplnit** pošle vlastní vzpomínku, opravu nebo fotku
-a Claude ji zapracuje.
+a stránku každého člověka i obce, česky a anglicky. Příjmení najde i s překlepem, a když se vrátí za týden, web mu řekne,
+co od té doby přibylo.
+
+U lidí, které ještě někdo pamatuje, se web sám zeptá na vzpomínku. Tlačítkem **Doplnit** ji příbuzní pošlou, stejně jako
+opravu nebo fotku, a Claude ji zapracuje.
 
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/matrika/still-mapa.webp">
-    <img src="docs/matrika/film-mapa.webp" width="880" alt="Video: mapa obcí se přehrává od roku 1650 do roku 2000 a ukazuje, kde předkové v které době žili a kam se ženili a vdávali">
+    <source type="image/avif" srcset="docs/matrika/film-mapa.avif">
+    <img src="docs/matrika/film-mapa.webp" width="880" alt="Video: mapa obcí se přehrává od roku 1650 do roku 2000 a ukazuje, kde předkové v které době žili, a pak se přiblíží k obloukům mezi obcemi, kam se ženili a vdávali">
   </picture>
 </p>
 
@@ -75,20 +82,23 @@ Mapa přehraje 350 let rodiny: kdo kde žil, odkud přišla nevěsta a kdy se ro
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/matrika/still-dum.webp">
+    <source type="image/avif" srcset="docs/matrika/film-dum.avif">
     <img src="docs/matrika/film-dum.webp" width="880" alt="Video: posuvník přejíždí mezi mapou z 19. století a dnešním leteckým snímkem místa, kde stála kovárna Nováků">
   </picture>
 </p>
 
 U domů posunete čáru mezi mapou z 19. století a dnešním leteckým snímkem.
 
-| Příběh rodu | Doby a události |
+| Příběhy rodů | Doby a události |
 |---|---|
-| ![Příběh Nováků po kapitolách](docs/matrika/pribeh.webp) | ![Doby, kterými rodina prošla](docs/matrika/doby.webp) |
+| ![Příběhy rodů s výřezy starých map](docs/matrika/pribehy.webp) | ![Doby, kterými rodina prošla](docs/matrika/doby.webp) |
 
 <p align="center">
-  <img src="docs/matrika/mobil.webp" width="250" alt="Stránka pradědečka Jana Nováka na telefonu">
+  <img src="docs/matrika/mobil.webp" width="250" alt="Stránka pradědečka Jana Nováka na telefonu, nahoře kousek jeho křestního zápisu">
   &nbsp;&nbsp;&nbsp;
   <img src="docs/matrika/mobil-strom.webp" width="250" alt="Strom předků na telefonu jako žebřík">
+  &nbsp;&nbsp;&nbsp;
+  <img src="docs/matrika/mobil-mapa.webp" width="250" alt="Mapa obcí na telefonu">
 </p>
 
 ## Kniha k tisku
@@ -96,6 +106,7 @@ U domů posunete čáru mezi mapou z 19. století a dnešním leteckým snímkem
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/matrika/still-kniha.webp">
+    <source type="image/avif" srcset="docs/matrika/film-kniha.avif">
     <img src="docs/matrika/film-kniha.webp" width="880" alt="Video: listování knihou Odkud pocházíme od obálky přes prarodiče, vějíř předků a kapitoly rodů po mapu kraje a otázky pro rodinu">
   </picture>
 </p>
@@ -161,7 +172,7 @@ Co čekat:
 
 </details>
 
-**Aktuální verze: 1.7.1 (23. 12. 2026).** Opravy z původního skillu jsou převzaté po verzi 0.12.5 včetně. Změny
+**Aktuální verze: 1.8.0 (24. 12. 2026).** Opravy z původního skillu jsou převzaté po verzi 0.12.5 včetně. Změny
 po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
 
 ## Jak to probíhá

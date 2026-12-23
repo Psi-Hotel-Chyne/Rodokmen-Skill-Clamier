@@ -6,6 +6,35 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 1.8.0 – 24. 12. 2026
+
+**Nové: web, který se víc ukáže a víc se ptá** (aktualizuj projekt)
+- **Rukopis hned v seznamu.** V Zápisech je u každého zápisu se snímkem kousek stránky z matriky. Stejný kousek, jen
+  větší, otevírá stránku člověka.
+- **Hledání snese překlep v příjmení.** „dvrak“ najde Dvořáka. Když je ve skupině víc než 8 výsledků, jdou zobrazit
+  všechny.
+- **Co je nového od minula.** Úvodní stránka řekne, co přibylo od vaší poslední návštěvy.
+- **Pozvánka k vzpomínce.** U lidí, které ještě někdo pamatuje, se web zeptá, jestli o nich něco víte.
+- **Příběhy s obrázkem.** Karta rodu bez vlastního obrázku ukáže starou mapu jeho domu, nebo mapku jeho obcí.
+
+**Mapa míst**
+- **Reliéf vyplní celou mapu**, na počítači i na telefonu. Dřív byl uprostřed čtverec a po stranách prázdno.
+  U svého projektu řekněte Claudovi, ať reliéf vytvoří znovu, stačí jednou. `npm run data` to připomene.
+- **Stránka se na mapě nezasekne.** Kolečko myši a tah prstem posouvají stránku, přibližuje se s Ctrl, dvěma prsty nebo
+  tlačítky.
+
+**Opravy**
+- **Tlačítko Zpět** zavře otevřenou fotku, zápis, obec nebo dobu. Dřív odešlo ze stránky.
+- **Telefon a tablet:** fotky jdou listovat prstem, Doby se na tabletu otevřou tam, kde žili vaši lidé, a úvodní fotka
+  se vejde na displej.
+- **Úvodní stránka** a strom počítají předky stejně.
+- **Vzpomínky** se na své stránce neopakují a drobné opravy v Co přibylo jsou sbalené.
+- **Kdo jsi?** rozliší příbuzné se stejným křestním jménem.
+- V příběhu se označí správná kapitola i po skoku na konec stránky.
+
+**Návody**
+- `reference/web.md`: nástroj na reliéf si meze sám rozšíří podle obcí.
+
 ## 1.7.1 – 23. 12. 2026
 
 **Šetrněji k archivům** (aktualizuj projekt)
