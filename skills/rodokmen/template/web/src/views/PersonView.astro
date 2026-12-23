@@ -70,6 +70,7 @@ const templates = templateRecords(p);
   <link slot="head" rel="expect" href="#person-head" blocking="render" />
   <div class="wrap p-wrap" style={lineVars(p.line)} data-pagefind-body data-pagefind-meta="typ:person">
     {yearsOf(w, lang) && <span hidden data-pagefind-meta={`yrs:${yearsOf(w, lang)}`}></span>}
+    {p.surname && <span hidden data-pagefind-filter={`prijmeni:${p.surname.replace(' (?)', '')}`}></span>}
     <PersonHead lang={lang} slug={slug}>
       <PathNav slot="top" slug={slug} lang={lang} />
       <PersonSummary lang={lang} slug={slug} />

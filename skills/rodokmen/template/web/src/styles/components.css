@@ -353,7 +353,7 @@ dialog.lightbox {
 }
 dialog.lightbox:not([open]) { display: none; }
 dialog.lightbox::backdrop { background: transparent; }
-.lb-stage { position: relative; display: grid; place-items: center; padding: var(--sp-7) var(--sp-8); min-height: 0; }
+.lb-stage { position: relative; display: grid; place-items: center; padding: var(--sp-7) var(--sp-8); min-height: 0; touch-action: pan-y pinch-zoom; }
 .lb-stage img { max-width: 100%; max-height: calc(100dvh - 2 * var(--sp-7)); width: auto; object-fit: contain;
   border: 8px solid var(--on-scrim-edge); box-shadow: var(--e-3); }
 .lb-side { padding: var(--sp-7) var(--sp-5) var(--sp-5); border-left: 1px solid var(--scrim-line); overflow: auto;
@@ -540,6 +540,8 @@ dialog.search-dlg .x-btn { position: absolute; top: var(--sp-3); right: var(--sp
 .sx-x { display: block; margin-top: 2px; font: 400 var(--fs-meta)/1.45 var(--font-sans); color: var(--ink-3); }
 .sx-x mark { background: var(--evidence-halo); color: var(--ink); padding: 0 1px; }
 .sx-none { color: var(--ink-3); }
+.sx-near { margin: 0 0 var(--sp-4); color: var(--ink-2); }
+.sx-more { margin-top: var(--sp-2); }
 @media (max-width: 767.98px) {
   dialog.search-dlg { margin: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; border: 0; border-radius: 0; padding: var(--sp-4); }
 }

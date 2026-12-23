@@ -3,6 +3,7 @@
 // marriage ties and parent elbows, tooltips, the era drawer (a copy of the era's phone section). Phone: the
 // sticky life strip follows the scroll, dragging it scrubs the page, a tap opens "V roce X žili".
 // Lives and ages come from time-core.ts, the code the build used.
+import { closed, opened } from './back';
 import { Y1, ageAt, alive, makePlan, type Plan, type TPerson } from '../lib/time-core';
 
 interface Data {
@@ -50,7 +51,7 @@ function start(root: HTMLElement, D: Data) {
   const links = root.querySelector<SVGSVGElement>('.tl-links')!, cursor = root.querySelector<HTMLElement>('.tl-cursor')!;
   const tag = root.querySelector<HTMLElement>('.tl-ytag')!, drawer = root.querySelector<HTMLElement>('.tl-drawer')!, tip = root.querySelector<HTMLElement>('.tl-tip')!;
   let ppy = 4.4, lab = 232, year: number | null = null, pinned = false, track = 0;
-  let rowEls: HTMLElement[] = [];
+  let rowEls: HTMLElement[] = [], placed = false;
   const refresh = () => { rowEls = [...body.querySelectorAll<HTMLElement>('.tl-row')].filter((r) => !r.closest('.sub[hidden]')); };
   refresh();
 
@@ -72,7 +73,10 @@ function start(root: HTMLElement, D: Data) {
     });
     drawLinks();
     if (year != null) setYear(year, pinned);
+    // a chart that scrolls sideways opens on the latest lives, not on the empty first century
+    if (!placed && chart.classList.contains('scrolls')) { placed = true; if (year != null) showYear(); else chart.scrollLeft = chart.scrollWidth; }
   }
+  function showYear() { chart.scrollLeft = (year! - Y0) * ppy - (chart.clientWidth - lab) / 2; }
   new ResizeObserver(layout).observe(chart);
 
   function drawLinks() {
@@ -318,6 +322,7 @@ function start(root: HTMLElement, D: Data) {
       + `<div class="sh-nav"><button type="button" class="tl-btn" data-d="-1" aria-label="${esc(s.year_back)}">−</button><input type="range" min="${Y0}" max="${Y1}" value="${y}" aria-label="${esc(s.who_year.replace('{y}', ''))}"><button type="button" class="tl-btn" data-d="1" aria-label="${esc(s.year_fwd)}">+</button></div>`
       + `<div class="sh-b">${sheetBody(y)}</div>`;
     sheet.hidden = false; sbg.hidden = false;
+    opened(closeSheet);
     requestAnimationFrame(() => { sheet.classList.add('open'); sbg.classList.add('open'); });
     sheet.querySelector<HTMLElement>('.dr-x')!.focus({ preventScroll: true });
   }
@@ -332,6 +337,7 @@ function start(root: HTMLElement, D: Data) {
     sheet.classList.remove('open'); sbg.classList.remove('open');
     setTimeout(() => { sheet.hidden = true; sbg.hidden = true; }, css('--dur-overlay', 320));
     sOpener?.focus({ preventScroll: true });
+    closed(closeSheet);
   }
   sbg.addEventListener('click', closeSheet);
   sheet.addEventListener('click', (ev) => {
@@ -359,7 +365,7 @@ function start(root: HTMLElement, D: Data) {
       setTimeout(go, 120); setTimeout(go, 700);
     } else if (rok >= Y0 && rok <= Y1) { const go = () => { measure(); scrollToYear(rok); paint(rok); }; setTimeout(go, 120); setTimeout(go, 700); }
   } else {
-    if (rok >= Y0 && rok <= Y1) setYear(rok, true);
+    if (rok >= Y0 && rok <= Y1) { setYear(rok, true); showYear(); }
     const id = hit?.[1] ?? target?.closest<HTMLElement>('.tm-era')?.dataset.era;
     if (id && D.eras.some((e) => e.id === id)) openEra(id, hit?.[2] ? +hit[2] : null);
   }

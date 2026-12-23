@@ -11,16 +11,20 @@ document.addEventListener('click', (e) => {
   history.replaceState(null, '', `#kap-${a.dataset.chapLink}`);
 });
 
-const io = new IntersectionObserver((entries) => {
-  for (const en of entries) {
-    if (!en.isIntersecting) continue;
-    const i = (en.target as HTMLElement).dataset.chap;
-    links.forEach((l) => l.setAttribute('aria-current', String(l.dataset.chapLink === i)));
-    const chip = document.querySelector<HTMLElement>(`.st-chips [data-chap-link="${i}"]`);
-    chip?.parentElement?.scrollTo({ left: chip.offsetLeft - 16, behavior: reduce ? 'auto' : 'smooth' });
-  }
-}, { rootMargin: '-20% 0px -70% 0px' });
-document.querySelectorAll('.chap[data-chap]').forEach((c) => io.observe(c));
+// read from the positions, not from what crosses a band: a jump (Home, End, a link) crosses nothing
+const chaps = [...document.querySelectorAll<HTMLElement>('.chap[data-chap]')];
+let chap = '', queued = false;
+function mark() {
+  queued = false;
+  const i = (chaps.filter((c) => c.getBoundingClientRect().top < innerHeight * 0.3).pop() ?? chaps[0])?.dataset.chap;
+  if (!i || i === chap) return;
+  chap = i;
+  links.forEach((l) => l.setAttribute('aria-current', String(l.dataset.chapLink === i)));
+  const chip = document.querySelector<HTMLElement>(`.st-chips [data-chap-link="${i}"]`);
+  chip?.parentElement?.scrollTo({ left: chip.offsetLeft - 16, behavior: reduce ? 'auto' : 'smooth' });
+}
+addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(mark); } }, { passive: true });
+mark();
 
 const osoba = new URLSearchParams(location.search).get('osoba');
 if (osoba) {
