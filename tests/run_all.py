@@ -86,7 +86,8 @@ def main():
         vysledky.append((f, ok))
         print(f"{'OK  ' if ok else 'FAIL'} {f} ({time.time() - t:.0f} s)", flush=True)
         if not ok:
-            print("\n".join("     " + l for l in (r.stdout + r.stderr).strip().splitlines()[-15:]), flush=True)
+            radky = (r.stdout + r.stderr).strip().splitlines()   # neúspěšné kontroly, ať jsou kdekoli, a konec výpisu
+            print("\n".join("     " + l for l in [x for x in radky[:-15] if "CHYBA" in x][:15] + radky[-15:]), flush=True)
     for f in nezname:
         vysledky.append((f, False))
         print(f"FAIL {f} (soubor neexistuje)")
