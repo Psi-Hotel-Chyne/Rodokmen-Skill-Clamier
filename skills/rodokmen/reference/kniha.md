@@ -116,7 +116,8 @@ nenahrávej ani nezveřejňuj**, předej ho uživateli.
 ```
 
 - `ego`: Kekulého číslo osoby, pro kterou je kniha; kniha má všechny její předky. Sourozencům stačí jedna varianta;
-  kniha pro otce má `ego` 2 (bez matčiny strany).
+  kniha pro otce má `ego` 2 (bez matčiny strany). Popisy z `LINES`, příběhy a otázky z `ISSUES` se tisknou beze změny:
+  piš v nich jména a roky, ne „dědeček Jan“, pro otce je to táta. Běh taková místa vypíše.
 - `rod`: `m` nebo `z` pro tvary v závěrečné kapitole („chtěl“ / „chtěla“); bez něj podle `sex` osoby `ego`,
   jinak „chtěl(a)“.
 - `jmeno`, `genitiv`: prázdné doplní kniha z dat (2. pád odhadne) a řekne o tom; tvar zkontroluj.

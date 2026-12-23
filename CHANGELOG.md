@@ -10,7 +10,7 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
 
 **Máš web na Cloudflare s rodinnou otázkou? Aktualizuj projekt a web nasaď znovu.** Bez přihlášení šla zobrazit stránka
 404 i s oknem „Kdo jsi?“, ve kterém jsou jména a roky narození žijících. **Díky: Clamier (Psi-Hotel-Chyne)** za přesná
-hlášení a opravy, ze kterých tahle verze vychází (#4, #5, #6, #7).
+hlášení a opravy, ze kterých tahle verze vychází (#4, #5, #6, #7), a **drbilek** za chyby v knize i s řešením (#8).
 
 **Nové: hezčí tištěná kniha** (aktualizuj projekt a sestav ji znovu)
 - **Fotky** rodičů a prarodičů se do knihy vloží samy z `dokumenty.json`, společná i jednotlivé. Kdo fotku nemá, má dál
@@ -25,6 +25,10 @@ hlášení a opravy, ze kterých tahle verze vychází (#4, #5, #6, #7).
 
 **Opravy**
 - **Kniha:** z rejstříku předků mizela některá čísla a z konce knihy kus textu. Teď tam jsou a kniha si to sama hlídá.
+- **Kniha pro rodiče** (#8): než ji vytiskneš, vypíše texty, které mluví o „dědečkovi“ z pohledu dětí. V knize pro otce
+  je to totiž jeho táta. Fotka rodičů se vloží i tam a příběhy rodiny druhého z rodičů v ní už nejsou.
+- **Kniha** (#8): na Windows se dělí slova. `\* 1986` se tiskne bez lomítka, vějíř se neořízne a dole na straně nezůstane
+  zbytek háčku z další strany.
 - **Brána na Cloudflare:** když na webu chybí soubor, který jde otevřít bez přihlášení (nejčastěji nepovinný obrázek
   `dvere/pohlednice.webp`), odpoví brána jen „Not found“. Kdo nemůže web hned nasadit znovu, ať zatím ten obrázek přidá
   (#4).

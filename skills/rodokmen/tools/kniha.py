@@ -20,7 +20,7 @@ v obsahu, v seznamu předků a v odkazech „(s. N)“.
 Výchozí verzi napsal borisbosiak (fork rodokmen v2, MIT); sazba, vzhled, rodinné listy a závěrečná kapitola
 jsou z Rodokmen Matrika.
 """
-import datetime, html, json, math, os, re, shutil, subprocess, sys
+import datetime, glob, html, json, math, os, re, shutil, subprocess, sys
 for _s in (sys.stdout, sys.stderr):
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(encoding="utf-8", errors="replace")
@@ -600,11 +600,12 @@ def typo(t):
 
 def inline(t, kn):
     t = re.sub(r"\[([^\]]+)\]\((?:/[^)]*|https?://[^)]*)\)", r"\1", t)   # odkazy z webu → text
+    t = re.sub(r"\\\*( ?)", lambda m: "\ue000" + (sazba.NBSP if m.group(1) else ""), t)   # „\* 1986“ z webu: hvězdička, ne kurzíva
     t = E(sazba.typo(t), quote=False)
     t = re.sub(r"\[\[(\d+)(?:\|([^\]]+))?\]\]", lambda m: odkaz(kn, int(m.group(1)), m.group(2)), t)
     t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", t)
     t = re.sub(r"(?<![\w*])\*(?![\s*])(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", t)
-    return t
+    return t.replace("\ue000", "*")
 
 
 def odkaz(kn, n, text=None):
@@ -1295,6 +1296,11 @@ def portret(kn, n, kicker=None, vzp=()):
     return "".join(h)
 
 
+def vyska_fotky(texty, misto, nejvic):
+    """Nejvyšší fotka (mm), se kterou se text delšího ze sloupců ještě vejde na stranu (asi 42 znaků na 5,3mm řádek)."""
+    return min(nejvic, max(60, misto - max(len(re.sub("<[^>]+>", "", x)) / 42 * 5.3 + x.count("<blockquote") * 10 for x in texty)))
+
+
 def kapitola_nejblizsi(kn):
     t, P = kn.t, kn.d["P"]
     p = os.path.join(TEXTY, "uvod.md")
@@ -1303,14 +1309,18 @@ def kapitola_nejblizsi(kn):
            f'<div class="mira uvod-t">{uvod_t}</div>']
     rodice = [kn.kanon(kn.ego * 2 + i) for i in (0, 1)]
     karty = []
+    spolu = podoby(kn, rodice)   # společná má přednost jako u prarodičů
     s_fotkou = "na-portret" if any(podoby(kn, [n]) for n in rodice) else ""   # rámeček vedle fotky stejně vysoký
     for n in rodice:
         if n not in kn.mnoz:
             continue
         foto = podoby(kn, [n])
-        karty.append(f'<div class="rodic">{fotka_osob(kn, foto[0], "par-portret") if foto else ram_foto(kn, t["fotka"], s_fotkou)}'
-                     f'{portret(kn, n, vzp=kn.vzp_i.get(n, []))}</div>')
-    if karty:
+        obr = "" if spolu else fotka_osob(kn, foto[0], "par-portret") if foto else ram_foto(kn, t["fotka"], s_fotkou)
+        karty.append(f'<div class="rodic">{obr}{portret(kn, n, vzp=kn.vzp_i.get(n, []))}</div>')
+    if spolu:
+        out.append(f'<div class="rodice-spolu" style="--foto:{vyska_fotky(karty, 140, 95):.0f}mm">{fotka_osob(kn, spolu[0], "par-foto")}'
+                   f'<div class="par-dva">{"".join(karty)}</div></div>')
+    elif karty:
         out.append(f'<div class="rodice">{"".join(karty)}</div>')
     for dite in rodice:
         o, m = kn.kanon(2 * dite), kn.kanon(2 * dite + 1)
@@ -1325,9 +1335,7 @@ def kapitola_nejblizsi(kn):
             kde = v_obci(kn, obec) if obec else None
             sv = f'<p class="par-svatba">{E(t["vzali_se"].format(rok=rok) + (" " + kde if kde else "") + ".")}</p>'
         texty = [portret(kn, x, vzp=kn.vzp_i.get(x, [])) for x in par]
-        # nejvyšší fotka, se kterou se text delšího ze sloupců ještě vejde na stranu (asi 42 znaků na 5,3mm řádek)
-        foto_mm = min(118, max(60, 172 - max(len(re.sub("<[^>]+>", "", x)) / 42 * 5.3 + x.count("<blockquote") * 10 for x in texty)))
-        out.append(f'<div class="par nova-strana" style="--foto:{foto_mm:.0f}mm"><div class="kick">{E(kick)}</div><h3 class="par-h">{E(jm)}</h3>{sv}'
+        out.append(f'<div class="par nova-strana" style="--foto:{vyska_fotky(texty, 172, 118):.0f}mm"><div class="kick">{E(kick)}</div><h3 class="par-h">{E(jm)}</h3>{sv}'
                    f'{fotky_paru(kn, par, jm)}'
                    f'<div class="par-dva">{"".join(texty)}</div></div>')
     out.append(f'<div class="vejir-blok nova-strana">{kotva("k-vejir")}<div class="kick">{E(t["cast_k"][1])}</div>'
@@ -1761,13 +1769,16 @@ def rod_kapitola(kn, k, i, pouzite_z):
     return "\n".join(h_), False
 
 
+def patri_do_knihy(kn, meta):
+    """Příběh jen o lidech nebo rodu mimo strom téhle knihy (máminy předky v knize pro tátu) do ní nepatří."""
+    ost = cisla(meta.get("osoby")) or [k for k in cisla(meta.get("rod")) if kn.kanon(k) in kn.d["P"]]
+    return not ost or any(kn.kanon(o) in kn.mnoz for o in ost)
+
+
 def dalsi_pribehy(kn):
     out, kap = [], []
     for f, meta, telo in kn.d["PRIBEHY"]:
-        if f in kn.pouzite_pribehy:
-            continue
-        ost = cisla(meta.get("osoby"))
-        if ost and not any(kn.kanon(o) in kn.mnoz for o in ost):
+        if f in kn.pouzite_pribehy or not patri_do_knihy(kn, meta):
             continue
         k = "p-" + re.sub(r"[^\w-]", "", f[:-3])
         nazev = meta.get("title") or meta.get("nazev") or f[:-3]
@@ -2507,7 +2518,7 @@ CSS = r"""/* Rodinná kniha (tools/kniha.py): A4, kroužková vazba po delší s
 * { box-sizing: border-box; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body { margin: 0; font: 400 11pt/var(--lh) KText, "Iowan Old Style", Georgia, "Times New Roman", serif; color: var(--ink);
-  text-align: left; hyphens: auto; -webkit-hyphens: auto; hyphenate-limit-chars: 7 3 3; orphans: 2; widows: 2;
+  text-align: left; hyphens: auto; -webkit-hyphens: auto; hyphenate-limit-chars: 7 3 4; orphans: 2; widows: 2;
   font-kerning: normal; font-variant-numeric: oldstyle-nums proportional-nums; font-optical-sizing: auto; }
 h1, h2, h3, h4 { font-weight: 400; hyphens: none; break-after: avoid; margin: 0; }
 p { margin: 0; text-indent: 1.1em; }
@@ -2521,6 +2532,8 @@ ul { margin: 2mm 0 3mm; padding-left: 4.5mm; } li { margin-bottom: .8mm; }
 .nova-strana { break-before: page; }
 /* háček velkého písmene nad řádkem by bez odsazení zůstal na konci předchozí strany */
 .nova-strana, .pokoleni, .priloha, .poznamky { padding-top: 1.5mm; }
+.ot-lead, .pc-lead, .uvod-t p, .lede, .otv-ctx, .predel-lead, .konec-lead, .rl-jm, .rl-fakty, .rl-inline { hyphens: manual; }
+.mira p, .mira h3, .mira h4, .rj-pismeno { position: relative; top: 1.5pt; }
 .kick, .mini { font: 600 7.5pt/1.6 KSans, "Segoe UI", Arial, sans-serif; letter-spacing: .16em; text-transform: uppercase;
   color: var(--zlato-t); }
 .mini { color: var(--mut); }
@@ -2623,6 +2636,7 @@ h4 { font: 600 11pt/15pt KText, serif; margin: 5mm 0 1.5mm; }
 .uvod-t { margin: 0 0 10mm; }
 .uvod-t p { font: italic 400 13pt/18pt KText, serif; color: #2B2F34; text-indent: 0; }
 .rodice { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10mm; }
+.rodice-spolu { break-inside: avoid; } .rodice-spolu .rodic { display: block; }
 .rodic { display: grid; grid-row: span 2; grid-template-rows: subgrid; align-content: start; }
 .ram-foto { height: 62mm; border: .5pt solid #D6CFC0; background: #FAF7F0; display: flex; align-items: center;
   justify-content: center; margin-bottom: 4mm; }
@@ -2943,6 +2957,15 @@ def sestav(kn, recto=(), adr_html=VYSTUP):
 def chrome_pdf(html_path, pdf_path):
     prof = os.path.join(VYSTUP, ".chrome")
     import pathlib
+    # Na Windows má Chrome slovníky dělení slov jen v běžném profilu; bez nich by se v knize nerozdělilo ani slovo.
+    # Ve vlastním profilu si sám založí prázdnou složku, proto rozhoduje soubor, ne složka.
+    slovniky = next((c for c in (os.path.join(os.environ.get("LOCALAPPDATA", ""), p, "User Data", "hyphen-data")
+                                 for p in ("Google/Chrome", "Microsoft/Edge")) if glob.glob(os.path.join(glob.escape(c), "*", "*.hyb"))), None)
+    if os.name == "nt" and slovniky and not glob.glob(os.path.join(glob.escape(prof), "hyphen-data", "*", "*.hyb")):
+        try:
+            shutil.copytree(slovniky, os.path.join(prof, "hyphen-data"), dirs_exist_ok=True)
+        except (OSError, shutil.Error):
+            pass
     url = pathlib.Path(os.path.abspath(html_path)).as_uri()
     try:
         subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", f"--user-data-dir={prof}",
@@ -3000,6 +3023,34 @@ def pocet_stran(txt):
     return txt.count("\f")
 
 
+PRIBUZNI = re.compile(r"(?i)\b((?:pra)*(?:dědeč\w+|děd(?:a|y|u|ou|ovi|o|em)?|babič\w+|ded(?:o|a|ovi|om|k\w+)?|"
+                      r"star(?:ý|ého|ému|ým) ot\w+|star(?:á|ej|ú|ou) mam\w*)|tát(?:a|y|u|ou|ovi|o)|tatín\w+|"
+                      r"mám(?:a|y|u|ou|ě|o)|mam(?:a|y|u|e|ou|in\w+|ič\w+|k(?:a|y|u|o|ou)))\b")
+
+
+def cizi_pohled(kn):
+    """Texty, které se tisknou beze změny a mluví o „dědečkovi“: v knize pro rodiče by to byl čtenářův táta. Citace vynechá."""
+    if kn.ego == 1:
+        return []
+    kr = rody(kn)
+    texty = [(f"LINES {k}", kn.d["LINES"][k][1]) for k in kr if len(kn.d["LINES"].get(k, ())) > 1]
+    texty += [(f, " ".join([str(m.get("title", "")), str(m.get("lead", "")), tx])) for f, m, tx in kn.d["PRIBEHY"]
+              if any(k in kr for k in cisla(m.get("rod"))) or patri_do_knihy(kn, m)]
+    for soubor in ["uvod.md"] + [f"rody/{k}.md" for k in kr]:
+        if os.path.exists(os.path.join(TEXTY, soubor)):
+            texty.append((f"kniha/texty/{soubor}", cti_md(os.path.join(TEXTY, soubor))[1]))
+    texty += [(f"životopis {n}", tx) for n, tx in sorted(kn.d["BIO"].items()) if n in kn.mnoz]
+    texty += [(f"SIDE {x['n']}", x.get("t")) for x in kn.d["SIDE"]
+              if x.get("n") and kn.kanon(x.get("k", 0)) in kn.mnoz and not side_zije(x, kn.d["P"])]
+    texty += [("ISSUES", x) for x in nevime(kn)[0]]
+    out = []
+    for kde, t in texty:
+        m = PRIBUZNI.search(re.sub(r"(?m)„[^“]*“|^>.*$", "", str(t or "")))
+        if m:
+            out.append(f"{kde} („{m.group(1)}“)")
+    return out
+
+
 def co_chybi(kn):
     """Co v knize zůstane prázdné nebo doplněné odhadem: vypsat, než ji někdo vytiskne."""
     P, out = kn.d["P"], []
@@ -3012,13 +3063,17 @@ def co_chybi(kn):
         out.append(f"kniha/varianty.json, varianta {kn.vid}: " + "; ".join(popis[k] for k in kn.chybi))
     r1 = [kn.kanon(kn.ego * 2 + i) for i in (0, 1)]
     bez = []
-    for sk in [[x] for x in r1] + [[kn.kanon(2 * x), kn.kanon(2 * x + 1)] for x in r1]:
+    for sk in [r1] + [[kn.kanon(2 * x), kn.kanon(2 * x + 1)] for x in r1]:
         sk = [x for x in sk if x in kn.mnoz and zemrel(P[x])]
         if sk and not podoby(kn, sk):
             bez += [P[x]["n"] for x in sk if not podoby(kn, [x])]
     if bez:
         out.append("data/dokumenty.json, fotka (img „foto_…“ nebo „…portret…“, osoby jen on, nebo oba z páru): " + ", ".join(bez)
                    + "; jinak zůstane rámeček na vlepení")
+    pohled = cizi_pohled(kn)
+    if pohled:
+        out.append(f"příbuzenská slova z pohledu osoby č. 1, čtenář je tu č. {kn.ego}: " + ", ".join(pohled[:12])
+                   + (f" a {len(pohled) - 12} dalších" if len(pohled) > 12 else "") + "; piš tam jména a roky")
     if not os.path.isdir(os.path.join(PODKLADY, "stara")):
         out.append("staré mapy a reliéf: python3 -I tools/slusne.py tools/kniha_podklady.py")
     if out:

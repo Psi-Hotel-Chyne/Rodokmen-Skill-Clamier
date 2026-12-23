@@ -69,6 +69,12 @@ ok("příjmení a slovo v popisku fotku nevyřadí, hřbitov a dům ano", img(Kn
 bez_dat = Kn(DOK)
 bez_dat.d["P"][4]["y"] = ""
 ok("osoba bez jediného data může žít: bez fotky", img(bez_dat, [4]) == [])
+ok("hvězdička z markdownu bez lomítka", K_.inline(r"Jan (\* 1986), *kurzíva*, \*1990", None) == f"Jan (*{NBSP}1986), <em>kurzíva</em>, *1990",
+   K_.inline(r"Jan (\* 1986), *kurzíva*, \*1990", None))
+pribuzni = lambda t: [m.group(1) for m in K_.PRIBUZNI.finditer(t)]
+ok("příbuzenská slova", len(pribuzni("Dědeček Jan, pradědečka, babička, děda, tátou, maminky, starý otec, prastarej mamy, mamince, maminčin, mamičce, mamku")) == 12,
+   pribuzni("Dědeček Jan, pradědečka, babička, děda, tátou, maminky, starý otec, prastarej mamy, mamince, maminčin, mamičce, mamku"))
+ok("jiná slova nejsou příbuzní", pribuzni("dědina, dědic, porodní bába, máme, mám, otec Jana, dedina, starý mlýn, matrika, tatarka") == [])
 ok("jméno jen „?“", K_.krestni("?") == "")
 ok("chybějící soubor a snímek domu se nepoužijí", img(Kn(DOK), [6]) == [])
 ok("žijící bez fotky", img(Kn(DOK, zijici=(5,)), [4, 5]) == [] and img(Kn(DOK, zijici=(4,)), [4]) == [])
@@ -180,6 +186,28 @@ try:
     r = subprocess.run(kniha + ["vse", "--bez-pdf"], capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=maly)
     ok("alias ve vějíři a fotka bez popisku", r.returncode == 0, r.stderr[-300:])
     ok("zemřelý rodič bez fotky je ve výpisu", "Jan Malý" in r.stdout, r.stdout)
+    # kniha pro otce: texty psané z pohledu osoby č. 1
+    osoby[8] = dict(osoby[4], n="Josef Malý starší", y="1900–1970")
+    osoby[10] = dict(osoby[4], n="Karel Dlouhý", y="1902–1980")
+    open(os.path.join(maly, "data", "osoby.py"), "w", encoding="utf-8").write(
+        f"P = {osoby!r}\nSAME = {{}}\nLINES = {{8: ('Malí', 'Dědeček Josef byl kovář.'), 10: ('Dlouzí', 'V matrice „dědeček dítěte“.')}}\nSIDE = []\nISSUES = []\n")
+    vp = os.path.join(maly, "kniha", "varianty.json")
+    konf = json.load(open(vp, encoding="utf-8"))
+    konf["varianty"]["otec"] = {"ego": 2}
+    json.dump(konf, open(vp, "w", encoding="utf-8"))
+    for f, tx in (("kniha/texty/zivotopisy_a.json", '{"4": "Děda Josef byl kovář."}'),
+                  ("data/pribeh_a.md", "---\ntitle: Dílna\nlead: Jak babička přišla\n---\nText.\n"),
+                  ("data/pribeh_mamin.md", "---\ntitle: Mlýn\nrod: 7\n---\nDědeček mlel.\n")):
+        open(os.path.join(maly, f), "w", encoding="utf-8").write(tx)
+    r = subprocess.run(kniha + ["vse", "--bez-pdf"], capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=maly)
+    prvni, otec = r.stdout.split("\notec: ", 1)
+    ho = open(os.path.join(maly, "kniha", "vystup", "otec", "kniha.html"), encoding="utf-8").read()
+    ok("kniha pro otce: společná fotka jeho rodičů místo dvou rámečků", ho.count('<div class="rodice-spolu"') == 1 and "foto_a" in ho
+       and '<div class="rodice">' not in ho and "Marie Dlouhá" not in otec.split("dokumenty.json")[-1].split("\n")[0])
+    ok("příběh máminy rodiny není v knize pro otce", "Mlýn" not in ho and "Dílna" in ho and "pribeh_mamin" not in otec
+       and "Mlýn" in open(os.path.join(maly, "kniha", "vystup", "hlavni", "kniha.html"), encoding="utf-8").read())
+    ok("kniha pro otce hlásí „dědečka“ v LINES, citaci ne", "LINES 8 („Dědeček“)" in otec and "LINES 10" not in otec
+       and "životopis 4 („Děda“)" in otec and "pribeh_a.md („babička“)" in otec and "z pohledu" not in prvni, r.stdout + r.stderr[-300:])
     ok("malý strom: vějíř jen o kruh dál", vejir[:vejir.index("</svg>")].count("<path") == 2 + 4 + 8)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
