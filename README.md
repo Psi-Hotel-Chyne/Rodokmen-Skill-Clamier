@@ -330,6 +330,9 @@ Autor původního skillu doporučuje v Claude Code hlavní model **Claude Opus 5
 v Codexu **GPT-6.3-Astra**. Pomocníci hledají a čtou matriky jako první, hlavní model každý jejich nález ověřuje na snímku.
 Se slabším modelem počítejte s víc chybami ve čtení starého písma.
 
+My na hledání stabilně používáme **Google, Codex a Claude**. Co najdou, je stopa; do rodokmenu jde až to, co je přečtené
+na snímku.
+
 ## Nastavení
 Nic nastavovat nemusíte. Co změnit jde (třeba velikost mezipaměti snímků), je v [docs/nastaveni.md](docs/nastaveni.md);
 stačí o to říct Claudovi.

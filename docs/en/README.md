@@ -161,6 +161,9 @@ Your family tree lives in its own project folder, not in this repository.
 The author of the original skill recommends **Claude Opus 5.6** as the main model with **Claude Sonnet 5.6** as helpers, and
 **GPT-6.3-Astra** in Codex. A weaker model makes more mistakes in old handwriting.
 
+For searching we steadily use **Google, Codex and Claude**. What they find is a lead; only what was read on the register
+image goes into the tree.
+
 ## Privacy
 The project holds personal data of your family and stays on your computer. The website is behind a family question and is
 not indexed; without the question the tool does not deploy it. It protects against chance visitors, it is not a safe:
