@@ -2,11 +2,13 @@
 // "Vzpomínky": what the family remembers about this person (data/vzpominky.json, export field memories[]), as
 // quotes with who told it (linked to their page) and when. On English pages the translation from preklady/vzpominky.en.json, with the
 // Czech original under a fold. Zajímavosti that retell the memories get one link each under the quotes instead of
-// a second copy. The credit depends on who looks: the teller sees "Tvoje vzpomínka, 2026" (CSS on html[data-viewer]),
+// a second copy. An invitation to add a memory closes the section; without memories it shows only for people someone alive can know. The credit depends on who looks: the teller sees "Tvoje vzpomínka, 2026" (CSS on html[data-viewer]),
 // everyone else "Vypráví matka Jana, 2026", the relation word swapped per viewer through data-rel (rel-map).
 import TrNote from '../TrNote.astro';
 import { site } from '../../lib/site';
 import { link } from '../../lib/links';
+import { DOPLNIT } from '../../lib/site';
+import { who } from '../../lib/people';
 import { memoryQuote } from '../../lib/plain';
 import { memoryCredit } from '../../lib/memories';
 import { localized, pageNote } from '../../lib/translations';
@@ -20,6 +22,16 @@ const viewerOf = (slug?: string) => site.viewers.find((v) => v.slug === slug)?.i
 const items = (site.memories ?? []).filter((m) => m.people.includes(slug)).map((m) => ({
   ...m, loc: localized(`memory:${m.id}`, { text: m.text, verbatim: m.verbatim }, lang), by: t('memory.by', { who: memoryCredit(m.teller, lang) }), year: m.told.slice(0, 4), tv: viewerOf(m.teller.slug),
 }));
+const REMEMBERED_YEARS = 80;   // this long after a death someone alive may still remember the person
+const ASSUMED_AGE = 70;        // for a death whose year nobody knows
+const w = who(slug)!;
+const born = w.person?.birth?.date.y ?? w.person?.lifeEst?.from ?? Number(w.liv?.years.match(/\d{4}/)?.[0]);
+const died = w.person?.death?.date.y ?? w.person?.lifeEst?.to ?? w.liv?.death?.date.y
+  ?? (Number(w.liv?.years.match(/–\s*(\d{4})/)?.[1]) || (born ? born + ASSUMED_AGE : 0));
+const recent = !w.living && new Date().getFullYear() - died <= REMEMBERED_YEARS;
+const ask = DOPLNIT && !w.minor && (items.length > 0 || w.living || recent);
+// "Do you remember him?" would be wrong for someone long gone, whatever stories survive.
+const question = w.living ? t.g('memory.ask_living', w.sex) : recent ? t.g('memory.ask', w.sex) : t('home.add_q');
 const tellerViewers = [...new Set(items.map((m) => m.tv).filter((x): x is string => !!x))];
 const viewerCss = tellerViewers.map((v) => `html[data-viewer="${v}"] .mem[data-tv="${v}"] .mem-by-me{display:block}html[data-viewer="${v}"] .mem[data-tv="${v}"] .mem-by-else{display:none}`).join('');
 const facts = [...new Set(items.map((m) => m.fact))]
@@ -27,8 +39,8 @@ const facts = [...new Set(items.map((m) => m.fact))]
   .filter((z): z is NonNullable<typeof z> => !!z)
   .map((z) => ({ href: link.facts(lang, z.id), ...localized(`fact:${z.id}`, { title: z.title }, lang) }));
 ---
-{items.length > 0 && (
-  <section class="sec" id="vzpominky">
+{(items.length > 0 || ask) && (
+  <section class="sec" id="vzpominky" data-pagefind-ignore={items.length ? undefined : true}>
     <div class="sec-h"><h2>{t('person.memories')}</h2></div>
     <TrNote lang={lang} notes={pageNote(items.map((m) => m.loc))} />
     {viewerCss && <style is:inline set:html={viewerCss} />}
@@ -54,5 +66,14 @@ const facts = [...new Set(items.map((m) => m.fact))]
     {facts.map((f) => (
       <p class="mem-fact"><span class="mem-k">{t('mention.fact')}</span> <a href={f.href} lang={f.cz ? 'cs' : undefined}>{f.title}</a></p>
     ))}
+    {ask && w.living && <style is:inline set:html={`html[data-viewer="${viewerOf(slug)}"] .mem-add{display:none}`} />}
+    {ask && (
+      <p class="mem-add" data-pagefind-ignore><span>{question}</span> <a class="btn ghost" href={link.add(lang, `/osoba/${slug}/`)}>+ {t('memory.add')}</a></p>
+    )}
   </section>
 )}
+
+<style>
+  .mem-add { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); margin: var(--sp-5) 0 0;
+    color: var(--ink-2); font: 400 var(--fs-body, 1rem)/1.4 var(--font-serif); }
+</style>
