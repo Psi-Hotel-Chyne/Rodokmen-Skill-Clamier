@@ -29,6 +29,11 @@ vlastní server, tmavý vzhled a druhý strom. Formát dat se nemění.
 - Kontrola pozná u žijících dva otce nebo dvě matky a osobu 1 bere podle jejího `sex`.
 - Plakát vějíře a PDF knihy vzniknou i na Windows, kde Claude běží jako správce: prohlížeč tam skončí dřív, než soubor
   dopíše, a nástroj na něj teď počká.
+- Přehledy a vějíř neukazují jako rok narození rok, kdy člověk jen žil nebo zemřel („* ? – po 1750“), a odhad („~1730“,
+  „nejspíš 1760“, „před 1740“) nevypadá jako přesný rok (podle návrhu #315 původního skillu).
+- Na mapě se osobě nepočítá obec kmotra, svědka, oddávajícího ani panství (#315).
+- GEDCOM: měsíc římskou číslicí („XI 1834“) je datum, ne místo; pohřeb za čárkou není místo úmrtí; doplněk za středníkem
+  se u sňatku neztratí a partner se pozná i podle jména v závorce (#278, #286, #308).
 - `npm` v projektu nevypisuje nabídku nové verze sebe sama.
 
 **Dobré vědět**

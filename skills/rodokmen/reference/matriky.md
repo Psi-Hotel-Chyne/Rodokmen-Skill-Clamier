@@ -48,7 +48,8 @@ zhruba po roce 1910 často online nebudou (kniha pokračuje za rok 1926, lhůta 
    foliaci. Farní rejstřík bývá společný pro víc obcí (sloupec obec) a folio pak platí v knize té obce.
    U starých far se vyplatí nejdřív najít **souhrnný index** přes víc desetiletí (např. N/O/Z 1636–1746) – dovede
    rychle až do 17. století. Rejstříky bývají podle **německého pravopisu**: česká jména na O a V hledej i pod W
-   (Otava = Wotawa, Vávra = Wawra). Knihy pro více obcí bývají řazené po obcích, rejstřík na konci (viz níže).
+   (Otava = Wotawa, Vávra = Wawra). Vzácné příjmení může být v jiném století i pod **jiným počátečním písmenem** (O- jako A-,
+   přidané H- nebo W-): varianty si sepiš předem, projdi všechna jejich písmena a do záporného výsledku napiš, která se četla. Knihy pro více obcí bývají řazené po obcích, rejstřík na konci (viz níže).
    Velké fary mají rejstříky i jako **samostatné svazky** (např. rejstřík oddaných přes 300 let) – hledej je nejdřív.
    **Když matrika chybí** (není online nebo se nedochovala), zkus rejstřík – bývá vedený zvlášť a přežil i tam, kde kniha
    ne. Zápis v rejstříku dokládá datum, místo a otce; zapiš ho jako `prob` (opis, ne originál) a matriku zkus později.

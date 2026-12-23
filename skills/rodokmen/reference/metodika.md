@@ -157,7 +157,9 @@ Hledání, které se stejnými parametry nic nenašlo, neopakuj. **Nejdřív hle
 - **Nejdřív úmrtí** osoby i manžela či manželky: věk → okno narození. Zhruba od 1870 úmrtní zápis často uvádí přesné
   datum narození a rodiče.
 - **V okně přečti každého kandidáta:** všechny křty, pak vyřaď ty, kdo zemřeli (křížek na okraji, pohřeb dítěte
-  stejného jména) nebo se oženili jinde.
+  stejného jména) nebo se oženili jinde. Děti zapsané v rejstříku zemřelých jen „N.“ otevři, než napíšeš „tady nezemřel“.
+- **Předek z farnosti zmizí a zase se objeví:** zkus i farnost za historickou zemskou hranicí. Dvojměsta na dvou březích
+  řeky (Slezsko a Morava) mají jinou diecézi i signatury, takže druhý břeh při hledání „v okolí“ snadno vynecháš.
 - **Oddací zápis čti celý:** rodiče, *defunctus* (zesnulý rodič), původ, služba (*in servitio apud*), svědci,
   dispens, předchozí manžel vdovy.
 - **Sňatek nenalezen:** fara nevěsty, městská fara, roky před začátkem knihy, druhé sňatky (*viduus / vidua*) obou.

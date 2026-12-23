@@ -89,7 +89,10 @@ def years(y):
     ys = re.findall(r"\d{4}", y)
     if not ys:
         return ""
-    asi = lambda s: "asi " if re.search(r"asi|≈", s) else ""   # „asi“, „(?)“ a „mezi X a Y“ jdou na web tak, jak jsou v údaji
+    if re.match(r"\*\s*\?", y):   # „* ? – po 1750“: rok patří životu nebo úmrtí, narození neznáme
+        y = y[1:].strip()
+    # „asi“, „(?)“ a „mezi X a Y“ jdou na web tak, jak jsou v údaji; odhad jinými slovy („~“, „nejspíš“) se píše „asi“
+    asi = lambda s: "asi " if re.search(r"asi|≈|~|nejspíš|snad|kolem|cca", s) else "před " if "před" in s else ""
     head, dash, tail = y.partition("–")
     if y.startswith(("?", "†")) or (dash and not re.search(r"\d", head)) or re.match(r"po\b", y):
         # neznámé narození: ukázat jen úmrtí („? – před 1743“ → „† před 1743“, „– po 1921“ → „žil 1921“)
@@ -153,11 +156,16 @@ RODINA = re.compile(rf"\b(?:a|matka)\s+{_JMENO}(?:\s+{_JMENO}){{0,3}}{_Q}(?:\s+r
 NEVESTA = re.compile(rf"(^×[^,;()]*\(ze?\s+[^()]+\)(?=\s+{_JMENO}))|(?<!ženich ){_Z}")
 
 
+# Lidé kolem zápisu nejsou osoba sama: „kmotr Jan Kolář z Lhoty“, „svědci … z Dolan“, „oddal farář z Chlumu“, „poddaní
+# lhotského panství“. Vynechá se text až do středníku.
+KOLEM_ZAPISU = re.compile(r"\b(?:kmot[rř]|svěd[eč]|svědk|svědc|oddal|oddáva|(?:po)?křtil|poddan\w*\s[^;]*panství)[^;]*")
+
+
 def vlastni_text(fakty, muz):
     """Údaje osoby bez rodných obcí matky (a u muže bez obce nevěsty ve sňatku) – z toho se hledají obce na mapu."""
     out = []
     for f in fakty:
-        f = RODINA.sub("", f)
+        f = KOLEM_ZAPISU.sub("", RODINA.sub("", f))
         if muz:   # jen sňatek až do středníku; „ženich ze …“ je muž sám
             # a „× 1653 Rakovník (ze Šanova) Justýna“ – závorka před jménem nevěsty – je také původ ženicha
             f = re.sub(r"×[^;]*", lambda m: NEVESTA.sub(lambda n: n.group(1) or "", m.group()), f)

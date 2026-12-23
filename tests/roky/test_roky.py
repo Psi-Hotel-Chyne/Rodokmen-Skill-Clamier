@@ -21,7 +21,9 @@ def nacti(jmeno):
 
 # Matrika na webu píše „asi“ a nechává mezery kolem pomlčky, vějíř má značku ≈ (málo místa)
 NA_WEBU = {"asi 1720–1785": "asi 1720 – 1785", "1680 – před 1740": "1680 – před 1740", "* asi 1700": "* asi 1700",
-           "* asi 1652–1657": "* asi 1652", "* asi 1633 – † 1716": "asi 1633 – 1716", "1707–před 1753": "1707 – před 1753"}
+           "* asi 1652–1657": "* asi 1652", "* asi 1633 – † 1716": "asi 1633 – 1716", "1707–před 1753": "1707 – před 1753",
+           "~1730 – 1800": "asi 1730 – 1800", "* nejspíš 1760": "* asi 1760", "1750 (?) – 1820": "1750 (?) – 1820",
+           "před 1740 – 1790": "před 1740 – 1790"}
 PRIKLADY = [
     ("* 1895", "* 1895"),
     ("1890–1944", "1890–1944"),
@@ -36,6 +38,13 @@ PRIKLADY = [
     ("1707–před 1753", "1707–před 1753"),
     ("* 1700 – †", "* 1700"),                  # úmrtí bez roku: zůstane značka narození, obě kopie stejně
     ("* 1700 – † ?", "* 1700"),
+    ("* ? – po 1750", "žil 1750"),             # dřív ve vějíři „* 1750“: rok, kdy žil, vypadal jako narození
+    ("* ? – před 1750", "† před 1750"),
+    ("~1730 – 1800", "≈1730–1800"),            # odhad nesmí vypadat jako doložený rok
+    ("* nejspíš 1760", "* ≈1760"),
+    ("1750 (?) – 1820", "1750?–1820"),
+    ("před 1740 – 1790", "před 1740–1790"),
+    ("* před 1740", "* před 1740"),
 ]
 
 chyby = 0
@@ -52,6 +61,8 @@ for modul in ("export_web", "fan_chart"):
 import export_struktura   # životní data na webu: úmrtí z tvaru „* … – † …“ se nesmí ztratit
 nar, um = export_struktura.parse_years_field("* asi 1633 – † 1716")
 ok = (nar["y"], nar["q"], um["y"]) == (1633, "approx", 1716) and export_struktura.parse_years_field("* asi 1652–1657")[1] is None
+nez = export_struktura.parse_years_field("* ? – po 1750")
+ok = ok and nez[0] is None and (nez[1]["y"], nez[1]["q"]) == (1750, "after")
 chyby += not ok
 print(("OK   " if ok else "CHYBA ") + f"export_struktura.parse_years_field: {nar}, {um}")
 print("\nVšechno prošlo." if not chyby else f"\n{chyby} CHYB")
