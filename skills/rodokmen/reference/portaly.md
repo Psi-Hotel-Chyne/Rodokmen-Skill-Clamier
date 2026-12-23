@@ -317,7 +317,7 @@ skládej hned po projití stránky). Správnou farnost najdeš podle seznamů na
     za klouzavých 24 h; limit přišel už po 16 snímcích a ~8 stránkách, po velkém dni dřív. **Plánuj kolo na ~24 načtení
     dohromady** a veď si počítadlo v poznámkách kola (Šetření denním limitem níže). Po limitu „Server Exception“ v okně
     snímku, „Přístup zablokován!“ i na úvodní stránce. Po prvním odmítnutí ten den
-    skonči (`python3 -I tools/slusne.py zastav digi.archives.cz "denní limit"`) – druhé odmítnutí blokaci prodlouží.
+    skonči (`python3 -I tools/slusne.py zastav digi.archives.cz "denní limit" --den`) – druhé odmítnutí blokaci prodlouží.
     Hlášení uživatelů bývají i nižší (20–40 snímků za 2–3 dny) – počítej s rezervou.
   - **„Server Exception“ hned po CAPTCHA** (přesměrování přes `/da/human/verify`) limit není: otevři znovu
     `https://digi.archives.cz/da/` nebo adresu snímku; když to nepomůže, jednou zavři kartu a otevři novou – ověření

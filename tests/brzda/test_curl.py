@@ -102,6 +102,9 @@ for h in (["-H", "User-Agent: Mozilla/5.0"], ["-HUser-Agent: x"], ["--header=use
     k, out, err, v = curl("-s", *h, "https://img.example.cz/x.jpg", stav="f")
     over(f"cizí jméno v hlavičce odmítne ({h[0][:12]})", k == 2 and not v, f"kód {k}")
 
+k, out, err, v = curl("-s", "--", "https://img.example.cz/x.jpg", stav="f")
+over("„--“ nevyřadí jméno ani hlídání odpovědi", k == 0 and "--" not in v[0] and "-A" in v[0] and "-w" in v[0], str(v))
+
 k, out, err, v = curl("-s", "https://img.example.cz/x.jpg", kod="429", stav="g", retry="7200")
 with open(os.path.join(TMP, "stav_g", "img.example.cz.json"), encoding="utf-8") as f:
     zbyva = json.load(f)["stop"] - time.time()

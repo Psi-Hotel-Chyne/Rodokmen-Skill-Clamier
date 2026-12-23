@@ -10,8 +10,9 @@ Archivy blokují IP adresu po sérii rychlých dotazů (MZA, ZA Opava…). Nást
   python3 -I tools/slusne.py bash pracovni/skript.sh [argumenty]   -> shellový skript; curl uvnitř jde přes brzdu
   python3 -I tools/slusne.py stav                                  -> limity a zastavené weby
   python3 -I tools/slusne.py odblokuj [web]                        -> zrušit stopku (jen když víš, proč nastala)
-  python3 -I tools/slusne.py zastav <web|adresa> [důvod]           -> zapsat stopku ručně (archiv odmítl prohlížeč:
-                                                                      403/429/503) – zastaví i skripty a nástroje
+  python3 -I tools/slusne.py zastav <web|adresa> [důvod] [--den]   -> zapsat stopku ručně (archiv odmítl prohlížeč:
+                                                                      403/429/503) – zastaví i skripty a nástroje;
+                                                                      --den = do dalšího dne
 
 Pravidla (pro každý web zvlášť, společně pro všechny procesy i projekty na počítači – mají jednu IP adresu):
   - dotazy (stránky, hledání, API) nejvýš 1 za 2 s (Porta fontium 1 za 10 s i snímky, Geneteka 1 za 120 s),
@@ -287,19 +288,23 @@ def pockej(url_nebo_host, obrazek=None):
         obrazek = je_obrazek(url_nebo_host)
     klic = "dalsi_obrazek" if obrazek else "dalsi_dotaz"
     path = _cesta(skupina)
-    with _Zamek(path + ".lock"):
-        st = _nacti(path)
-        ted = time.time()
-        if st.get("stop", 0) > ted:
-            _ohlas(skupina, st)
-            raise Zastaveno(KOD)
-        slot = max(ted, st.get(klic, 0))
-        st[klic] = slot + lim[1 if obrazek else 0]
-        st.pop("stop", None)
-        _uloz(path, st)
+    while True:
+        with _Zamek(path + ".lock"):
+            st = _nacti(path)
+            ted = time.time()
+            if st.get("stop", 0) > ted:
+                _ohlas(skupina, st)
+                raise Zastaveno(KOD)
+            slot = max(ted, st.get(klic, 0))
+            if slot - ted <= 30:
+                st[klic] = slot + lim[1 if obrazek else 0]
+                st.pop("stop", None)
+                _uloz(path, st)
+                break
+        # dlouhé čekání (Geneteka) bez rezervace: příkaz ukončený časovým limitem by jinak další dotaz odsunul o 2 minuty
+        print(f"slusne: {skupina} chce delší pauzu mezi dotazy, čekám {slot - ted:.0f} s", file=sys.stderr, flush=True)
+        time.sleep(slot - ted)
     if slot > ted:
-        if slot - ted > 30:   # Geneteka: bez hlášky by to vypadalo, že nástroj visí
-            print(f"slusne: {skupina} chce delší pauzu mezi dotazy, čekám {slot - ted:.0f} s", file=sys.stderr, flush=True)
         time.sleep(slot - ted)
         if _stopka_mezitim(path):   # archiv mezitím odmítl jiný proces nebo vlákno
             with _Zamek(path + ".lock"):
@@ -336,8 +341,9 @@ def _pauza_archivu(hodnota):
     return min(max(s, 0), 365 * 86400)
 
 
-def zastav(host, duvod, pauza=0):
-    """Zapíše stopku a skončí. pauza = sekundy, o které archiv sám požádal (Retry-After); platí delší z obou."""
+def zastav(host, duvod, pauza=0, den=False):
+    """Zapíše stopku a skončí. pauza = sekundy, o které archiv sám požádal (Retry-After); platí delší z obou.
+    den = skončit rovnou do dalšího dne."""
     skupina, _ = _skupina(host)
     if not skupina:
         return
@@ -348,11 +354,14 @@ def zastav(host, duvod, pauza=0):
         nove = st.get("stop", 0) <= ted   # už zastavený web = odpověď na souběžný dotaz, ne nové odmítnutí
         if nove:
             odm = [t for t in st.get("odmitnuti", []) if t > ted - OKNO] + [ted]
-            st.update(stop=_konec_stopky(ted, len(odm)), duvod=duvod,
+            st.update(stop=_konec_stopky(ted, 2 if den else len(odm)), duvod=duvod,
                       kdy=time.strftime("%Y-%m-%d %H:%M"), odmitnuti=odm, poradi=len(odm))
         delsi = st["stop"] < ted + pauza
         if delsi:
             st.update(stop=ted + pauza, duvod=f"{duvod}, tak dlouhou pauzu žádá archiv")
+        if den and st["stop"] < _konec_stopky(ted, 2):   # stopka už běží, jen kratší
+            delsi = True
+            st.update(stop=_konec_stopky(ted, 2), duvod=duvod)
         if nove or delsi:
             _uloz(path, st)
             if not path.startswith("pamet:"):
@@ -691,6 +700,7 @@ def _curl_adresy(args):
 
 def _curl(args):
     real, verze = _najdi_curl()
+    args = [a for a in args if a != "--"]   # přepínače brzdy se přidávají na konec, za „--“ by je curl bral jako adresy
     urls = [u for _, u in _curl_adresy(args)]
     if len(urls) > 1:   # curl by je poslal hned za sebou, brzda by nestihla čekat ani zastavit
         print("slusne: jeden curl = jedna adresa. Víc snímků stahuj postupně (každý zvlášť přes brzdu).", file=sys.stderr)
@@ -863,12 +873,13 @@ def main(argv):
     if cmd == "odblokuj":
         return _odblokuj(rest[0] if rest else None)
     if cmd == "zastav":   # odmítnutí, které brzda sama nevidí (prohlížeč) – stejná stopka jako u skriptů
+        den, rest = "--den" in rest, [a for a in rest if a != "--den"]
         if not rest:
-            sys.exit("slusne.py zastav <web nebo adresa> [důvod], např. zastav ebadatelna.soapraha.cz \"HTTP 403 v prohlížeči\"")
+            sys.exit("slusne.py zastav <web nebo adresa> [důvod] [--den], např. zastav ebadatelna.soapraha.cz \"HTTP 403 v prohlížeči\"")
         web = urlsplit(rest[0] if "//" in rest[0] else "//" + rest[0]).hostname
         if not _skupina(web)[0]:
             sys.exit(f"slusne: {rest[0]} brzda nehlídá (vlastní web, localhost…) – není co zastavit")
-        zastav(web, "ručně: " + (" ".join(rest[1:]) or "archiv odmítl prohlížeč"))
+        zastav(web, "ručně: " + (" ".join(rest[1:]) or "archiv odmítl prohlížeč"), den=den)
     if cmd == "curl":
         return _curl(rest)
     if cmd in ("bash", "sh"):

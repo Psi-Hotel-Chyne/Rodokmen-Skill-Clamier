@@ -215,12 +215,12 @@ pro každý web pro všechny procesy na počítači.
   Postupná smyčka `fetch` jen pro snímky, které opravdu čteš, a jen tam, kde ji `portaly.md` u archivu uvádí.
 - **Odmítnutí v prohlížeči:** 403, 429, 503, „Příliš mnoho požadavků“, „Pardon Our Interruption“, odpověď s `incidentId`,
   opakované odhlašování nebo „obrázek“, který je ve skutečnosti HTML (`file <snímek>`; hodně stejně malých souborů, třeba
-  po 6 kB, jsou blokační stránky). Když se snímek nenačte, podívej se do síťových požadavků. Zapiš odmítnutí brzdě
-  (`python3 -I tools/slusne.py zastav <web> "HTTP 403 v prohlížeči"`, zastaví i skripty a pomocníky), řekni to uživateli
-  a dělej jinou práci.
-- **Jeden klidný pokus navíc, pak konec pro ten den.** Po chybě hned za ověřením, které uživatel právě prošel, otevři
-  stránku jednou znovu. Jinak počkej aspoň 30 minut a zkus jednu stránku. Po druhém odmítnutí, nebo po varování
-  s počítadlem („varování 1 z 5“), ten den na archivu skonči. Uvádí-li archiv nebo `portaly.md` delší pauzu, platí ta.
+  po 6 kB, jsou blokační stránky). Když se snímek nenačte, podívej se do síťových požadavků. Přišlo-li
+  hned za ověřením, které uživatel právě prošel, otevři stránku jednou znovu. Jinak, nebo když to nepomůže, ho zapiš brzdě
+  (`python3 -I tools/slusne.py zastav <web> "HTTP 403 v prohlížeči"`, zastaví na 30 minut i skripty a pomocníky), řekni
+  to uživateli a dělej jinou práci.
+- **Jeden klidný pokus navíc, pak konec pro ten den.** Až stopka vyprší, zkus jednu stránku. Po druhém odmítnutí, nebo
+  po varování s počítadlem („varování 1 z 5“), zapiš `zastav <web> "…" --den` a ten den na archivu skonči. Uvádí-li archiv nebo `portaly.md` delší pauzu, platí ta.
   CAPTCHU řeší vždy uživatel; jinou síť ani VPN nezkoušej.
 - **Na jeden archiv nejvýš jeden pomocník.** Víc projektů na jednom počítači má jednu IP adresu.
 - **Mezipaměť obrázků:** co se stáhne přes brzdu, uloží se a příště se vezme z disku (`tools/cache.py`, společná pro
@@ -309,7 +309,7 @@ v `reference/sprava.md`. **Nic sám neposílej.**
 a `zdroje/` (výřezy pro web / plné rozlišení), `dokumenty/` (originály od rodiny), `pracovni/` (nejde na web),
 `poznamky_pro_skill.md`, `tools/` (kopie ze skillu – aktualizuje se celý projekt přes `novy_projekt.py`), `web/`.
 
-## Nástroje (`tools/`, z kořene projektu `python3 -I tools/<nástroj>`, skripty `.sh` přes `bash`; přepínače vypíše `--help`)
+## Nástroje (`tools/`, z kořene projektu `python3 -I tools/<nástroj>`; přepínače vypíše `--help`)
 Snímky na čtení stahuj v nejvyšším rozlišení, které portál dá jedním požadavkem (ARON úroveň `0`, Porta fontium bez
 `nahled`), a čti z výřezů (`x0,y0,x1,y1`): celou stránku ti Claude Code stejně zmenší.
 Zmenšené snímky jen na hledání stránky. Portály jen v prohlížeči mají vlastní postup v `reference/portaly.md`; v ZA Opava a MZA

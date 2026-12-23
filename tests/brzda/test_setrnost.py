@@ -40,6 +40,21 @@ def test_geneteka_dve_minuty(brzda):
     assert sum(brzda.cekani) == pytest.approx(120)
 
 
+def test_ukoncene_cekani_neodsune_dalsi_dotaz(brzda, monkeypatch):
+    url = "https://geneteka.genealodzy.pl/api/getAct.php?w=01mz"
+    brzda.pockej(url)
+
+    def ukonceno(s):
+        raise KeyboardInterrupt
+    with monkeypatch.context() as m:
+        m.setattr(brzda.time, "sleep", ukonceno)
+        for _ in range(3):
+            with pytest.raises(KeyboardInterrupt):
+                brzda.pockej(url)
+    brzda.pockej(url)
+    assert sum(brzda.cekani) == pytest.approx(120)
+
+
 def konec(brzda, *a):
     with pytest.raises(SystemExit):
         brzda.kontroluj_odpoved("archiv.cz", *a)
@@ -73,6 +88,16 @@ def test_delsi_pauza_prodlouzi_bezici_stopku(brzda):
     assert konec(brzda, 429, None, None, "7200") == RANO + 7200
     st = brzda._nacti(brzda._cesta("archiv.cz"))
     assert st["poradi"] == 1 and len(st["odmitnuti"]) == 1
+
+
+@pytest.mark.parametrize("bezi", [False, True])
+def test_zastav_do_dalsiho_dne(brzda, bezi):
+    if bezi:
+        konec(brzda, 429)
+    with pytest.raises(SystemExit):
+        brzda.main(["zastav", "archiv.cz", "varování 1 z 5", "--den"])
+    st = brzda._nacti(brzda._cesta("archiv.cz"))
+    assert time.localtime(st["stop"])[:5] == (2026, 12, 24, 0, 0) and st["duvod"] == "ručně: varování 1 z 5"
 
 
 def test_neverejne_dilo_v_krameriu_neni_odmitnuti(brzda):
