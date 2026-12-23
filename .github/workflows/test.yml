@@ -1,0 +1,73 @@
+# Tests of the tools and of the family website built from the invented sample family.
+name: Testy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_COLOR: "0"
+
+jobs:
+  nastroje:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        cast:
+          - tests/brzda
+          - tests/a tests/brno tests/cintoriny tests/drobne tests/ebadatelna
+          - tests/export tests/fary tests/folio tests/ged tests/kn tests/kontrola
+          - tests/kramerius tests/ma tests/mista tests/nastroje tests/obeti tests/pole tests/porta tests/precteno
+          - tests/roky tests/s tests/v tests/web tests/zayt
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: ImageMagick a balíky pro testy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq imagemagick poppler-utils
+          python -m pip install --quiet pytest numpy Pillow
+      - name: Testy nástrojů
+        run: python -I -X utf8 tests/run_all.py ${{ matrix.cast }}
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: ImageMagick
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
+      - name: Ukázkový projekt s vymyšlenou rodinou
+        run: python -I -X utf8 skills/rodokmen/tools/novy_projekt.py "$RUNNER_TEMP/ukazka" --ukazka
+      - name: Sestavení webu a jeho testy
+        run: |
+          cd "$RUNNER_TEMP/ukazka/web"
+          npm ci --ignore-scripts
+          npm run data
+          npm run build
+          npm test

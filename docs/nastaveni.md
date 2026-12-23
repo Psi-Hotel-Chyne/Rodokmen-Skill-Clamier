@@ -34,7 +34,8 @@ počítač, zkopírujte ji také.
 
 ## Pro jeden projekt
 - **Web** – název, popis, patička, kontakt, rodinná otázka a odpověď pro přihlášení, úvodní text s fotkou a příběh
-  rodu jsou v `data/web.json` v projektu. Popis všech položek je v [`skills/rodokmen/reference/web.md`](../skills/rodokmen/reference/web.md).
+  rodu jsou v `data/web.json` v projektu. Patří sem i výchozí vzhled (`"rezim"`: `svetly`, `tmavy`, `system`)
+  a místo, kde web poběží (`"hosting"`, u vlastního serveru i `"server"`). Popis všech položek je v [`skills/rodokmen/reference/web.md`](../skills/rodokmen/reference/web.md).
 - **Hlídač sítě** – zapnete ho příkazem `novy_projekt.py <projekt> --hlidac` a vypnete příkazem
   `novy_projekt.py <projekt> --bez-hlidace` (viz [Bezpečnost](../README.md#bezpečnost)).
 - **`.claude/settings.json` projektu** obsahuje zákaz přímého `curl`/`wget` a případně hlídač sítě. Spravuje ho

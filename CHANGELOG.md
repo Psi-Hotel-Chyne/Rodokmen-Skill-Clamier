@@ -1,10 +1,38 @@
 # Co je nového
 
 Změny ve skillu rodokmen, nejnovější verze nahoře. Každá verze má na GitHubu i
-[vydání (Releases)](https://github.com/sarsonj/rodokmen-skill/releases) – kdo chce dostávat upozornění,
+[vydání (Releases)](https://github.com/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier/releases) – kdo chce dostávat upozornění,
 dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
+
+## 2.0.0 – 23. 12. 2026
+
+První vydání verze Clamier. Spojuje Matriku 1.5.2 (Luna Shirley) s původním skillem 0.13.1 (Jindřich Šaršon) a přidává
+vlastní server, tmavý vzhled a druhý strom. Formát dat se nemění.
+
+**Nové**
+- Obě verze v jednom: web, kniha a pravidla bádání z Matriky a k tomu všechno, co do původního skillu přibylo ve verzích
+  0.13.0 a 0.13.1 (zayt.org, sčítání lidu, holocaust.cz, Arolsen, Mauthausen, cintoriny.sk, Encyklopedie dějin města Brna,
+  společná paměť o farách a knihách, Codex).
+- Doplnit a odkaz pro rodinu fungují i na vlastním serveru s Node.js (`"hosting": "node"`). Příspěvky zůstanou na něm, účet
+  na Cloudflare není potřeba. Založení serveru popisuje `web/RUNBOOK.md`.
+- Tmavý vzhled: tlačítko v hlavičce a patičce, výchozí vzhled určí `rezim` ve `web.json` (`svetly`, `tmavy`, `system`).
+- Druhý strom: `DRUHY_STROM` v `data/osoby.py` přidá na web vějíř předků manžela, manželky nebo druhého rodiče nevlastního
+  sourozence. `PARTNERI` proto smí mít rodiče, stav a zápisy.
+
+**Opravy**
+- Stavba webu nespadne na zápisu ze sčítání, z rejstříku ani z jiného pramene (druhy S, I a J).
+- Hlavička webu se vejde i na šířku 768 px.
+- `npm` v projektu nevypisuje nabídku nové verze sebe sama.
+
+**Dobré vědět**
+- Kdo přechází z původního skillu nebo z Matriky, ať starý skill vypne: všechny tři se jmenují `rodokmen`.
+- Přechod z původního skillu vymění web za nový. Projekt si předtím zálohujte.
+- Vlastní server je vyzkoušený jen na jednom počítači, bez nginx a systemd.
+
+*Níže je historie původního skillu. Historie Matriky je v
+[jejím repozitáři](https://github.com/lunashirley/rodokmen-matrika/blob/main/CHANGELOG.md).*
 
 ## 0.13.1 – 22. 12. 2026
 

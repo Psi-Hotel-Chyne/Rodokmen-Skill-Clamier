@@ -17,6 +17,7 @@
 *.svg  text eol=lf
 *.conf text eol=lf
 *.toml text eol=lf
+*.yml  text eol=lf
 *.htaccess text eol=lf
 .gitignore text eol=lf
 *.webp binary

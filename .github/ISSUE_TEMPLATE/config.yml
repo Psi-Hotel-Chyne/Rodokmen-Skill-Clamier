@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Zranitelnost / Vulnerability
+    url: https://github.com/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier/blob/main/SECURITY.md
+    about: Jak ji nahlásit soukromě / How to report it privately
+  - name: Původní skill / Original skill (sarsonj/rodokmen-skill)
+    url: https://github.com/sarsonj/rodokmen-skill/issues
+    about: Archivy, brzda, čtení matrik / Archives, the brake, reading registers
+  - name: Rodokmen Matrika (lunashirley/rodokmen-matrika)
+    url: https://github.com/lunashirley/rodokmen-matrika/issues
+    about: Web a kniha / Website and book

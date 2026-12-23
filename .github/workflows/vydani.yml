@@ -1,0 +1,34 @@
+# A pushed tag vX.Y.Z runs the tests and publishes a release with the text of that version from CHANGELOG.md.
+name: Vydání
+
+on:
+  push:
+    tags: ["v[0-9]*"]
+
+permissions:
+  contents: read
+
+jobs:
+  testy:
+    uses: ./.github/workflows/test.yml
+
+  vydani:
+    needs: testy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Vydání s textem z CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"; verze="${tag#v}"
+          test "$(cat skills/rodokmen/VERZE)" = "$verze"
+          awk -v v="$verze" '/^## /{f=($2==v);next} f' CHANGELOG.md > "$RUNNER_TEMP/text.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/text.md"
+          gh release create "$tag" --verify-tag --title "$verze" --notes-file "$RUNNER_TEMP/text.md" --repo "$GITHUB_REPOSITORY"
