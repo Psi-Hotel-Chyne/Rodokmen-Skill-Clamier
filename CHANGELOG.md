@@ -6,7 +6,19 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
-## Další verze (zatím nevydaná)
+## 1.7.1 – 23. 12. 2026
+
+**Šetrněji k archivům** (aktualizuj projekt)
+- **Skripty už nejdou na SOA Litoměřice, Národní archiv a Matriculu.** Všechny tři to nástrojům zakazují. Litoměřice
+  a Národní archiv čte Claude v prohlížeči, Matriculu si otevřete sami a zápis mu pošlete, protože zakazuje i přímo
+  Clauda. Nástroje `soal_zoomify.py`, `policie_prihlasky.py`, `matricula_dl.sh` a `matricula_batch.sh` jsou odstraněné,
+  v projektu je můžete smazat.
+- **Nejdřív se zeptá.** Než Claude otevře knihy archivu, který nástroje odmítá, řekne vám, co archiv dnes píše, a vyberete
+  si: čte on v prohlížeči, nebo vy. Když vy, dostanete odkaz, číslo snímku a co na něm hledat.
+- **Po odmítnutí čeká déle.** Dodrží pauzu, o kterou archiv sám požádá, za odmítnutí bere i zakázaný obrázek a po druhém
+  ten den končí.
+- **Geneteka** dostane nejvýš jeden dotaz za 2 minuty, jak žádá.
+- **Jedno pravdivé jméno:** všem archivům se nástroj představí stejně, s odkazem na tento projekt.
 
 **Nové: příprava pro Antigravity a aplikaci ChatGPT (zatím nevyzkoušené)**
 - Skill by měl jít načíst i v Google Antigravity a v OpenAI Codexu (i v počítačové aplikaci ChatGPT), přímo v nich ho ale
@@ -17,6 +29,8 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
 
 **Návody**
 - Nový `jine_nastroje.md`: jak ověřit hlídač a co se mimo Claude Code dělá jinak.
+- FamilySearch jen přes běžné stránky, celý snímek stahuje uživatel tlačítkem Download. MyHeritage Claude neovládá, čte
+  jen vaše exporty.
 
 ## 1.7.0 – 23. 12. 2026
 
