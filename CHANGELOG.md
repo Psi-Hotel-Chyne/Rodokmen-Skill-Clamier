@@ -6,6 +6,18 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 2.0.1 – 23. 12. 2026
+
+Opravy kontroly dat a hledání míst podle připomínek k původnímu skillu. Formát dat se nemění.
+
+**Opravy**
+- `kontrola.py` vypíše doložené předky, jejichž cesta k výchozí osobě vede přes osobu jen pravděpodobnou (#281).
+- `kontrola.py --vse` ukáže celý výčet faktů bez čárky, ne jen prvních pět (#305).
+- Sňatek jen s datem a jménem („× květen 1789 Marie Malá“) už kontrola nehlásí jako chybu (#308).
+- Kontrola upozorní na deník vedený po nadpisech místo tabulky; jeho záznamy nástroje nevidí (#308).
+- Kontrola neodhaduje pohlaví z příjmení, když křestní jméno není známé.
+- `mista.py` hledá novou obec na Slovensku, když tam leží většina míst projektu (#294).
+
 ## 2.0.0 – 23. 12. 2026
 
 První vydání verze Clamier. Spojuje Matriku 1.5.2 (Luna Shirley) s původním skillem 0.13.1 (Jindřich Šaršon) a přidává

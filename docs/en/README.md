@@ -123,7 +123,7 @@ The data format is the same. Switch the old skill off, install this one and open
 the project up first (a git commit is enough). Moving from the original skill replaces the website with the new one; if
 you changed the old one yourself, tell Claude beforehand.
 
-**Current version: 2.0.0 (23 December 2026).** Changes by version are in [CHANGELOG.md](../../CHANGELOG.md) (Czech).
+**Current version: 2.0.1 (23 December 2026).** Changes by version are in [CHANGELOG.md](../../CHANGELOG.md) (Czech).
 
 ## Three versions side by side
 | Area | Original skill 0.13.1 | Matrika 1.5.2 | This version |
