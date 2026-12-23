@@ -6,13 +6,25 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
-## 1.5.3 – 23. 12. 2026
+## 1.6.0 – 23. 12. 2026
 
 **Máš web na Cloudflare s rodinnou otázkou? Aktualizuj projekt a web nasaď znovu.** Bez přihlášení šla zobrazit stránka
 404 i s oknem „Kdo jsi?“, ve kterém jsou jména a roky narození žijících. **Díky: Clamier (Psi-Hotel-Chyne)** za přesná
 hlášení a opravy, ze kterých tahle verze vychází (#4, #5, #6, #7).
 
+**Nové: hezčí tištěná kniha** (aktualizuj projekt a sestav ji znovu)
+- **Fotky** rodičů a prarodičů se do knihy vloží samy z `dokumenty.json`, společná i jednotlivé. Kdo fotku nemá, má dál
+  rámeček na vlepení. Žijící a lidé bez jediného data jsou bez fotky.
+- **Vějíř předků** je celý kruh přes stranu a jména v něm jdou přečíst. U malého stromu ukáže jen tolik pokolení, kolik
+  jich znáš.
+- **Malý strom:** rody, o kterých se zatím ví málo, jdou za sebou a nezabírají každý několik poloprázdných stran.
+- **Před tiskem** kniha vypíše, co jí chybí: fotky, jméno na obálku, věnování, mapy.
+- **Čitelnost:** seznam předků a prameny vzadu mají větší a tmavší písmo, i pro starší oči.
+- **Vzhled:** předsádka s vějířem, iniciály v barvě rodu, linie pokolení s roky, název části v zápatí, staré mapy
+  v krémovém tónu.
+
 **Opravy**
+- **Kniha:** z rejstříku předků mizela některá čísla a z konce knihy kus textu. Teď tam jsou a kniha si to sama hlídá.
 - **Brána na Cloudflare:** když na webu chybí soubor, který jde otevřít bez přihlášení (nejčastěji nepovinný obrázek
   `dvere/pohlednice.webp`), odpoví brána jen „Not found“. Kdo nemůže web hned nasadit znovu, ať zatím ten obrázek přidá
   (#4).
