@@ -1,7 +1,7 @@
 ---
 // Theme button: day (paper) or dark. The choice is stored on the device (localStorage "ft-rezim": svetly or tmavy), applied
 // before the first paint by Base.astro and switched by src/scripts/shell.ts. The label names the theme it switches to.
-// In the header there is room for it from 1200 px up; the footer has it at every width.
+// In the header there is room for it from 1280 px up; the footer has it at every width.
 import { useT, type Lang } from '../i18n';
 interface Props { lang: Lang; place: 'header' | 'footer' }
 const { lang, place } = Astro.props;
@@ -24,5 +24,5 @@ const t = useT(lang);
   .in-header:hover { background: var(--sunk); }
   .in-header span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .in-footer { text-decoration: underline; text-decoration-color: var(--accent-line); text-underline-offset: 3px; }
-  @media (max-width: 1199.98px) { .in-header { display: none; } }
+  @media (max-width: 1279.98px) { .in-header { display: none; } }
 </style>
