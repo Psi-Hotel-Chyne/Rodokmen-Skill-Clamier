@@ -21,6 +21,7 @@ Teprve pak zveřejni (`npm run nasadit-cloudflare`, kdo má web na Netlify `npm 
 ## Placené a cizí služby (MyHeritage, Ancestry, Geni, FamilySearch)
 - Přihlášení, platby a předplatné řeší **jen uživatel**. Zkušební verze se po skončení automaticky platí – připomeň,
   kdy končí a kde ji zrušit.
+- **MyHeritage ovládá jen uživatel:** web nástroje AI zakazuje, Claude čte jen jeho exporty a snímky obrazovky.
 - **Žádné hromadné procházení ani stahování.** Skutečná zkušenost: automatické stažení ~180 záznamů z MyHeritage vedlo
   k zablokování účtu „kvůli možnému zneužití“ – uprostřed placené zkušební doby. Čti jen jednotlivé záznamy,
   které jsou potřeba, tempem člověka; raději požádej uživatele o export (GEDCOM) nebo o konkrétní stránky.

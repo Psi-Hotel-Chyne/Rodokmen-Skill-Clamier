@@ -16,7 +16,7 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (
 B='https://anno.onb.ac.at/anno-suche/rest/search/'
 def get(path, params):
     u=B+path+'?'+urllib.parse.urlencode(params)
-    with urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'genealogy-research'}),timeout=90) as r:
+    with urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':slusne.UA}),timeout=90) as r:
         return json.load(r)
 ZTRATY=['vll','vlv','nvv']   # Verlustliste (seznamy ztrát 1914–1919), jejich abecední rejstřík, Nachrichten über Verwundete
 

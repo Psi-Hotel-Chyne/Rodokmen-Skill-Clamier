@@ -6,7 +6,7 @@ Archivy blokují IP adresu po sérii rychlých dotazů (MZA, ZA Opava…). Nást
 
   python3 -I tools/slusne.py pracovni/muj_skript.py [argumenty]   -> Python skript (urllib, requests…)
   python3 -I tools/slusne.py - <<'EOF' … EOF                       -> kód v Pythonu ze vstupu (heredoc), i -c "kód"
-  python3 -I tools/slusne.py curl [argumenty curl]                 -> curl se stejným limitem (bez -A jako „rodokmen“)
+  python3 -I tools/slusne.py curl [argumenty curl]                 -> curl se stejným limitem a jménem nástroje
   python3 -I tools/slusne.py bash pracovni/skript.sh [argumenty]   -> shellový skript; curl uvnitř jde přes brzdu
   python3 -I tools/slusne.py stav                                  -> limity a zastavené weby
   python3 -I tools/slusne.py odblokuj [web]                        -> zrušit stopku (jen když víš, proč nastala)
@@ -14,12 +14,15 @@ Archivy blokují IP adresu po sérii rychlých dotazů (MZA, ZA Opava…). Nást
                                                                       403/429/503) – zastaví i skripty a nástroje
 
 Pravidla (pro každý web zvlášť, společně pro všechny procesy i projekty na počítači – mají jednu IP adresu):
-  - dotazy (stránky, hledání, API) nejvýš 1 za 2 s (ZA Opava a digi.nacr.cz 1 za 4 s, Porta fontium 1 za 10 s i snímky),
+  - dotazy (stránky, hledání, API) nejvýš 1 za 2 s (Porta fontium 1 za 10 s i snímky, Geneteka 1 za 120 s),
     obrázky a dlaždice nejvýš 10 za s;
     omezuje se frekvence, ne souběh (vlákna stahování dlaždic nevadí),
-  - po odpovědi 429/503 (u dotazu i 403), po stránce „zablokováno“ nebo po 3 nepovedených spojeních za sebou
+  - po odpovědi 429/503/403 (i na obrázek), po stránce „zablokováno“ nebo po 3 nepovedených spojeních za sebou
     se web zastaví pro všechny procesy a nástroj hned skončí (kód 3). Nic se neopakuje, nic se neobchází.
-    Stopka trvá 30 minut, při druhém odmítnutí webu během 24 h 2 hodiny, při třetím a dalším 8 hodin.
+    Stopka trvá 30 minut, po druhém odmítnutí během 24 h do dalšího dne (aspoň 8 hodin). Když archiv v hlavičce
+    Retry-After žádá delší pauzu, platí ta jeho.
+  - všem archivům se dotazy představují stejně (UA níže: rodokmen a odkaz na projekt), i když si skript nebo curl
+    nastaví jméno jiné.
   - curl, python a bash spuštěné z Pythonu (subprocess) jdou taky přes brzdu.
   - MZA Brno (mza.cz) skripty nepovoluje: skriptem jen hledání knih (…/actapublica/matrika/hledani…,
     1 dotaz za 4 s), detail knihy a snímky jen v prohlížeči. Jiná adresa MZA nástroj hned ukončí (kód 3).
@@ -27,27 +30,26 @@ Pravidla (pro každý web zvlášť, společně pro všechny procesy i projekty 
   - SOA Třeboň (digi.ceskearchivy.cz) nástroj od 2. 11. 2026 odmítá: skripty nic, jen prohlížeč.
   - SOA Praha (soapraha.cz, eBadatelna) nástroj od 2. 11. 2026 zakazuje (robots.txt): skripty nic, jen prohlížeč.
   - ZA Opava (archives.cz) od 11/2026 skripty nepouští (robots.txt, obrázky 403/404): skripty nic, jen prohlížeč.
+  - AHMP (nový katalog), SOA Litoměřice a Národní archiv mají v robots.txt zákaz pro všechny nástroje: jen prohlížeč.
+  - Matricula zakazuje nástrojům snímky a Claudovi celý web: čte ji člověk sám.
 localhost, vlastní web (Netlify, Cloudflare), GitHub a npm se nebrzdí. V prohlížeči (Playwright, Claude in Chrome) brzda neplatí –
 tam aspoň 10 s mezi stránkami, žádné souběžné dotazy ani smyčky přes celé svazky (SKILL.md, Šetrně k archivům).
 Stav je v ~/.cache/rodokmen_slusne/ (Windows %LOCALAPPDATA%\\rodokmen_slusne), jen malé soubory JSON.
 """
-import http.client, io, json, os, re, shutil, socket, subprocess, sys, tempfile, threading, time
+import datetime, email.utils, http.client, io, json, os, re, shutil, socket, subprocess, sys, tempfile, threading, time
 from urllib.parse import urlsplit
 
 DOTAZ, OBRAZEK = 2.0, 0.1            # výchozí rozestup v sekundách
 LIMITY = {                           # konec názvu webu: (dotaz, obrázek)
     "kramerius.cbvk.cz": (10.0, 10.0),   # krajské Krameriusy (JVK, SVK Plzeň): po ~15 dotazech za 20 min 403 na hodinu
     "kramerius.svkpk.cz": (10.0, 10.0),
-    "images.soalitomerice.cz": (8.0, 0.1),   # po sérii snímků bez pauzy 429 a blokace až 8 h; viz PO_SNIMKU
     "archives.cz": (4.0, 0.3),       # ZA Opava (digi.archives.cz, images.archives.cz) – blokuje na 30 min, obrázky po ~6 snímcích 403
     "nominatim.openstreetmap.org": (1.1, 1.1),   # pravidla Nominatimu: nejvýš 1 dotaz za s
     "mza.cz": (4.0, 4.0),            # MZA Brno – skriptem jen hledání knih (ZAKAZ níže), blokuje i za rychlé dotazy na katalog
-    "digi.nacr.cz": (4.0, 4.0),      # Národní archiv (policejní přihlášky) – po pár rychlých kartách přiškrcuje podle IP
     "aron.vychodoceskearchivy.cz": (2.0, 2.0),   # ARON: celý sken (2–4 MB) jedním požadavkem; dlaždice imgx.… dál 0,1 s
     "portafontium.eu": (10.0, 10.0), # SOA Plzeň – robots.txt „Crawl-delay: 10“ (snímek IIIF je jeden požadavek)
+    "geneteka.genealodzy.pl": (120.0, 120.0),   # robots.txt „Crawl-delay: 120“
 }
-# Zoomify: snímek = ImageProperties.xml a desítky dlaždic. Pauza (první číslo) patří mezi snímky, ne mezi dlaždice.
-PO_SNIMKU = {"images.soalitomerice.cz"}
 ZAKAZ = {                            # konec názvu webu: (cesty povolené skriptům, hláška pro ostatní)
     suffix: (re.compile(r"/actapublica/matrika/hledani"),
              "MZA od 2. 11. 2026 nepovoluje stahování skriptem. Skriptem jen hledání knih "
@@ -73,7 +75,7 @@ ZAKAZ["soapraha.cz"] = (            # SOA Praha (eBadatelna): od 2. 11. 2026 rob
 ZAKAZ["archives.cz"] = (            # ZA Opava: robots.txt „Disallow: /“, od 11/2026 obrázky skriptům 403/404, jen prohlížeč
     re.compile(r"(?!)"),             # skriptům nic
     "ZA Opava (digi.archives.cz, images.archives.cz) od listopadu 2026 nástroje nepouští (robots.txt, obrázky "
-    "HTTP 403/404) – soal_zoomify.py ani vlastní skripty nepoužívej. Čti v Claude in Chrome: snímek obrazovky "
+    "HTTP 403/404) – vlastní skripty nepoužívej. Čti v Claude in Chrome: snímek obrazovky "
     "přiblíženého zápisu, celý snímek z mezipaměti prohlížeče (cache.py z-chromu) – reference/portaly.md, ZA Opava. "
     "Neobcházej to (jiný User-Agent, nástroj, hlavičky).")
 for _h in ("digi.ahmp.cz", "digi-images.ahmp.cz"):   # AHMP – nový Archivní katalog: robots.txt „Disallow: /“, ochrana proti robotům
@@ -83,11 +85,31 @@ for _h in ("digi.ahmp.cz", "digi-images.ahmp.cz"):   # AHMP – nový Archivní 
         "automatizace na úvodní stránce). Čti v Claude in Chrome: snímek obrazovky přiblíženého zápisu, celý snímek "
         "z mezipaměti prohlížeče (cache.py z-chromu) – reference/portaly.md, AHMP. Neobcházej to (jiný User-Agent, "
         "nástroj, hlavičky).")
+for _h in ("digi.soalitomerice.cz", "images.soalitomerice.cz"):   # robots.txt „Disallow: /“ na obou (12/2026)
+    ZAKAZ[_h] = (
+        re.compile(r"(?!)"),
+        "SOA Litoměřice nástroje nepouští (robots.txt) – vlastní skripty nepoužívej. Se souhlasem uživatele čti "
+        "v prohlížeči: snímek obrazovky přiblíženého zápisu – reference/portaly.md, SOA Litoměřice. Neobcházej to (jiný User-Agent, nástroj, "
+        "hlavičky).")
+for _h in ("digi.nacr.cz", "vademecum.nacr.cz"):   # Národní archiv: robots.txt „Disallow: /“ (12/2026)
+    ZAKAZ[_h] = (
+        re.compile(r"(?!)"),
+        "Národní archiv (digi.nacr.cz, vademecum.nacr.cz) nástroje nepouští (robots.txt) – vlastní skripty nepoužívej. "
+        "Se souhlasem uživatele hledej a čti v prohlížeči – reference/portaly.md, Národní archiv. Neobcházej to (jiný User-Agent, "
+        "nástroj, hlavičky).")
+ZAKAZ["matricula-online.eu"] = (    # robots.txt: snímky (?pg=) nikomu, „User-agent: ClaudeBot / Disallow: /“ (12/2026)
+    re.compile(r"(?!)"),
+    "Matricula zakazuje nástrojům snímky a Claudovi celý web (robots.txt) – skripty ani Claude in Chrome nepoužívej. "
+    "Knihu otevře uživatel sám: dej mu odkaz, číslo snímku a co hledat, zápis ti pošle jako fotku nebo snímek obrazovky "
+    "(reference/portaly.md, Matricula).")
 VOLNE = ("localhost", "127.0.0.1", "::1", "0.0.0.0", "netlify.app", "netlify.com", "workers.dev", "cloudflare.com", "github.com",
          "githubusercontent.com", "npmjs.org", "pypi.org", "pythonhosted.org")
-UA = "Mozilla/5.0 (rodokmen)"           # jak se představuje slusne.py curl (stejně jako nástroje)
-STOPKY = (30 * 60, 2 * 3600, 8 * 3600)   # stopka po 1., 2. a 3. (i každém dalším) odmítnutí webu během OKNO
+# Jedno jméno pro všechny archivy. „rodokmen“ v něm musí zůstat (archivy podle něj nástroj zakazují nebo povolují),
+# tvar „Mozilla/5.0 (compatible; …)“ taky: bez něj Porta fontium vrací 403.
+UA = "Mozilla/5.0 (compatible; rodokmen; +https://github.com/lunashirley/rodokmen-matrika)"
+STOPKA = 30 * 60                     # po 1. odmítnutí; po dalším během OKNO je pro ten den konec (_konec_stopky)
 OKNO = 24 * 3600
+NOC = 8 * 3600
 BAN_TEXT = {"archives.cz": re.compile(rb"zablokov[a\xc3\xa1]n|byl[a ]+zablokov|blocked", re.I)}
 OBRAZEK_RE = re.compile(r"\.(jpe?g|png|gif|webp|tiff?|jp2|bmp)(\?|$)|_files/|/tilegroup|/ximage/|zoomify|iipsrv|"
                         r"isrv8\.cgi|/iiif/|/tile|/image/|/thumb|//img\.|/referencedfiles/", re.I)   # ARON: celý sken
@@ -138,11 +160,8 @@ def _skupina(host):
     return host, (DOTAZ, OBRAZEK)
 
 
-def je_obrazek(url, host=None):
-    url = url or ""
-    if url.endswith("/ImageProperties.xml") and (host or urlsplit(url).hostname) in PO_SNIMKU:
-        return False   # začátek dalšího snímku
-    return bool(OBRAZEK_RE.search(url))
+def je_obrazek(url):
+    return bool(OBRAZEK_RE.search(url or ""))
 
 
 class _Zamek:
@@ -276,11 +295,11 @@ def pockej(url_nebo_host, obrazek=None):
             raise Zastaveno(KOD)
         slot = max(ted, st.get(klic, 0))
         st[klic] = slot + lim[1 if obrazek else 0]
-        if obrazek and skupina in PO_SNIMKU:
-            st["dalsi_dotaz"] = max(st.get("dalsi_dotaz", 0), slot + lim[0])   # nezkrátit už rezervované sloty
         st.pop("stop", None)
         _uloz(path, st)
     if slot > ted:
+        if slot - ted > 30:   # Geneteka: bez hlášky by to vypadalo, že nástroj visí
+            print(f"slusne: {skupina} chce delší pauzu mezi dotazy, čekám {slot - ted:.0f} s", file=sys.stderr, flush=True)
         time.sleep(slot - ted)
         if _stopka_mezitim(path):   # archiv mezitím odmítl jiný proces nebo vlákno
             with _Zamek(path + ".lock"):
@@ -299,7 +318,26 @@ def _stopka_mezitim(path):
         return _pamet.get(path, {}).get("stop", 0) > time.time()
 
 
-def zastav(host, duvod):
+def _konec_stopky(ted, poradi):
+    """Po 1. odmítnutí za 24 h půl hodiny, po dalším je pro ten den konec: do půlnoci, nejméně 8 hodin."""
+    if poradi < 2:
+        return ted + STOPKA
+    zitra = datetime.date.fromtimestamp(ted) + datetime.timedelta(days=1)
+    return max(ted + NOC, time.mktime(zitra.timetuple()))
+
+
+def _pauza_archivu(hodnota):
+    """Hlavička Retry-After (sekundy nebo datum) -> počet sekund; chybí nebo nesmysl -> 0."""
+    h = (hodnota or "").strip()
+    try:
+        s = int(h) if h.isdigit() else email.utils.parsedate_to_datetime(h).timestamp() - time.time()
+    except (ValueError, TypeError, OverflowError, OSError):
+        return 0
+    return min(max(s, 0), 365 * 86400)
+
+
+def zastav(host, duvod, pauza=0):
+    """Zapíše stopku a skončí. pauza = sekundy, o které archiv sám požádal (Retry-After); platí delší z obou."""
     skupina, _ = _skupina(host)
     if not skupina:
         return
@@ -307,10 +345,15 @@ def zastav(host, duvod):
     with _Zamek(path + ".lock"):
         st = _nacti(path)
         ted = time.time()
-        if st.get("stop", 0) <= ted:   # už zastavený web = odpověď na souběžný dotaz, ne nové odmítnutí
+        nove = st.get("stop", 0) <= ted   # už zastavený web = odpověď na souběžný dotaz, ne nové odmítnutí
+        if nove:
             odm = [t for t in st.get("odmitnuti", []) if t > ted - OKNO] + [ted]
-            st.update(stop=ted + STOPKY[min(len(odm), len(STOPKY)) - 1], duvod=duvod,
+            st.update(stop=_konec_stopky(ted, len(odm)), duvod=duvod,
                       kdy=time.strftime("%Y-%m-%d %H:%M"), odmitnuti=odm, poradi=len(odm))
+        delsi = st["stop"] < ted + pauza
+        if delsi:
+            st.update(stop=ted + pauza, duvod=f"{duvod}, tak dlouhou pauzu žádá archiv")
+        if nove or delsi:
             _uloz(path, st)
             if not path.startswith("pamet:"):
                 open(path + ".stop", "w").close()
@@ -327,7 +370,7 @@ def _spojeni_selhalo(host, e):
     path = _cesta(skupina)
     with _Zamek(path + ".lock"):
         ted = time.time()
-        casy = [t for t in _nacti(path + ".selhani").get("casy", []) if t > ted - STOPKY[0]] + [ted]
+        casy = [t for t in _nacti(path + ".selhani").get("casy", []) if t > ted - STOPKA] + [ted]
         _uloz(path + ".selhani", {"casy": casy})
     if len(casy) >= 3:
         _zapomen_selhani(path)
@@ -349,7 +392,7 @@ KRAMERIUS = re.compile(r"kramerius|(^|\.)(ndk|digitalniknihovna|ceskadigitalnikn
 KRAMERIUS_DILO = re.compile(r"/(item|uuid)[/:].*/(ocr|streams|full|image|thumb|preview|foxml)|/iiif/|/ocr\b|/img\b", re.I)
 
 
-def kontroluj_odpoved(host, status, obrazek, telo=None, cesta=None):
+def kontroluj_odpoved(host, status, telo=None, cesta=None, retry_after=None):
     skupina, _ = _skupina(host)
     if not skupina:
         return
@@ -359,8 +402,8 @@ def kontroluj_odpoved(host, status, obrazek, telo=None, cesta=None):
         print(f"slusne: HTTP 403 u {host} – dílo není veřejně dostupné (licence), nejde o blokaci; web nezastavuji. "
               "Neveřejná díla jdou číst jen v badatelně knihovny.", file=sys.stderr)
         return
-    if status in (429, 503) or (status == 403 and not obrazek):
-        zastav(host, f"HTTP {status}")
+    if status in (403, 429, 503):
+        zastav(host, f"HTTP {status}", _pauza_archivu(retry_after))
     vzor = BAN_TEXT.get(skupina)
     if vzor and telo and vzor.search(telo):
         zastav(host, "stránka hlásí zablokování")
@@ -439,8 +482,9 @@ def _zapni():
     PRIMO = (C, getattr(http.client, "HTTPSConnection", C))   # odpověď z disku jen pro urllib (ne urllib3 a spol.)
 
     def putrequest(self, method, url, *a, **k):
-        self._slusne_obr = je_obrazek(url, _host(self))
+        self._slusne_obr = je_obrazek(url)
         self._slusne_cesta = url
+        self._slusne_jmeno = bool(_skupina(_host(self))[0])
         self._slusne_disk = self._slusne_ulozit = None
         zakaz(_host(self), url)
         if _mezipamet and method == "GET" and self._slusne_obr and _skupina(_host(self))[0]:
@@ -453,11 +497,18 @@ def _zapni():
         pockej(_host(self), self._slusne_obr)
         return put(self, method, url, *a, **k)
 
-    def putheader_(self, *a, **k):
-        return None if getattr(self, "_slusne_disk", None) else putheader(self, *a, **k)
+    def putheader_(self, jmeno, *a):
+        text = jmeno.decode("latin-1") if isinstance(jmeno, bytes) else str(jmeno)
+        if getattr(self, "_slusne_disk", None) or (getattr(self, "_slusne_jmeno", False) and text.lower() == "user-agent"):
+            return None   # archivu se představí až endheaders_, vždy stejně
+        return putheader(self, jmeno, *a)
 
     def endheaders_(self, *a, **k):
-        return None if getattr(self, "_slusne_disk", None) else endheaders(self, *a, **k)
+        if getattr(self, "_slusne_disk", None):
+            return None
+        if getattr(self, "_slusne_jmeno", False):
+            putheader(self, "User-Agent", UA)
+        return endheaders(self, *a, **k)
 
     def send_(self, data, *a, **k):
         return None if getattr(self, "_slusne_disk", None) else send(self, data, *a, **k)
@@ -483,13 +534,12 @@ def _zapni():
         except (TimeoutError, socket.timeout) as e:   # spojení vzniklo, ale odpověď nepřišla (archiv „visí“)
             _spojeni_selhalo(_host(self), e)
             raise
-        host, obr = _host(self), getattr(self, "_slusne_obr", False)
-        telo = None
+        host, telo = _host(self), None
         skupina, _ = _skupina(host)
         if skupina in BAN_TEXT and r.status == 200 and "html" in (r.getheader("Content-Type") or ""):
             telo = r.read()             # přečíst a vrátit zpět, aby volající dostal celé tělo
             r.fp, r.length, r.chunked, r.will_close = io.BytesIO(telo), len(telo), False, True
-        kontroluj_odpoved(host, r.status, obr, telo, getattr(self, "_slusne_cesta", None))
+        kontroluj_odpoved(host, r.status, telo, getattr(self, "_slusne_cesta", None), r.getheader("Retry-After"))
         plna = getattr(self, "_slusne_ulozit", None)
         if plna and r.status == 200 and not r.getheader("Content-Encoding"):
             delka = r.getheader("Content-Length")
@@ -561,7 +611,7 @@ _hlidej_podprocesy()
 
 # --- obal pro skripty, curl a bash ---------------------------------------------------------------------------------
 def _najdi_curl():
-    """Curl, který jde spustit, a jestli umí %{stderr} (od 7.63). Na Windows po Git curl i systémový curl.exe –
+    """Curl, který jde spustit, a jeho verze (%{stderr} umí od 7.63, %header{…} od 7.84). Na Windows po Git curl i systémový curl.exe –
     Smart App Control spouštění curl z Gitu blokuje (WinError 4551)."""
     kandidati = [os.environ.get("SLUSNE_CURL"), shutil.which("curl")]
     if os.name == "nt":
@@ -574,7 +624,7 @@ def _najdi_curl():
             chyby.append(f"{c}: {e}")
             continue
         m = re.match(r"curl (\d+)\.(\d+)", v)
-        return c, bool(m) and (int(m.group(1)), int(m.group(2))) >= (7, 63)
+        return c, (int(m.group(1)), int(m.group(2))) if m else (0, 0)
     sys.exit("slusne: curl nejde spustit" + (" (" + "; ".join(chyby) + ")" if chyby else " – není nainstalovaný") +
              ". Na Windows pomůže v .claude/settings.json → \"env\": {\"SLUSNE_CURL\": \"C:\\\\Windows\\\\System32\\\\curl.exe\"}.")
 
@@ -640,10 +690,7 @@ def _curl_adresy(args):
 
 
 def _curl(args):
-    real, umi_stderr = _najdi_curl()
-    if not any(a in ("-A", "--user-agent") or a.startswith("--user-agent=") or re.match(r"(?i)\s*user-agent\s*:", a)
-               for a in args):
-        args = ["-A", UA, *args]   # představit se jako nástroje; výchozí „curl/…“ některé archivy odmítají (403)
+    real, verze = _najdi_curl()
     urls = [u for _, u in _curl_adresy(args)]
     if len(urls) > 1:   # curl by je poslal hned za sebou, brzda by nestihla čekat ani zastavit
         print("slusne: jeden curl = jedna adresa. Víc snímků stahuj postupně (každý zvlášť přes brzdu).", file=sys.stderr)
@@ -653,12 +700,17 @@ def _curl(args):
         print("slusne: rozsahy [..] a {..} v adrese nejdou (curl by je stáhl všechny naráz). Stahuj snímky postupně, "
               "nebo je-li závorka v adrese doslova, přidej -g.", file=sys.stderr)
         return 2
+    if urls and _skupina(urlsplit(urls[0]).hostname)[0]:
+        if any(re.match(r"(?i)(-\w*H|--header=)?\s*user-agent\s*:", a) for a in args):
+            print("slusne: jméno nástroje se nemění – vynech hlavičku User-Agent.", file=sys.stderr)
+            return 2
+        args = [*args, "-A", UA]   # platí poslední -A
     for u in urls:
         pockej(u)
     # vlastní -w: brzda ho spojí se svou značkou (curl použije jen poslední -w); -w @soubor a starý curl beze značky
     # \n jako zpětné lomítko + n: curl ho v -w sám převede na nový řádek a argument nemá skutečný konec řádku –
     # ten by se přes curl.cmd/.bat (i podvržený curl v testu na Windows) nepředal a značka by se usekla
-    znacka = r"%{stderr}\n@@slusne %{http_code} %{url_effective}\n"
+    znacka = r"%{stderr}\n@@slusne %{http_code} %{url_effective}" + (" %header{retry-after}" if verze >= (7, 84) else "") + r"\n"
     w_poz = [i for i, a in enumerate(args) if a in ("-w", "--write-out") or a.startswith("--write-out=")]
     vlastni = None
     if w_poz:
@@ -666,7 +718,7 @@ def _curl(args):
         vlastni = args[i][len("--write-out="):] if args[i].startswith("--write-out=") else (args[i + 1] if i + 1 < len(args) else "")
         if not vlastni.startswith("@"):
             args = [a for j, a in enumerate(args) if j not in w_poz and not (j - 1 in w_poz and not args[j - 1].startswith("--write-out="))]
-    if not umi_stderr or (vlastni or "").startswith("@"):
+    if verze < (7, 63) or (vlastni or "").startswith("@"):
         extra = []
     else:
         extra = ["-w", (vlastni or "") + znacka]
@@ -674,10 +726,10 @@ def _curl(args):
         extra += ["--retry", "0"]
     p = _bez_prepisu(subprocess.run, [real, *args, *extra], stderr=subprocess.PIPE)
     err = p.stderr.decode("utf-8", "replace").replace("\r\n", "\n")   # curl na Windows píše do stderr \r\n
-    kody = re.findall(r"^@@slusne (\d+) (\S*)$", err, re.M)
-    sys.stderr.write(re.sub(r"\n?@@slusne \d+ \S*\n", "", err))
-    for kod, url in kody:
-        kontroluj_odpoved(urlsplit(url).hostname, int(kod), je_obrazek(url), cesta=urlsplit(url).path)
+    kody = re.findall(r"^@@slusne (\d+) (\S*) ?(.*)$", err, re.M)
+    sys.stderr.write(re.sub(r"\n?@@slusne \d+ .*\n", "", err))
+    for kod, url, retry_after in kody:
+        kontroluj_odpoved(urlsplit(url).hostname, int(kod), cesta=urlsplit(url).path, retry_after=retry_after)
     if p.returncode in (7, 28, 35, 56) and urls:   # nepřipojil se / timeout / spojení přerušeno
         _spojeni_selhalo(urlsplit(urls[0]).hostname, ConnectionError(f"curl kód {p.returncode}"))
     elif p.returncode == 0 and urls and _skupina(urlsplit(urls[0]).hostname)[0]:   # i když kód odpovědi neznáme (starý curl, -w @soubor)
@@ -736,7 +788,7 @@ def _skript(args):
 def _stav():
     print(f"Limity: dotaz 1 za {DOTAZ:g} s, obrázek 1 za {OBRAZEK:g} s; zvlášť: " +
           ", ".join(f"{k} {v[0]:g}/{v[1]:g} s" for k, v in LIMITY.items()))
-    print("Skripty nepovolují: " + ", ".join(ZAKAZ) + " (jen prohlížeč; u MZA skriptem hledání knih, viz --help)")
+    print("Skripty nepovolují: " + ", ".join(ZAKAZ) + " (jen prohlížeč, Matriculu čte člověk; u MZA skriptem hledání knih, viz --help)")
     d = _slozka()
     print("Stav:", d or "jen v paměti procesu (do složky nejde zapisovat)")
     nic, ted = True, time.time()
@@ -749,9 +801,7 @@ def _stav():
                 print(f"  ZASTAVENO {f[:-5]} do {_cas(st['stop'])} – {st.get('duvod', '')} (od {st.get('kdy', '?')}, "
                       f"{st.get('poradi', 1)}. odmítnutí za 24 h)")
             elif odm:
-                dalsi = STOPKY[min(len(odm) + 1, len(STOPKY)) - 1]
-                delka = f"{dalsi // 60} min" if dalsi < 3600 else f"{dalsi // 3600} h"
-                print(f"  {f[:-5]}: odmítnutí za 24 h {len(odm)} (poslední {_cas(odm[-1])}), další stopka by trvala {delka}")
+                print(f"  {f[:-5]}: odmítnutí za 24 h {len(odm)} (poslední {_cas(odm[-1])}), po dalším je pro ten den konec")
     if nic:
         print("  žádný web není zastavený")
     _stav_mezipameti(d)
@@ -797,7 +847,7 @@ def _odblokuj(web=None):
 
 
 def main(argv):
-    for s in (sys.stdout, sys.stderr):   # hlášky česky i na Windows bez -X utf8 (např. z curl() v matricula_dl.sh)
+    for s in (sys.stdout, sys.stderr):   # hlášky česky i na Windows bez -X utf8 (např. z curl ve skriptu)
         if hasattr(s, "reconfigure"):
             s.reconfigure(encoding="utf-8", errors="replace")
     if hasattr(sys.stdin, "reconfigure"):   # kód ze vstupu („slusne.py -“) je UTF-8, na Windows ne cp1250

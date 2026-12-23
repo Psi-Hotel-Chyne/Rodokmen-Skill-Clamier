@@ -214,7 +214,7 @@ Skill je text (návod pro Clauda) a skripty v Pythonu a JavaScriptu. Všechno si
 <details>
 <summary><b>Na které servery skripty chodí</b></summary>
 
-- archivní portály (ARON, Porta fontium, eBadatelna, AHMP, Národní archiv, SOA Litoměřice, MZA, Matricula),
+- archivní portály, které to nezakazují (ARON, Porta fontium, v MZA jen hledání knih), indexy (Geneteka, PM Genealogie),
   noviny (ANNO, Kramerius) a OpenStreetMap (Nominatim, souřadnice obcí);
 - nově mapové služby: CENIA `gis.cenia.cz` (staré mapy), ČÚZK `ags.cuzk.gov.cz` (letecké snímky), AWS
   `s3.amazonaws.com` (reliéf), Overpass `overpass-api.de` a `overpass.kumi.systems` (řeky a města do knihy);

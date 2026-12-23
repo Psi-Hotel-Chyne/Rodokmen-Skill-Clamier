@@ -34,7 +34,7 @@ BASE = "https://www.portafontium.eu"
 ARCHIV = "soap-pn"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, "pracovni", ".cache_pf")
-UA = {"User-Agent": "Mozilla/5.0 (rodokmen)"}   # bez prohlížečového User-Agentu portál vrací 403
+UA = {"User-Agent": slusne.UA}
 PAUZA = 0.5   # s před každým požadavkem – ohled na server i při volání ve smyčce
 
 # Server portálu posílá jen svůj certifikát bez mezilehlého (prohlížeče a curl si ho dohledají, Python ne →
@@ -97,11 +97,6 @@ def get(url, binary=False):
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 sys.exit(f"Porta fontium: stránka nenalezena (404): {url}")
-            if e.code == 429:   # moc požadavků – počkat (podle Retry-After) a zkusit znovu
-                ra = e.headers.get("Retry-After", "")
-                wait = min(int(ra), 120) if ra.isdigit() else 30 * (attempt + 1)
-                err = e
-                continue
             if e.code < 500:   # 4xx se opakováním nespraví
                 sys.exit(f"Porta fontium odmítl požadavek ({e.code}): {url}")
             err = e

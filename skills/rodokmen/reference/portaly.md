@@ -10,11 +10,11 @@ Když obec v portálu není, ověř nejdřív okres, pak teprve piš „není on
 | SOA Praha | střední Čechy | eBadatelna – ebadatelna.soapraha.cz | **jen v prohlížeči** – archiv nástroj od 2. 11. 2026 zakazuje (postup níže; i urbáře a gruntovní knihy) |
 | SOA Plzeň | západní Čechy | Porta fontium – portafontium.eu | **ano – nástroj `portafontium.py`** |
 | SOA Třeboň | jižní Čechy | digi.ceskearchivy.cz | **jen v prohlížeči** – archiv nástroj od 2. 11. 2026 odmítá (postup níže) |
-| SOA Litoměřice | severní Čechy | Digitální badatelna – digi.soalitomerice.cz | **částečně – `soal_zoomify.py`** (knihu najdi v prohlížeči) |
+| SOA Litoměřice | severní Čechy | Digitální badatelna – digi.soalitomerice.cz | **jen v prohlížeči** – archiv nástroje zakazuje (postup níže) |
 | AHMP | hl. m. Praha | Archivní katalog digi.ahmp.cz/pragapublica (starý katalog.ahmp.cz skončil 30. 11. 2026) | **jen v prohlížeči** (Claude in Chrome, postup jako ZA Opava) |
 | MZA Brno | jižní Morava, Vysočina z části (Zlínský kraj: okresy Zlín, Kroměříž, Uherské Hradiště; **okres Vsetín patří pod ZA Opava**) | Acta Publica – www.mza.cz/actapublica | **jen v prohlížeči** – snímek obrazovky přiblíženého zápisu (postup níže) |
 | ZA Opava | severní Morava a Slezsko, Olomoucko a Litovelsko | Digitální badatelna – digi.archives.cz/da/ | **jen v prohlížeči, Claude in Chrome** – snímek obrazovky přiblíženého zápisu, celý snímek z mezipaměti prohlížeče (postup níže; CAPTCHU řeší uživatel) |
-| Národní archiv | židovské matriky (HBMa), soupisy; pražské policejní přihlášky 1850–1914 | HBMa: VadeMeCum NA – vademecum.nacr.cz (Digitální badatelna → Matriky židovských náboženských obcí; stará adresa badatelna.eu už nepatří archivu); digi.nacr.cz/prihlasky2 | přihlášky **ano – `policie_prihlasky.py`** |
+| Národní archiv | židovské matriky (HBMa), soupisy; pražské policejní přihlášky 1850–1914 | HBMa: VadeMeCum NA – vademecum.nacr.cz (Digitální badatelna → Matriky židovských náboženských obcí; stará adresa badatelna.eu už nepatří archivu); digi.nacr.cz/prihlasky2 | **jen v prohlížeči** – archiv nástroje zakazuje (postup níže) |
 
 **Čti jen oddíl archivu, se kterým pracuješ** (`grep -n '^## ' reference/portaly.md`, pak rozsah řádků), a oddíl
 „Claude in Chrome – snímky obrazovky a výřezy“, pracuješ-li v prohlížeči. Celý soubor má přes 70 KB.
@@ -220,50 +220,28 @@ skládej hned po projití stránky). Správnou farnost najdeš podle seznamů na
 - Pražské matriky 1890–1940 většinou **nemají rejstříky** a farností je mnoho – bez přesného data a farnosti
   (z úmrtí/sňatku nebo od rodiny) je hledání velmi drahé.
 
-## SOA Litoměřice (severní Čechy) – `tools/soal_zoomify.py`
-Stejný software jako ZA Opava (Digitální badatelna; Opava ale nástroje už nepouští) – platí i tamní pasti (`vysledekDetail` přímou adresou ukáže jiný
-svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
-- `https://digi.soalitomerice.cz/digitalnibadatelna/` má na vstupu automatické ověření (asi 15 s „počítání“, projde
-  samo) → knihu a cestu k obrázkům najdi v prohlížeči (Playwright nebo Claude in Chrome), snímky stahuj nástrojem.
+## SOA Litoměřice (severní Čechy) – jen v prohlížeči
+- **Archiv nástroje nepouští** (robots.txt „Disallow: /“ u badatelny i u obrázků; na webu píše, že chyby způsobují automaty),
+  brzda proto skripty zastaví. Čteš v prohlížeči se souhlasem uživatele, nebo čte on (SKILL.md, Šetrně k archivům). Tempo
+  aspoň 10 s mezi stránkami, jen snímky, které čteš, žádní pomocníci, žádný `fetch` ani skládání adres obrázků.
+- Stejný software jako ZA Opava (Digitální badatelna), platí i tamní pasti (`vysledekDetail` přímou adresou ukáže jiný
+  svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
+- `https://digi.soalitomerice.cz/digitalnibadatelna/` má na vstupu automatické ověření (asi 15 s „počítání“, projde samo).
 - **Hledání:** ikona Matriky a obec do pole **„Místo / Lokalita“** (hlavní fulltext vrací všech ~18 000 matrik), Enter.
   Výsledky všechny najednou (počet na stránku přepni jedním výběrem, neprocházej stránky). Svazek otevři kliknutím
   ve výsledcích a **na detailu ověř signaturu**. Popis knihy uvádí „Územní rozsah“ (obce knihy) – čti ho první.
   Knihy bývají **rozdělené po obcích** s vlastním stránkováním a rejstříkem na konci.
-- **Adresy snímků** (záložka snímků, `actualDetailTab=attachmentsImg`) zjisti úryvkem – jen pro snímky, které čteš
-  (nejvýš pár najednou), postupně s pauzou 3 s (`browser_evaluate`; na stránce téhož svazku, jinak showZoomify vrací prázdnou odpověď):
-  ```js
-  async () => {
-    const snimky = [1, 50, 120];   // jen snímky, které opravdu čteš
-    const ent = document.querySelector('[entityuuid]').getAttribute('entityuuid');
-    const ids = Object.fromEntries([...document.querySelectorAll('select.getScanSelect option')].map(o => o.value.split('%20')));
-    const out = [];
-    for (const n of snimky) {
-      if (!ids[n]) { out.push(`${n}: snímek v knize není`); continue; }
-      const h = await (await fetch(`/digitalnibadatelna/showZoomify/${ent}/${ids[n]}`)).text();
-      if (h.trim().length < 300 && !/images\//.test(h)) { out.push(`${n}: BLOKACE („${h.trim().slice(0, 20)}“) – přestaň na 35 minut`); break; }
-      const m = h.match(/https?:\/\/images\.[^"'\s]+?\/images\/[^"'\s]+?\.jpe?g/i);
-      out.push(`${n}: ${m ? m[0] : 'adresa v odpovědi nenalezena'}`);
-      await new Promise(ok => setTimeout(ok, 3000));
-    }
-    return out.join('\n');
-  }
-  ```
-  Složka v cestě (`…/images/0046/…`, `…/NAD-856/dao/images/0701/…`) se liší mezi knihami i uvnitř jedné knihy –
-  adresu nikdy neskládej, vždy celou z výstupu.
-- Snímky stahuj nástrojem: `python3 -I tools/soal_zoomify.py "<celá adresa>" 0 pracovni/x.jpg` (0 = plné rozlišení,
-  1 = poloviční, 2 = čtvrtinové na orientaci). Obrázkový server images.soalitomerice.cz cookies nepotřebuje, ale **omezuje**: po sérii snímků bez pauzy vrací 429,
-  jednou i první požadavek hned po vypršení dvouhodinové blokace dostal 503 (blokace pak 8 h) – jak dlouho si server
-  adresu pamatuje, nevíme. Stahovat po jednom snímku; pauzu 8 s mezi snímky drží brzda. Po vypršení blokace začít jedním
-  snímkem a pak pomalu.
-- **POZOR na blokaci aplikace** (obrázky ne): přijde už po 25–100 rychlých krocích (listování výsledky, Zpět, rychlé
-  `fetch`). Ohlásí ji stránka „!“ s **HTTP 200** (asi 116 bajtů) – kontroluj obsah, ne stavový kód. Dotazy jen postupně
-  (žádné `Promise.all`), pauza aspoň 3 s, vždy jen jedna smyčka; po blokaci 35 minut nic (další pokusy ji prodlužují).
-  Pomocníkům to napiš do zadání.
+- **Čtení:** v záložce snímků otevři snímek, přibliž zápis a ulož snímek obrazovky (oddíl „Claude in Chrome – snímky
+  obrazovky a výřezy“), dál `vyrez.py`. Přiblížení přes `Z.Viewport` jako u ZA Opava tu není vyzkoušené.
+- **Blokace** přijde už po 25–100 rychlých krocích (listování výsledky, Zpět). Ohlásí ji stránka „!“ s **HTTP 200** (asi
+  116 bajtů) – kontroluj obsah, ne stavový kód. 35 minut nic, další pokusy ji prodlužují. Obrázky po sérii snímků bez
+  pauzy blokuje na 2 až 8 hodin.
+
 ## ZA Opava (severní Morava, Slezsko, Olomoucko, Litovelsko) – jen v prohlížeči, Claude in Chrome
 - Pozor na hranici: obce na Litovelsku a Olomoucku patří pod **ZA Opava**, ne pod MZA Brno.
 - **Bez prohlížeče to nejde.** Badatelna `https://digi.archives.cz/da/` (stará adresa matriky.archives.cz jen přesměruje)
   má ochranu proti robotům (Radware) a nepouští nástroje ani k obrázkům (robots.txt „Disallow: /“, images.archives.cz
-  vrací skriptům 403/404) – `soal_zoomify.py`, curl ani WebFetch, brzda je zastaví. Pracuj jako člověk, jeden
+  vrací skriptům 403/404) – vlastní skripty, curl ani WebFetch, brzda je zastaví. Pracuj jako člověk, jeden
   snímek po druhém, jen snímky, které čteš.
   **Podmínky archivu:** úvodní stránka badatelny uvádí, že aplikace není určena k automatizovanému prohlížení
   a vytěžování dat softwarovými nástroji. Správce skillu to vykládá tak, že jde o hromadné a automatické
@@ -465,22 +443,20 @@ svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
   šířce záběru ~0,06–0,085 šířky skici. Na obec stačí 4–5 zobrazení. Červené číslo v budově = čp., černé = stavební
   parcela; „N° <čp> hg“ u zahrad čtení čp. potvrzuje. Měřítko moravských skic ~2,7 px/m, natočení 0–3°.
 
-## Pražské policejní přihlášky 1850–1914 (Národní archiv) – `tools/policie_prihlasky.py`
+## Pražské policejní přihlášky 1850–1914 (Národní archiv) – jen v prohlížeči
 - Karty pražských rodin: hlava rodiny, manželka s rokem a místem narození, děti s roky, adresy, někdy místo sňatku.
   Výborné, když rodina žila v Praze a nevíš farnost (pražské matriky nemají rejstříky).
-- `python3 -I tools/policie_prihlasky.py Kolar [Jan] [1850] [1870]` – příjmení bez diakritiky (začátek jména), jméno a roky
-  narození volitelně. Bez prohlížeče vrátí jen prvních 20 výsledků, proto hledej co nejúžeji.
-  Kartu stáhni `policie_prihlasky.py karta <pořadí> pracovni/karta.jpg Kolar [Jan] [1850] [1870]` (stejné hledání; jde i pořadí
-  nad 20) – vypíše citaci a trvalý odkaz (`index.php?action=link&ref=czarch:CZ-100000010:874&karton=K&folium=F`).
+- **Archiv nástroje nepouští** (robots.txt „Disallow: /“, i vademecum.nacr.cz), brzda skripty zastaví. Čteš v prohlížeči
+  se souhlasem uživatele, nebo hledá on (SKILL.md, Šetrně k archivům).
+- `https://digi.nacr.cz/prihlasky2/`: příjmení, jméno a roky narození; hledej co nejúžeji. Kartu otevři, přibliž a ulož
+  snímek obrazovky. Trvalý odkaz: `…/prihlasky2/index.php?action=link&ref=czarch:CZ-100000010:874&karton=K&folium=F`.
 - **Nepokrývá Smíchov, Vinohrady, Žižkov, Karlín a další předměstí před 1922** (byla to samostatná města). Náboženství karty neuvádějí.
 
-## Matricula (Rakousko, Bavorsko, Polsko…; data.matricula-online.eu) – `tools/matricula_*.sh`
-- Bez přihlášení. Seznam knih: `…/de/oesterreich/<diecéze>/<farnost>/?page=N`; snímek knihy `…/<id>/?pg=<snímek>`
-  (zároveň trvalý odkaz).
-- URL obrázku obsahuje `csrf` a `ctrl` počítané JavaScriptem → je potřeba prohlížeč (Playwright / Claude in Chrome):
-  otevři knihu, klikni na stránku (`.docview-pagelink`), URL obrázku vezmi z `performance.getEntriesByType('resource')`
-  a stáhni `bash tools/matricula_dl.sh "<url>" pracovni/x.jpg`. Víc stránek: soubor řádků „<snímek> <url>“ → `matricula_batch.sh`.
-- Rejstřík najdeš bez prohlížeče: HTML stránky knihy má seznam `labels` s popisky snímků („04-Index Taufe_0001“).
+## Matricula (Rakousko, Bavorsko, Polsko…; data.matricula-online.eu) – čte uživatel
+- **Matricula zakazuje nástrojům snímky a Claudovi celý web** (robots.txt), proto ji neotvírej ani v prohlížeči. Dej uživateli
+  kartu (SKILL.md, Šetrně k archivům) a čti z obrázků, které pošle. Knihy jsou zdarma a bez přihlášení.
+- Seznam knih: `https://data.matricula-online.eu/de/oesterreich/<diecéze>/<farnost>/`; snímek `…/<id>/?pg=<snímek>` je
+  zároveň trvalý odkaz do pole `odkaz`. Rejstřík pozná uživatel v seznamu stránek podle popisku („04-Index Taufe_0001“).
 - Vojenské matriky (např. Štýrský Hradec) tam nejsou – jsou v Kriegsarchivu ve Vídni (offline).
 
 ## Polsko – Geneteka (geneteka.genealodzy.pl)
@@ -488,8 +464,10 @@ svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
   příjmení). Index je vodítko – skeny často online nejsou (farní nebo diecézní archiv), pak zápis žádej tam.
 - **Farní příslušnost se měnila**: obec mohla patřit k sousední faře (Lipowa → Radziechowy do 1896) – hledej i tam.
 - Nestahuj hromadně: PTG uvádí „linkujemy, nie pobieramy danych“ (odkazujeme, nestahujeme) a po desítkách rychlých dotazů
-  server vrací nefiltrovaná data. Dotazy dávkuj, s pauzami, a výsledky si ověř.
-- Jednotlivý dotaz jde i bez prohlížeče: `https://geneteka.genealodzy.pl/api/getAct.php?draw=1&start=0&length=10&bdm=B&rid=B&w=12sl&search_lastname=<příjmení>&search_name=&search_lastname2=&search_name2=&from_date=1850&to_date=1900&exac=1`
+  server vrací nefiltrovaná data. Výsledky si ověř.
+- **Tempo: jeden dotaz za 2 minuty** (robots.txt „Crawl-delay: 120“), i v prohlížeči. Brzda čeká sama, příkaz proto pouštěj
+  na pozadí nebo s časovým limitem aspoň 5 minut.
+- Jednotlivý dotaz jde i bez prohlížeče (`slusne.py curl`): `https://geneteka.genealodzy.pl/api/getAct.php?draw=1&start=0&length=10&bdm=B&rid=B&w=12sl&search_lastname=<příjmení>&search_name=&search_lastname2=&search_name2=&from_date=1850&to_date=1900&exac=1`
   (`bdm`/`rid` B křty, S sňatky, D úmrtí; `w` vojvodství, např. 12sl slezské, 08op opolské) → JSON. Past: `recordsTotal` > 0
   a prázdné `data` – zkus jen jedno příjmení bez křestního jména a užší roky. Stránkování opakuje řádky.
 - Skeny některých polských far jsou i na Matricule (výše) nebo FamilySearch (níže).
@@ -520,31 +498,30 @@ takže vede rovnou ke knize a straně. U MZA (10–15 snímků denně) se vyplat
   tam patří jen to, co jsi sám přečetl na snímku.
 
 ## FamilySearch (přes uživatelův přihlášený prohlížeč)
-- Přihlášení je potřeba i na hledání v indexech. České matriky tam skoro zindexované nejsou (Slovensko ano, hlavně křty).
-- Smíš ho navrhnout; pracuj jen v kartě, kterou uživatel otevřel a kde se sám přihlásil. Z kontextu stránky lze volat JSON API
-  `https://www.familysearch.org/service/search/hr/v2/personas?q.surname=…&q.givenName=…&q.fatherGivenName=…&count=20`
-  (`fetch(…, {credentials:'include'})`); výsledky v `entries[].content.gedcomx`.
+- Přihlášení je potřeba i na hledání v indexech. České matriky jsou zindexované jen zčásti: sbírka „Czech Republic, Church
+  Books“ (`/search/collection/1804263`) má uvádět přes 11 milionů záznamů (12/2026, neověřeno po přihlášení). Slovensko hlavně křty.
+- Smíš ho navrhnout; pracuj jen v kartě, kterou uživatel otevřel a kde se sám přihlásil, a **jen na běžných stránkách**:
+  vyplň hledání a čti výsledky (`get_page_text`). Vnitřní rozhraní webu nevolej (žádný `fetch`): podmínky zakazují hromadné
+  stahování i obcházení omezení přístupu.
 - Užitečné na indexy matrik a hroby (BillionGraves, Find a Grave). Výsledek je vodítko – ověř v matrice.
 - Neměň uživateli otevřené karty (po hledání vrať původní adresu). Stránky za Cloudflare neobcházej – ať je uživatel
   otevře sám a pošle snímek obrazovky.
-- Snímky filmu (DGS): seznam přes `POST /search/filmdatainfo/image-data` s `{"type":"film-data","args":{"dgsNum":"00…","state":{"i":"0"},"locale":"cs"}}`
-  (`images[]` = ARK). Snímek: `https://www.familysearch.org/service/records/storage/deepzoomcloud/dz/v1/<ARK 3:1:…>/$dist`
-  (plné rozlišení), malé náhledy `…/image_files/8/0_0.jpg`. **Po ~1000 rychlých požadavcích přijde HTTP 429** a blokace
-  na desítky minut – stahuj jen konkrétní snímky, hromadné procházení knih nedělej.
+- **Snímky filmu (DGS)** otevírej v prohlížeči stránek a na konkrétní snímek skoč jeho číslem. Po sérii rychlých načtení
+  přijde blokace na desítky minut – otevírej jen konkrétní snímky, knihy neprocházej.
 - **Limit je denní, ne jen za sekundu.** Ochrana proti robotům počítá všechny požadavky za den, i hledání a metadata.
   Jinému badateli FamilySearch zablokoval účet zhruba po 100 snímcích za den: počítej s nejvýš **~90 snímky denně**,
-  30–60 s mezi snímky a jedním dotazem do indexu za ~15 s. Seznam snímků filmu ber jedním voláním (výše), nikdy
-  snímek po snímku (70 kliknutí na další/předchozí stačilo na blokaci). Velkou dávku jen tehdy, když není levnější
+  30–60 s mezi snímky a jedním dotazem do indexu za ~15 s. Nelistuj snímek po snímku
+  (70 kliknutí na další/předchozí stačilo na blokaci). Velkou dávku jen tehdy, když není levnější
   cesta, a předem to řekni uživateli. Při 401, 403, 429, stránce „Pardon Our Interruption“ nebo CAPTCHA pro ten den
   skonči (SKILL.md → brzda). **CAPTCHA může přijít mnohem dřív** (už po ~18 načteních, hlavně na hledání v katalogu):
   svazky a filmy si najdi jednou a ulož, další snímky otevírej přímou adresou, katalog prohledávej co nejméně.
 - **Čísla obrázků FamilySearch nejsou čísla snímků archivu** (posun 0, ±1 i víc, kniha od knihy). Do deníku je piš
   jako `FS obr. N = <signatura> sk. M` (sk. jen ověřené podle folia), ať je `precteno.py` nepočítá jako snímky archivu.
-- **Najdi správný snímek bez listování:** stáhni 2–5 vzorových snímků, spočítej vztah číslo snímku → rok či strana
-  (třeba „levá strana = 2 × snímek − 24“) a stáhni jen vypočítaný úsek. Pod snímkem bývá tabulka „Image Index“
+- **Najdi správný snímek bez listování:** otevři 2–5 vzorových snímků, spočítej vztah číslo snímku → rok či strana
+  (třeba „levá strana = 2 × snímek − 24“) a otevři jen vypočítaný úsek. Pod snímkem bývá tabulka „Image Index“
   (jména, věky, rodiče, rok celé strany), což je rychlé vodítko.
-- **Zvláštnosti hledání v indexu:** rozsah let API ignoruje; `f.sex` opravdu filtruje, takže rozdělením podle pohlaví
-  obejdeš limit 1000 výsledků; pohřby a sňatky s odhadnutým rokem narození a bez místa při filtru místa zmizí, hledej
+- **Zvláštnosti hledání v indexu:** rozsah let někdy ignoruje; ukáže nejvýš 1000 výsledků, zužte proto dotaz
+  filtrem (pohlaví, místo, rodiče); pohřby a sňatky s odhadnutým rokem narození a bez místa při filtru místa zmizí, hledej
   je zvlášť. Hledání v ručním písmu (full-text) nejdřív vyzkoušej na pár vzácných jménech, než mu uvěříš.
 - **Slovensko** (sbírka „Slovakia Church and Synagogue Books 1592–1935“; bez účtu FamilySearch to nejde):
   1. **Fara:** katalog `https://www.familysearch.org/search/catalog/results?q.keywords=Farský úrad <obec>` (také
@@ -561,34 +538,16 @@ takže vede rovnou ke knize a straně. U MZA (10–15 snímků denně) se vyplat
   4. **1900–1940:** doklady od rodiny (rodné listy dětí uvádějí i prarodiče), náhrobky a evidence hrobů (Košice:
      gisplan.kosice.sk; cintoriny.sk jen část obcí). Rusíni vedení po 1950 jako pravoslavní mají starší zápisy
      v řeckokatolických knihách.
-- **Snímek do projektu (Playwright):** nástroje dostanou od FamilySearch 403, snímek vydá jen přihlášený prohlížeč.
-  Uživatel se jednou přihlásí v okně Playwrightu (přihlášení zůstane). ARK snímku je v adrese prohlížeče
-  (`/ark:/61903/3:1:…`) i ve výsledcích hledání. Nejdřív `python3 -I tools/cache.py najdi <adresa nebo ark>
-  --nahled pracovni/nahled.jpg` – je-li snímek už uložený, prohlížeč nepotřebuješ. Jinak `browser_evaluate`
-  s `filename: "pracovni/fs.json"`:
-  ```js
-  async () => {
-    const ark = '3:1:XXXX-XXXX-XXX';
-    const adresa = `https://www.familysearch.org/service/records/storage/deepzoomcloud/dz/v1/${ark}/$dist`;
-    const r = await fetch(adresa, {credentials: 'include'});
-    if (!r.ok) return `HTTP ${r.status} – snímek nejde stáhnout (přihlášení? omezený snímek?)`;
-    const b = await r.blob(), bm = await createImageBitmap(b);
-    const data = await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); });
-    return JSON.stringify({w: bm.width, h: bm.height, adresa, data});
-  }
-  ```
-  a `python3 -I tools/cache.py uloz pracovni/fs.json pracovni/fs_<ark>.jpg --nahled pracovni/nahled.jpg` (snímek
-  v plném rozlišení do mezipaměti i do `pracovni/`, json smaže). Dál `vyrez.py` jako u jiných archivů.
-- **Bez Playwrightu (Claude in Chrome neumí ukládat do souboru):** ať uživatel snímek stáhne tlačítkem Download
-  (nebo ho se souhlasem stáhneš ty) – soubor přijde do `~/Downloads` jako `<id snímku>.jpg`, chvíli může mít
-  příponu `.tmp`. Přesuň **jen soubor s očekávaným názvem**, nikdy „nejnovější soubor ve Stažených“ (je tam i cizí).
-  Žádné vlastní přijímače na localhostu ani jiné obcházení ochran prohlížeče.
+- **Snímek do projektu:** přibliž zápis a ulož snímek obrazovky, nebo ať uživatel stáhne celý snímek tlačítkem Download
+  (ty ho nestahuj). Soubor přijde do `~/Downloads` jako `<id snímku>.jpg`, chvíli může mít příponu `.tmp`. Přesuň **jen
+  soubor s očekávaným názvem**, nikdy „nejnovější soubor ve Stažených“ (je tam i cizí). Dál `vyrez.py`. Dřív uložený snímek
+  najde `python3 -I tools/cache.py najdi <adresa /ark:/61903/3:1:…> --nahled pracovni/nahled.jpg`.
 - **Veřejný strom bez přihlášení:** `ancestors.familysearch.org/en/<PID>/` ukáže rodiče, sňatek a připojené indexy
   matrik; odkazy na rodiče `a[href*="/tree/person/"]` → PID. Hledání (`/en/search`) bere jen příjmení a vrací 5–11
   osob (místo a roky jen řadí) – hledej pravopisné varianty z matrik po jedné a pak jdi po vazbách. Pokrývá hlavně
   větve s emigranty. Stav `mh`: dá přesné cíle do matrik, ne doklad. Interní JSON rozhraní stránky nevolej.
 - **Vestavěný prohlížeč aplikace Claude** funguje také, když se v něm uživatel jednou přihlásí. Vypršené přihlášení se
-  nehlásí chybou (`$dist` 403, `personas` bez filtru jen sčítání USA 1950) – ověř, že na stránce není „SIGN IN“.
+  nehlásí chybou – ověř, že na stránce není „SIGN IN“.
 - **Jediný snímek s omezeným přístupem neobcházej:** ať ho uživatel stáhne tlačítkem Download, nebo ho přečti z obrazovky
   a výřez doplň později. Každé jiné 401, 403 nebo 429 při platném přihlášení je blokace: pro ten den skonči (výše).
 - **Index:** příjmení bývají silně zkomolená (Novák/Nowak/Nowacsek). Hledej přes rodiče (`q.motherSurname`,

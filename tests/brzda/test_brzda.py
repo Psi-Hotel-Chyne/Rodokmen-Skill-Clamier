@@ -17,18 +17,22 @@ TOOLS = os.path.dirname(SL)
 PY = [sys.executable, "-I", "-X", "utf8"]
 KOD = 3
 LOG = []
+JMENA = set()
 BLOKOVANA_STRANKA = "<html><body>Váš přístup byl zablokován.</body></html>".encode("utf-8")
 
 
 class H(BaseHTTPRequestHandler):
     def do_GET(self):
         LOG.append((time.time(), self.server.server_address[0], self.path))
+        JMENA.add(self.headers.get("User-Agent"))
         p = self.path.split("?")[0]
         kod = {"/limit": 429, "/busy": 503, "/forbidden": 403, "/t/zakazana.jpg": 403}.get(p, 200)
         telo = BLOKOVANA_STRANKA if p == "/blocked" else b"ok"
         self.send_response(kod)
         self.send_header("Content-Type", "text/html; charset=utf-8" if p == "/blocked" else "text/plain")
         self.send_header("Content-Length", str(len(telo)))
+        if "retry=" in self.path:
+            self.send_header("Retry-After", self.path.split("retry=")[1])
         self.end_headers()
         self.wfile.write(telo)
 
@@ -176,9 +180,11 @@ e = stav("s5")
 r = spust([KLIENT, A + "/busy"], e)
 check("HTTP 503", r.returncode == KOD, f"kód {r.returncode}")
 e = stav("s6")
+t0 = time.time()
 r = spust([KLIENT, A + "/t/zakazana.jpg", A + "/api?po=403obrazku"], e)
 r2 = spust([KLIENT, B + "/forbidden"], e)
-check("403 na obrázek nezastaví, na dotaz ano", r.returncode == 0 and r2.returncode == KOD,
+check("403 zastaví web u obrázku i u dotazu",
+      r.returncode == KOD and r2.returncode == KOD and not zaznamy(t0, "/api?po=403"),
       f"obrázek → kód {r.returncode}, dotaz → kód {r2.returncode}")
 
 # 6) nástroj s „import slusne“ bez obalu
@@ -265,7 +271,7 @@ if ROZ:
     check("slusne.py - (heredoc) a -c", r.returncode == 0 and r2.returncode == 0 and len(z) == 2 and all(x >= 1.9 for x in z),
           f"rozestupy {z} s {posledni(r.stderr + r2.stderr)}")
 
-    # 13) prodlužování stopky: 30 min → 2 h → 8 h (uplynutí stopky nasimulované úpravou souboru stavu)
+    # 13) prodlužování stopky: 30 min → do dalšího dne (uplynutí stopky nasimulované úpravou souboru stavu)
     e = stav("s13"); delky = []
     soubor_stavu = os.path.join(tmp, "s13", "127.0.0.2.json")
     for i in range(3):
@@ -276,8 +282,10 @@ if ROZ:
         r = spust([KLIENT, A + "/limit"], e)
         st = json.load(open(soubor_stavu, encoding="utf-8"))
         delky.append(round((st["stop"] - t0) / 60))
+        konec = time.localtime(st["stop"])
     r = spust(["stav"], e)
-    check("prodlužování stopky 30 min → 2 h → 8 h", delky == [30, 120, 480] and "3. odmítnutí" in r.stdout,
+    check("po druhém odmítnutí je pro ten den konec", delky[0] == 30 and min(delky[1:]) >= 480
+          and konec.tm_yday != time.localtime().tm_yday and "3. odmítnutí" in r.stdout,
           f"délky {delky} min; {[x for x in r.stdout.splitlines() if 'ZASTAV' in x][0].strip()[:90]}")
     t0 = time.time()
     r = spust([KLIENT, A + "/limit"], e)   # souběžná odpověď během stopky se nepočítá
@@ -285,12 +293,22 @@ if ROZ:
     check("dotaz během stopky odmítnutí nepřidá", st.get("poradi") == 3 and len(st.get("odmitnuti", [])) == 3,
           f"pořadí {st.get('poradi')}, odmítnutí {len(st.get('odmitnuti', []))}, kód {r.returncode}")
 
+    # 13b) archiv si o délku pauzy řekne sám (Retry-After)
+    e = stav("s13b"); t0 = time.time()
+    r = spust([KLIENT, A + "/limit?retry=5400"], e)
+    st = json.load(open(os.path.join(tmp, "s13b", "127.0.0.2.json"), encoding="utf-8"))
+    check("Retry-After 90 min má přednost před naší půlhodinou", round((st["stop"] - t0) / 60) == 90 and r.returncode == KOD,
+          f"{round((st['stop'] - t0) / 60)} min; {st['duvod']}")
+
     # 14) souběh vláken při prvním dotazu – pětkrát s novou složkou stavu
     spatne = 0
     for i in range(5):
         r = spust([VLAKNA] + [A + f"/t/r{i}_{j}.jpg" for j in range(16)], stav(f"s14_{i}"))
         spatne += "nejde zapisovat" in r.stderr or r.returncode != 0
     check("první dotaz z 8 vláken, 5 opakování", spatne == 0, f"selhání: {spatne} z 5")
+
+check("všechny dotazy se představily jedním jménem s odkazem na projekt",
+      len(JMENA) == 1 and "rodokmen; +https://github.com/" in (next(iter(JMENA)) or ""), JMENA)
 
 print(f"\n{sum(vysledky)} z {len(vysledky)} testů prošlo")
 sys.exit(0 if all(vysledky) else 1)
