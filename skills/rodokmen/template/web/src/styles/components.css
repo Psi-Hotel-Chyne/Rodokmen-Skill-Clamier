@@ -350,7 +350,7 @@ dialog.lightbox {
 }
 dialog.lightbox:not([open]) { display: none; }
 dialog.lightbox::backdrop { background: transparent; }
-.lb-stage { position: relative; display: grid; place-items: center; padding: var(--sp-7) var(--sp-8); min-height: 0; }
+.lb-stage { position: relative; display: grid; place-items: center; padding: var(--sp-7) var(--sp-8); min-height: 0; touch-action: pan-y pinch-zoom; }
 .lb-stage img { max-width: 100%; max-height: calc(100dvh - 2 * var(--sp-7)); width: auto; object-fit: contain;
   border: 8px solid var(--on-scrim-edge); box-shadow: var(--e-3); }
 .lb-side { padding: var(--sp-7) var(--sp-5) var(--sp-5); border-left: 1px solid var(--scrim-line); overflow: auto;
