@@ -129,6 +129,25 @@ const era = era0 ? eraIn(era0, lang) : null;
             </div>
           </section>
 
+          <section class="sec" aria-labelledby="h-people">
+            <div class="sec-h"><h2 id="h-people">{s.people}</h2></div>
+            {groups.length ? groups.map((g) => {
+              const row = (w: number) => <li><a class="m-person" href={link.person(lang, d.people[w].slug)}>{d.people[w].name}</a><span class="m-yrs">{d.people[w].yrs}</span></li>;
+              return (
+                <div class="m-group">
+                  <h3><span class="m-dot" style={`background:${lineColor(g.k)}`}></span>{g.k ? s[`line_${g.k}`] : s.line0}<span class="m-n">{g.who.length}</span></h3>
+                  <ul>{g.who.slice(0, 6).map(row)}</ul>
+                  {g.who.length > 6 && (
+                    <details class="m-more">
+                      <summary>{t('misto.all_n', { n: g.who.length })}</summary>
+                      <ul>{g.who.slice(6).map(row)}</ul>
+                    </details>
+                  )}
+                </div>
+              );
+            }) : <p class="m-muted">{s.hyp}</p>}
+          </section>
+
           <section class="sec" aria-labelledby="h-houses">
             <div class="sec-h"><h2 id="h-houses">{t('misto.houses_h')}</h2></div>
             {houses.some(hasMap) && <p class="m-open misto-maplink"><a href={`${link.place(lang, slug)}mapa/`}>{t('misto.map_link')} →</a></p>}
@@ -222,25 +241,6 @@ const era = era0 ? eraIn(era0, lang) : null;
               </ul>
             </section>
           )}
-
-          <section class="sec" aria-labelledby="h-people">
-            <div class="sec-h"><h2 id="h-people">{s.people}</h2></div>
-            {groups.length ? groups.map((g) => {
-              const row = (w: number) => <li><a class="m-person" href={link.person(lang, d.people[w].slug)}>{d.people[w].name}</a><span class="m-yrs">{d.people[w].yrs}</span></li>;
-              return (
-                <div class="m-group">
-                  <h3><span class="m-dot" style={`background:${lineColor(g.k)}`}></span>{g.k ? s[`line_${g.k}`] : s.line0}<span class="m-n">{g.who.length}</span></h3>
-                  <ul>{g.who.slice(0, 6).map(row)}</ul>
-                  {g.who.length > 6 && (
-                    <details class="m-more">
-                      <summary>{t('misto.all_n', { n: g.who.length })}</summary>
-                      <ul>{g.who.slice(6).map(row)}</ul>
-                    </details>
-                  )}
-                </div>
-              );
-            }) : <p class="m-muted">{s.hyp}</p>}
-          </section>
 
           {history.length > 0 && (
             <section class="sec" aria-labelledby="h-hist">

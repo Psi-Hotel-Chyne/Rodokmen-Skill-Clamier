@@ -25,7 +25,7 @@ const { lang } = Astro.props;
 const t = useT(lang);
 const cz = lang === 'cs' ? undefined : 'cs';
 const OPEN = 3;
-const MEM_MAX = 4, REC_MAX = 5, PPL_MAX = 8;
+const MEM_MAX = 4, REC_MAX = 5, PPL_MAX = 8, FIX_MAX = 5;
 const mems = (d: (typeof DAYS)[number]) => d.memories.map((m) => ({
   ...m, loc: localized(`memory:${m.id}`, { text: m.text, verbatim: m.verbatim }, lang),
   by: t('memory.by', { who: esc(who(m.teller.slug)?.name ?? m.teller.name ?? '') }), year: m.told.slice(0, 4),
@@ -152,16 +152,20 @@ const status = (st: string) => t(`news.st_${st}` as Key);
                   </section>
                 );
               })()}
-              {d.changes.length > 0 && (
-                <section class="nv-g">
-                  <h3>{t('news.changes')}</h3>
-                  <ul class="nv-list">
-                    {d.changes.map((c) => c.field === 'name'
-                      ? <li><span lang={cz}>{c.from}</span> → <a href={link.person(lang, c.slug)} lang={cz}>{c.to}</a><span class="nv-m num">{yearsOf(who(c.slug)!, lang)}</span></li>
-                      : <li><a href={link.person(lang, c.slug)}>{who(c.slug)!.name}</a>: {status(c.from)} → {status(c.to)}</li>)}
-                  </ul>
-                </section>
-              )}
+              {d.changes.length > 0 && (() => {
+                const row = (c: (typeof d.changes)[number]) => c.field === 'name'
+                  ? <li><span lang={cz}>{c.from}</span> → <a href={link.person(lang, c.slug)} lang={cz}>{c.to}</a><span class="nv-m num">{yearsOf(who(c.slug)!, lang)}</span></li>
+                  : <li><a href={link.person(lang, c.slug)}>{who(c.slug)!.name}</a>: {status(c.from)} → {status(c.to)}</li>;
+                return (
+                  <section class="nv-g">
+                    <h3>{t('news.changes')}</h3>
+                    <ul class="nv-list">{d.changes.slice(0, FIX_MAX).map(row)}</ul>
+                    {d.changes.length > FIX_MAX && (
+                      <details class="fold nv-more"><summary>{t('news.more_fix', { n: String(d.changes.length - FIX_MAX) })}</summary><div class="fold-in"><ul class="nv-list">{d.changes.slice(FIX_MAX).map(row)}</ul></div></details>
+                    )}
+                  </section>
+                );
+              })()}
             </div>
           </details>
         );
