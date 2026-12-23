@@ -315,7 +315,7 @@ Váš rodokmen žije ve vlastní složce projektu (`data/`, `vyrezy/`, `web/`, `
 - **Claude Code** (aplikace pro Mac a Windows nebo příkazová řádka) a placené předplatné Claude, zkušebně Codex. Rodokmen spotřebuje
   dost kreditů: tarif Pro nejspíš stačí jen na vyzkoušení, na celý rodokmen počítejte aspoň s nejnižším tarifem Max.
   Po dokončení můžete předplatné snížit, web i data vám zůstanou.
-- **macOS nebo Windows** (Windows 11 s Pythonem z python.org a Git Bashem). Linux by měl fungovat, vyzkoušený není.
+- **macOS nebo Windows** (stačí Windows 10, s Pythonem z python.org a Git Bashem). Linux by měl fungovat, vyzkoušený není.
 - **Python 3, Node.js 22.12 nebo novější, ImageMagick a git.** Nemusíte je instalovat předem: Claude zkontroluje,
   co chybí, a pomůže (na Macu přes [Homebrew](https://brew.sh), na Windows přes winget).
 - **Prohlížeč pro Clauda** pro archivy, které stahovací nástroje nepouštějí: doplněk Playwright pro SOA Praha,

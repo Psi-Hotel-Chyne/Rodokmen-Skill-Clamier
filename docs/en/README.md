@@ -151,7 +151,7 @@ Your family tree lives in its own project folder, not in this repository.
 ## What you need
 - **Claude Code** and a paid Claude plan, experimentally Codex. The Pro plan is probably enough only for a trial; count on
   the lowest Max plan for a whole tree.
-- **macOS or Windows.** Linux should work.
+- **macOS or Windows** (Windows 10 is enough). Linux should work.
 - **Python 3, Node.js 22.12 or newer, ImageMagick and git.** Claude checks what is missing and helps to install it.
 - **A browser for Claude** for the archives that refuse download tools: the Playwright plugin, for Prague and Opava
   [Claude in Chrome](https://claude.com/chrome).
