@@ -47,7 +47,7 @@ jobs:
         run: |
           set -o pipefail
           python -I -X utf8 tests/run_all.py ${{ matrix.cast }} 2>&1 | tee vypis.txt || {
-            grep -A12 '^FAIL' vypis.txt | cut -c1-300 | head -60 | awk '{printf "%s%%0A", $0} END {print ""}' | sed 's/^/::error::/'; exit 1; }
+            grep -A60 '^FAIL' vypis.txt | grep -v '\[OK' | cut -c1-300 | head -60 | awk '{printf "%s%%0A", $0} END {print ""}' | sed 's/^/::error::/'; exit 1; }
 
   web:
     runs-on: ubuntu-26.04   # ImageMagick 7 (magick), starší Ubuntu má jen 6
@@ -61,7 +61,7 @@ jobs:
           python-version: "3.13"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24   # testy webu potřebují URLPattern, sestavení a brána stačí s 22
           package-manager-cache: false
       - name: ImageMagick
         run: sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
