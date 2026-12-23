@@ -1,12 +1,13 @@
 <h1 align="center">Rodokmen Matrika</h1>
 
 <p align="center"><b>Rodokmen z českých matrik, rodinný web a tištěná kniha.</b><br>
-Skill pro Claude Code: vy znáte rodinu, Claude čte matriky.</p>
+Vy znáte rodinu, Claude čte matriky. Skill pro Claude Code, připravený i pro Antigravity a Codex.</p>
 
 <p align="center">
   <a href="https://github.com/lunashirley/rodokmen-matrika/releases/latest"><img src="https://img.shields.io/github/v/release/lunashirley/rodokmen-matrika?label=verze" alt="Nejnovější verze"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/lunashirley/rodokmen-matrika?label=licence" alt="Licence MIT"></a>
   <img src="https://img.shields.io/badge/Claude_Code-skill-4A0404" alt="Skill pro Claude Code">
+  <a href="#jak-začít"><img src="https://img.shields.io/badge/Antigravity_%C2%B7_Codex-zat%C3%ADm_nevyzkou%C5%A1eno-6b6b6b" alt="Antigravity a Codex: zatím nevyzkoušeno"></a>
 </p>
 
 <p align="center">
@@ -32,7 +33,8 @@ Vychází ze skillu [**Rodokmen** Jindřicha Šaršona](https://github.com/sarso
 *Na snímcích a videích je vymyšlená rodina Novákových. Je součástí skillu, můžete si ji sami pustit.*
 
 *In English: a Claude Code skill that builds a family tree from Czech parish registers and turns it into a private
-family website and a printed family book. It speaks Czech and works with Czech archives. A fork of
+family website and a printed family book. It speaks Czech and works with Czech archives. Setup for Google Antigravity
+and OpenAI Codex is included but not yet tested in either app. A fork of
 [sarsonj/rodokmen-skill](https://github.com/sarsonj/rodokmen-skill) (MIT).*
 
 ## Každý údaj vede k zápisu v matrice
