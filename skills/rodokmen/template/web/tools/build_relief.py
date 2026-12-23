@@ -27,7 +27,7 @@ LAT_C = 49.8
 SCALE = 1.5                   # output pixels per source pixel (smooth upsampling of the shaded result)
 MAX_PIXELS = 5.5e6            # keeps the file a few hundred kB however far coverage() widens
 # The site's widest and tallest map panes, px: (shown w, h, fitted w, h, padX, padY, max px per km);
-# paddings and caps are FIT in src/lib/map-core.ts, sizes follow mista.css, MistoView.astro and home.css.
+# paddings and caps are FIT in src/lib/map-core.ts, sizes follow mista.css, MistoView.astro, PribehyView.astro and home.css.
 PANES = [
     (1200, 533, 1200, 533, 108, 44, 26),   # desktop map
     (1200, 400, 1200, 400, 108, 44, 26),   # desktop map in a short window
@@ -35,6 +35,7 @@ PANES = [
     (400, 120, 400, 120, 14, 12, 9),       # phone overview strip
     (560, 300, 560, 300, 40, 30, 20),      # village page locator
     (420, 120, 300, 120, 14, 12, 9),       # home page card on a tablet
+    (560, 245, 560, 245, 70, 40, 14),      # story card (PribehyView.astro)
 ]
 FADE = .05                    # map-core.ts dissolves this share of each side
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -168,4 +169,5 @@ def main():
     print(meta)
 
 
-main()
+if __name__ == "__main__":
+    main()
