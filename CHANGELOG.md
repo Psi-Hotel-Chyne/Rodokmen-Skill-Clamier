@@ -24,12 +24,17 @@ vlastní server, tmavý vzhled a druhý strom. Formát dat se nemění.
 **Opravy**
 - Stavba webu nespadne na zápisu ze sčítání, z rejstříku ani z jiného pramene (druhy S, I a J).
 - Hlavička webu se vejde i na šířku 768 px.
+- Před přihlášením už nejde zobrazit stránka 404, která má v hlavičce jména žijících příbuzných (i na Cloudflare).
+- Kdo podle dat může žít, nesmí do `PARTNERI`: kontrola to hlásí jako chybu a export se zastaví.
+- Kontrola pozná u žijících dva otce nebo dvě matky a osobu 1 bere podle jejího `sex`.
+- Plakát vějíře a PDF knihy vzniknou i na Windows, kde Claude běží jako správce: prohlížeč tam skončí dřív, než soubor
+  dopíše, a nástroj na něj teď počká.
 - `npm` v projektu nevypisuje nabídku nové verze sebe sama.
 
 **Dobré vědět**
 - Kdo přechází z původního skillu nebo z Matriky, ať starý skill vypne: všechny tři se jmenují `rodokmen`.
 - Přechod z původního skillu vymění web za nový. Projekt si předtím zálohujte.
-- Vlastní server je vyzkoušený jen na jednom počítači, bez nginx a systemd.
+- Vlastní server je vyzkoušený s ukázkou na Debianu 13 za nginx. Nahrání přes ssh a delší provoz ne.
 
 *Níže je historie původního skillu. Historie Matriky je v
 [jejím repozitáři](https://github.com/lunashirley/rodokmen-matrika/blob/main/CHANGELOG.md).*

@@ -43,6 +43,8 @@ test('own server: nothing without the login, the whole site with it, never a fil
   assert.equal(shut.status, 401);
   assert.doesNotMatch(await shut.text(), /Petr/);
   assert.equal((await w.go('/favicon.svg')).status, 200);
+  const noPicture = await w.go('/dvere/pohlednice.webp');   // open to everyone, but missing: not the site's own 404 page
+  assert.deepEqual([noPicture.status, await noPicture.text(), noPicture.headers.get('cache-control')], [404, 'Not found', 'no-store']);
   const c = await w.cookie();
   const page = await w.go('/osoba/petr/', { headers: { cookie: c } });
   assert.equal(page.status, 200);
@@ -90,6 +92,23 @@ test('own server: Doplnit lands in the folder, outlives a restart and npm run do
   assert.deepEqual((await w.inbox.list()).keys.filter((k) => !k.name.startsWith('limit:')), []);
 });
 
+test('own server: parallel contributions keep the hourly limit and a crowd is turned away', async (t) => {
+  const w = await start(t);
+  const c = await w.cookie();
+  const send = () => w.go('/doplnit/', { method: 'POST', headers: { cookie: c }, body: new URLSearchParams({ text: 'x' }) });
+  const seen = [];
+  for (let i = 0; i < 3; i++) seen.push(...(await Promise.all([send(), send(), send()])).map((r) => r.status));
+  assert.deepEqual([seen.filter((s) => s === 303).length, seen.filter((s) => s === 429).length], [5, 4]);
+  // three announced bodies that never come, then one more
+  const u = new URL(w.base);
+  const open = [1, 2, 3].map(() => { const r = raw({ host: u.hostname, port: u.port, path: '/doplnit/', method: 'POST', headers: { cookie: c, 'content-length': 100 } }); r.on('error', () => {}); r.flushHeaders(); return r; });
+  await new Promise((ok) => setTimeout(ok, 300));
+  assert.equal((await send()).status, 503);
+  open.forEach((r) => r.destroy());
+  await new Promise((ok) => setTimeout(ok, 300));
+  assert.equal((await send()).status, 429);
+});
+
 test('own server: guessing is stopped per address, the inbox has a ceiling, expired keys go, the settings are checked', async (t) => {
   const w = await start(t, { SCHRANKA_MB: '1', ZA_PROXY: '1' });
   const c = await w.cookie();
@@ -97,6 +116,12 @@ test('own server: guessing is stopped per address, the inbox has a ceiling, expi
   for (let i = 0; i < 10; i++) assert.equal((await from('203.0.113.7')).status, 303);
   assert.equal((await from('203.0.113.7')).status, 429);
   assert.equal((await from('203.0.113.8')).status, 303);
+  for (const zpet of ['/%01', '/%C4%8D', '/%7F']) {   // a control character in the address must not end the gate
+    const r = await w.go('/prihlaseni', { method: 'POST', headers: { 'x-real-ip': '203.0.113.9', 'content-type': 'application/x-www-form-urlencoded' }, body: `odpoved=alik&zpet=${zpet}` });
+    assert.deepEqual([r.status, r.headers.get('location')], [303, '/']);
+  }
+  assert.equal((await w.go('/doplnit/', { method: 'POST', body: new URLSearchParams({ text: 'x' }) })).status, 401);
+  assert.equal(w.errors.length, 0);   // nobody walks the inbox without a login
   assert.equal(address({ headers: { 'x-real-ip': '1.2.3.4' }, socket: { remoteAddress: '::ffff:10.0.0.1' } }, false), '10.0.0.1');
   assert.equal(address({ headers: { 'x-real-ip': '2001:db8::1' } }, true), address({ headers: { 'x-real-ip': '2001:db8:0:0:5::9' } }, true));
 

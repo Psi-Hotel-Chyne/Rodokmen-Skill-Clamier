@@ -251,6 +251,12 @@ def main():
             err.append(f"PARTNERI {i}: stejné id má žijící v ZIJICI")
         if not z.get("n") or not (z.get("t") or z.get("f")):
             err.append(f"PARTNERI {i}: chybí jméno (n), nebo text (t) i fakta (f)")
+        nar = str(z.get("y") or "") or next((str(f) for f in z.get("f") or [] if str(f).lstrip().startswith("*")), "")
+        if zije(dict(z, y=nar)):
+            err.append(f"PARTNERI {i} ({z.get('n')}): podle dat může žít a web by ukázal celý život – žijící patří do ZIJICI; "
+                       f"zemřel-li a rok není znám, doplň „–?“ (y=\"1930–?\")")
+        elif not re.search(r"\d{4}", nar) and not any(str(f).lstrip().startswith("†") for f in z.get("f") or []):
+            warn.append(f"PARTNERI {i} ({z.get('n')}): bez roku narození i úmrtí nejde poznat, jestli nežije; doplň aspoň odhad")
         if z.get("st", "fam") not in ("doc", "prob", "fam", "mh"):
             err.append(f"PARTNERI {i}: neznámý st {z['st']!r} (doc, prob, fam nebo mh)")
         elif z.get("st") == "doc" and not z.get("r"):
@@ -269,9 +275,12 @@ def main():
         for x in rodice:
             if not (isinstance(x, int) and x in P) and x not in partneri_web:
                 err.append(f"PARTNERI {i}: rodič {x!r} není předek v P ani v PARTNERI")
-        pohlavi = [partneri_web[x].get("sex", "M") if x in partneri_web else "M" if x % 2 == 0 else "F" for x in rodice if x in partneri_web or isinstance(x, int)]
-        if len(rodice) > 2 or len(pohlavi) == 2 and pohlavi[0] == pohlavi[1]:
-            err.append(f"PARTNERI {i}: rodice mají být nejvýš otec a matka (druhý strom podle pohlaví pozná stranu)")
+    pohl = lambda x: (P.get(1, {}).get("sex") if x == 1 else "FM"[x % 2 == 0]) if isinstance(x, int) else {**zij, **partneri_web}.get(x, {}).get("sex")
+    for seznam, lide in (("ZIJICI", zij), ("PARTNERI", partneri_web)):
+        for i, z in lide.items():
+            s = [pohl(x) for x in z.get("rodice") or []]
+            if len(s) > 2 or len(s) == 2 and s[0] and s[0] == s[1]:
+                err.append(f"{seznam} {i}: rodice mají být nejvýš otec a matka (web podle pohlaví pozná stranu)")
     strom2 = ns.get("DRUHY_STROM") or {}   # druhý vějíř na webu
     if strom2:
         k = strom2.get("koren")

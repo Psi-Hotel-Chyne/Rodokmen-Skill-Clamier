@@ -390,8 +390,8 @@ Zranitelnost hlaste soukromě, postup je v [SECURITY.md](SECURITY.md).
 - **Je to pomůcka, ne genealog.** AI se plete: špatně přečte jméno nebo splete dva Jany ze stejné vsi. Proto je
   u každého údaje zdroj a sporná místa rozhodujete vy. Kdo potřebuje rodokmen, na který se dá spolehnout, ať se obrátí
   na [Českou](https://www.genealogie.cz) nebo [Moravskou](https://www.mghs.cz) genealogickou a heraldickou společnost.
-- Schránka Doplnit a odkaz pro rodinu fungují jen s hostingem `cloudflare` a `node`. Vlastní server je zatím vyzkoušený
-  jen na jednom počítači, bez nginx a systemd. Nasazení na Cloudflare s novou bránou podle README Matriky neprošlo
+- Schránka Doplnit a odkaz pro rodinu fungují jen s hostingem `cloudflare` a `node`. Vlastní server je vyzkoušený
+  s ukázkou na Debianu 13 za nginx, nahrání přes ssh a delší provoz ne. Nasazení na Cloudflare s novou bránou podle README Matriky neprošlo
   ostrou zkouškou na skutečném účtu. Když narazíte na chybu, založte prosím issue.
 - Druhý strom je jeden. Víc vějířů mimo přímou linii web neumí.
 - Staré mapy jsou jen pro Česko (CENIA); u obcí mimo Česko kniha otevře rod bez mapy.

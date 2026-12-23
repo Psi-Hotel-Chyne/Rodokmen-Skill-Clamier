@@ -451,6 +451,12 @@ def zije(p):
     return bool(m) and int(m.group(1)) > datetime.date.today().year - 100
 
 
+def muze_zit(z):
+    """Příbuzný z PARTNERI, který podle dat může žít: rok narození se bere i z faktů („* 4. 5. 1960 Brno“)."""
+    y = str(z.get("y") or "") or next((str(f) for f in z.get("f") or [] if str(f).lstrip().startswith("*")), "")
+    return zije(dict(z, y=y))
+
+
 def rozsir(site, P, slugs, SAME, ZIJICI, recs, mista, data_dir):
     """Doplní do site (slovník před zápisem do site.json) pole ze smlouvy výše. Nic nemaže ani nepřepisuje."""
     people, living, records = site["people"], site["living"], site["records"]

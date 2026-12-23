@@ -2,7 +2,7 @@
 """Vějíř předků (360°) z data/osoby.py jako SVG.
 Použití: fan_chart.py <out_dir>                         (plakát: SVG + HTML s nadpisem a legendou, PNG přes Chrome, je-li k dispozici)
          fan_chart.py <out_file.svg> --web <hrefs.json>  (holé klikací SVG pro web – volá ho export_web.py)"""
-import html, json, math, os, re, subprocess, sys
+import html, json, math, os, re, subprocess, sys, time
 if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo pádu
     sys.exit(__doc__.strip())
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
@@ -13,12 +13,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(ROOT, "vystupy")
 WEB = "--web" in sys.argv
 HREFS = {int(k): v for k, v in json.load(open(sys.argv[sys.argv.index("--web") + 1])).items()} if WEB else {}
-CHROME = next((c for c in ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+CHROME = [c for c in ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
                            "C:/Program Files/Google/Chrome/Application/chrome.exe",
                            "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
                            "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
                            "google-chrome", "chromium", "chromium-browser")
-               if os.path.exists(c) or __import__("shutil").which(c)), None)
+          if os.path.exists(c) or __import__("shutil").which(c)]
 
 ns = {}
 exec(open(os.path.join(ROOT, "data", "osoby.py"), encoding="utf-8-sig").read(), ns)
@@ -289,15 +289,31 @@ import shutil, tempfile
 if not CHROME:
     print(svg_path, "(PNG nevytvořen – chybí Google Chrome; HTML otevřete v prohlížeči a vytiskněte do PDF)")
     sys.exit(0)
-prof = tempfile.mkdtemp(prefix="fanchart-")
 before = os.path.getmtime(png_path) if os.path.exists(png_path) else 0
-try:   # velký plakát na pomalejším stroji: Chrome PNG dopíše, ale skončí až po limitu – rozhoduje, zda PNG vznikl
-    subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={prof}",
-                    "--force-device-scale-factor=1", f"--window-size={W},{H}", f"--screenshot={png_path}",
-                    __import__("pathlib").Path(html_path).as_uri()], check=True, capture_output=True, timeout=300)
-except subprocess.TimeoutExpired:
-    pass
-shutil.rmtree(prof, ignore_errors=True)
-if not os.path.exists(png_path) or os.path.getmtime(png_path) <= before:
+def pockej_na(cesta, od=0, vteriny=20):
+    """Prohlížeč spuštěný jako správce (Windows) se pustí znovu bokem a skončí dřív, než soubor dopíše: počkat, až je celý."""
+    velikost = -1
+    for _ in range(vteriny * 4):
+        s = os.stat(cesta) if os.path.exists(cesta) else None
+        if s and s.st_mtime > od and s.st_size and s.st_size == velikost:
+            return True
+        velikost = s.st_size if s and s.st_mtime > od else -1
+        time.sleep(0.25)
+    return False
+
+
+for prohlizec in CHROME:   # když první obrázek neudělá, zkusí to další (Edge)
+    prof = tempfile.mkdtemp(prefix="fanchart-")
+    try:   # velký plakát na pomalejším stroji: Chrome PNG dopíše, ale skončí až po limitu – rozhoduje, zda PNG vznikl
+        subprocess.run([prohlizec, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={prof}",
+                        "--force-device-scale-factor=1", f"--window-size={W},{H}", f"--screenshot={png_path}",
+                        __import__("pathlib").Path(html_path).as_uri()], capture_output=True, timeout=300)
+    except (subprocess.TimeoutExpired, OSError):
+        pass
+    hotovo = pockej_na(png_path, before)
+    shutil.rmtree(prof, ignore_errors=True)
+    if hotovo:
+        break
+else:
     sys.exit(f"PNG se nevygeneroval (Chrome) – plakát je v {html_path}, otevřete ho v prohlížeči a vytiskněte do PDF")
 print(png_path, len(known), "předků", len(doc), "doc", len(recs), "zápisů", maxg + 1, "generací")

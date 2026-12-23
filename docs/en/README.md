@@ -186,7 +186,7 @@ Report a vulnerability privately, see [SECURITY.md](../../SECURITY.md).
 ## Limits
 - **It is an aid, not a genealogist.** AI misreads names and mixes up two men called Jan from one village. That is why every
   fact has a source and you decide the disputed points.
-- Your own server was tried only on one computer, without nginx and systemd. According to the Matrika README the
+- Your own server was tried with the sample on Debian 13 behind nginx, but not the upload over ssh or a longer run. According to the Matrika README the
   Cloudflare deployment with the new gate had no live test on a real account either.
 - Old maps cover only Czechia.
 - There is one second tree. The website cannot show more fans outside the direct line.

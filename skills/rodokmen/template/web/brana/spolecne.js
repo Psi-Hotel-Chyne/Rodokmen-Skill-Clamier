@@ -24,10 +24,10 @@ export const answerHash = async (answer) =>
 /** The accepted answers' fingerprints: one, or several separated by commas, spaces or new lines. */
 export const fingerprints = (env) => String(env.RODINA_OTISK ?? '').toLowerCase().split(/[\s,;]+/).filter((h) => /^[0-9a-f]{64}$/.test(h));
 
-/** Where to go after logging in: a path on this site only (no "//other.site", no backslashes). */
+/** Where to go after logging in: a path on this site only (no "//other.site", no backslashes), in visible ASCII, as a header needs it. */
 export function safeBack(path) {
   const p = String(path || '/');
-  return /^\/(?![/\\])[^\s\\]*$/.test(p) ? p : '/';
+  return /^\/(?![/\\])[!-[\]-~]*$/.test(p) ? p : '/';
 }
 
 const ascii = (b, from, to) => String.fromCharCode(...b.subarray(from, to));

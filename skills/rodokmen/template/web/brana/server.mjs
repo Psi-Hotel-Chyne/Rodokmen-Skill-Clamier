@@ -16,7 +16,7 @@ import { dirname, extname, join, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
-import worker from './worker.js';
+import worker, { visitor } from './worker.js';
 import { LIMITS } from './spolecne.js';
 import { Schranka } from './schranka.mjs';
 
@@ -124,22 +124,37 @@ export function site({ origin, env, inbox, maxBytes = 2048 * MB, behindProxy = f
     const post = req.method === 'POST';
     const url = new URL(origin + req.url);   // joined as text: "//other.site" stays a path here
     const login = url.pathname === '/prihlaseni';
-    let e = env;
     if (post) {
       const size = Number(req.headers['content-length']);
       if (!Number.isInteger(size)) return text(411, 'Length required');
       if (size > (login ? 16 * 1024 : LIMITS.totalBytes + 2 * MB)) return text(413, 'Odeslaná data jsou moc velká.');
       if (login && !mayTry(address(req, behindProxy))) return text(429, 'Příliš mnoho pokusů. Zkuste to za minutu.', { 'retry-after': '60' });
-      if (/^(\/en)?\/doplnit\/$/.test(url.pathname) && await inbox.sweep() > maxBytes - LIMITS.totalBytes) {
-        log.error('Schránka Doplnit je plná (SCHRANKA_MB): stáhni ji a spusť npm run doplneni -- --smazat.');
-        e = { ...env, DOPLNENI: undefined };
-      }
     }
     const headers = new Headers();
     for (const h of PASS) if (req.headers[h] !== undefined) headers.set(h, req.headers[h]);
-    return worker.fetch(new Request(url, { method: req.method, headers, ...(post ? { body: Readable.toWeb(req), duplex: 'half' } : {}) }), e);
+    if (post && /^(\/en)?\/doplnit\/$/.test(url.pathname) && await visitor(new Request(url, { headers }), env)) return contribution(req, url, headers);
+    return worker.fetch(new Request(url, { method: req.method, headers, ...(login && post ? { body: Readable.toWeb(req), duplex: 'half' } : {}) }), env);
   }
-  return createServer(async (req, res) => {
+  // Doplnit from a logged-in device: at most three bodies in memory, and the worker takes them one by one, so parallel
+  // uploads can neither slip past its hourly and daily limits nor past the ceiling of the inbox.
+  let bodies = 0;
+  let last = Promise.resolve();
+  async function contribution(req, url, headers) {
+    if (bodies >= 3) return text(503, 'Právě se ukládají jiné příspěvky. Zkuste to prosím za minutu znovu.', { 'retry-after': '60' });
+    bodies += 1;
+    try {
+      const parts = [];
+      for await (const part of req) parts.push(part);
+      const turn = last.then(async () => {
+        const full = await inbox.sweep() > maxBytes - LIMITS.totalBytes;
+        if (full) log.error('Schránka Doplnit je plná (SCHRANKA_MB): stáhni ji a spusť npm run doplneni -- --smazat.');
+        return worker.fetch(new Request(url, { method: 'POST', headers, body: Buffer.concat(parts) }), full ? { ...env, DOPLNENI: undefined } : env);
+      });
+      last = turn.catch(() => {});
+      return await turn;
+    } finally { bodies -= 1; }
+  }
+  async function answer(req, res) {
     let r;
     try { r = await handle(req); } catch (e) {
       log.error(`Chyba brány: ${e.stack ?? e}`);   // never the address: /vstup/<code> would end up in the log
@@ -149,11 +164,14 @@ export function site({ origin, env, inbox, maxBytes = 2048 * MB, behindProxy = f
     for (const [k, v] of r.headers) if (k !== 'set-cookie') headers[k] = v;
     const cookies = r.headers.getSetCookie();
     if (cookies.length) headers['set-cookie'] = cookies;
-    if (!req.complete) headers.connection = 'close';   // refused before its body was read
+    // Refused before its body was read: let an ordinary body run out unread, so the visitor sees the answer and not a cut line.
+    if (!req.complete) { if (Number(req.headers['content-length']) <= LIMITS.totalBytes + 2 * MB) req.resume(); else headers.connection = 'close'; }
     res.writeHead(r.status, headers);
     if (!r.body || req.method === 'HEAD') { await r.body?.cancel().catch(() => {}); res.end(); return; }
     await pipeline(Readable.fromWeb(r.body), res).catch(() => res.destroy());   // the visitor left in the middle
-  });
+  }
+  // An answer that cannot be sent ends its own connection, never the gate.
+  return createServer((req, res) => { answer(req, res).catch((e) => { log.error(`Chyba brány: ${e.stack ?? e}`); res.destroy(); }); });
 }
 
 /** Settings from the environment and nastaveni.json; throws with a Czech message when the gate could not work. */

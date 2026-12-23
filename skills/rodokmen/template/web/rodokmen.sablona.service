@@ -3,6 +3,8 @@
 [Unit]
 Description=Rodinný web rodokmenu (brána a schránka Doplnit)
 After=network.target
+# brána se má vracet vždycky, i po několika pádech za sebou
+StartLimitIntervalSec=0
 
 [Service]
 User=rodokmen

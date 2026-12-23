@@ -20,7 +20,7 @@ v obsahu, v seznamu předků a v odkazech „(s. N)“.
 Výchozí verzi napsal borisbosiak (fork rodokmen v2, MIT); sazba, vzhled, rodinné listy a závěrečná kapitola
 jsou z Rodokmen Matrika.
 """
-import datetime, html, json, math, os, re, shutil, subprocess, sys
+import datetime, html, json, math, os, re, shutil, subprocess, sys, time
 for _s in (sys.stdout, sys.stderr):
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(encoding="utf-8", errors="replace")
@@ -35,14 +35,14 @@ TEXTY = os.path.join(KN, "texty")
 VYSTUP = os.path.join(KN, "vystup")
 PISMA = os.path.join(KN, "pisma")
 
-CHROME = next((c for c in ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+CHROME = [c for c in ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
                            "/Applications/Chromium.app/Contents/MacOS/Chromium",
                            "C:/Program Files/Google/Chrome/Application/chrome.exe",
                            "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
                            "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
                            "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
                            "google-chrome", "google-chrome-stable", "chromium", "chromium-browser")
-               if os.path.exists(c) or shutil.which(c)), None)
+          if os.path.exists(c) or shutil.which(c)]
 MAGICK = shutil.which("magick") or (shutil.which("convert") if os.name != "nt" else None)   # convert.exe ve Windows je jiný nástroj
 E = html.escape
 
@@ -2781,17 +2781,32 @@ def sestav(kn, recto=(), adr_html=VYSTUP):
             f'<style>{css}</style></head><body>' + "\n".join(body) + "</body></html>")
 
 
+def pockej_na(cesta, od=0, vteriny=20):
+    """Prohlížeč spuštěný jako správce (Windows) se pustí znovu bokem a skončí dřív, než soubor dopíše: počkat, až je celý."""
+    velikost = -1
+    for _ in range(vteriny * 4):
+        s = os.stat(cesta) if os.path.exists(cesta) else None
+        if s and s.st_mtime > od and s.st_size and s.st_size == velikost:
+            return True
+        velikost = s.st_size if s and s.st_mtime > od else -1
+        time.sleep(0.25)
+    return False
+
+
 def chrome_pdf(html_path, pdf_path):
     prof = os.path.join(VYSTUP, ".chrome")
     import pathlib
     url = pathlib.Path(os.path.abspath(html_path)).as_uri()
-    try:
-        subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", f"--user-data-dir={prof}",
-                        "--run-all-compositor-stages-before-draw", "--virtual-time-budget=20000",
-                        f"--print-to-pdf={pdf_path}", url], check=True,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
-        pass
+    for prohlizec in CHROME:   # když první PDF neudělá, zkusí to další (Edge)
+        try:
+            subprocess.run([prohlizec, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", f"--user-data-dir={prof}",
+                            "--run-all-compositor-stages-before-draw", "--virtual-time-budget=20000",
+                            f"--print-to-pdf={pdf_path}", url],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
+        except (subprocess.TimeoutExpired, OSError):
+            pass
+        if pockej_na(pdf_path):
+            break
     if not os.path.exists(pdf_path):
         sys.exit("Prohlížeč PDF nevytvořil. V Claude Code na macOS spusť tento krok mimo sandbox "
                  "(Chrome v sandboxu nenastartuje); jinak zkontroluj, že Chrome nebo Edge jde spustit.")

@@ -6,8 +6,8 @@
 //   "cesta": "/opt/rodokmen", "schranka": "/var/lib/rodokmen", "port": 8080}; cesta, schranka a port mají tyhle výchozí
 //   hodnoty, ssh je potřeba jen k nahrání a ke stahování schránky (npm run doplneni).
 // Odpověď na rodinnou otázku se nikam neukládá, jen její otisk. Klíč cookie si brána vyrobí sama až na serveru.
-import { spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { closeSync, cpSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { answerHash, normalise } from "../brana/spolecne.js";
 
@@ -52,11 +52,20 @@ if (process.argv.includes("--nahrat")) {
   // ať se spustí znovu.
   const naServeru = `set -e; cd ${cesta}; rm -rf novy; mkdir novy; tar -xzf - -C novy; test -f novy/dist/index.html; test -f novy/brana/server.mjs; `
     + "rm -rf stary; mkdir stary; for x in dist brana package.json; do if [ -e $x ]; then mv $x stary/; fi; mv novy/$x $x; done; rm -rf novy; date > nasazeno";
-  const tar = spawn("tar", ["-czf", "-", "dist", "brana", "package.json"], { cwd: VEN, stdio: ["ignore", "pipe", "inherit"] });
-  const cil = spawn("ssh", ["-T", ssh, naServeru], { stdio: [tar.stdout, "inherit", "inherit"] });
-  const konec = (p) => new Promise((ok) => { p.on("error", (e) => { console.error(e.message); ok(1); }); p.on("close", (k) => ok(k ?? 1)); });
-  if ((await Promise.all([konec(tar), konec(cil)])).some(Boolean)) chyba("nahrání se nepovedlo, na serveru zůstal předchozí web.");
+  // Balík vznikne celý napřed: neúplný se na server vůbec nepošle.
+  const balik = join(VEN, "web.tar.gz");
+  if (spawnSync("tar", ["-czf", "web.tar.gz", "dist", "brana", "package.json"], { cwd: VEN, stdio: "inherit" }).status !== 0) {
+    chyba("web se nepodařilo zabalit, na server se nic neposlalo.");
+  }
+  const soubor = openSync(balik, "r");
+  const poslano = spawnSync("ssh", ["-T", ssh, naServeru], { stdio: [soubor, "inherit", "inherit"] }).status === 0;
+  closeSync(soubor);
+  rmSync(balik, { force: true });
+  if (!poslano) {
+    chyba(`nahrání se nepovedlo nebo se spojení přerušilo. Zkontroluj ${adresa}: běží buď předchozí, nebo už nový web.`,
+      `Když neběží žádný, spusť nahrání znovu; předchozí web je na serveru v ${cesta}/stary.`);
+  }
   console.log("Nahráno, brána se do pár sekund spustí s novým webem.");
-  await new Promise((ok) => setTimeout(ok, 8000));
+  await new Promise((ok) => setTimeout(ok, 13000));
   process.exitCode = spawnSync(process.execPath, ["scripts/overit.mjs", "--url", adresa], { stdio: "inherit" }).status ?? 1;
 }

@@ -429,27 +429,28 @@ def build_living(ZIJICI, P, SAME, slugs, people, families, docs_cfg, cfg, zemrel
     return out, branches, sib_cards
 
 
+def nastroj(jmeno):
+    """Modul z tools/ načtený cestou, protože `python -I` nepřidává složku tools/ do sys.path."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(jmeno, os.path.join(TOOLS, jmeno + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def enrich_for_new_web(site, P, slugs, SAME, ZIJICI, recs):
     """Pole navíc pro nový web (tools/export_struktura.py). Jen přidává; když selže,
-    současný web to neovlivní. Načítá se cestou, protože `python -I` nepřidává složku tools/ do sys.path."""
-    import importlib.util
+    současný web to neovlivní."""
     try:
-        spec = importlib.util.spec_from_file_location("export_struktura", os.path.join(TOOLS, "export_struktura.py"))
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        mod.rozsir(site, P, slugs, SAME, ZIJICI, recs, jload("mista.json", {}), DATA)
+        nastroj("export_struktura").rozsir(site, P, slugs, SAME, ZIJICI, recs, jload("mista.json", {}), DATA)
     except Exception as e:   # noqa: BLE001 – starý web musí jít postavit vždy
         print(f"POZOR: rozšířený export pro nový web selhal ({type(e).__name__}: {e}); současný web to neovlivní.")
 
 
 def add_dates(site, slugs):
     """Dny přidání a opravy z historie gitu pro stránku „Co přibylo“ (tools/export_pridano.py)."""
-    import importlib.util
     try:
-        spec = importlib.util.spec_from_file_location("export_pridano", os.path.join(TOOLS, "export_pridano.py"))
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        mod.pridej(site, slugs, ROOT)
+        nastroj("export_pridano").pridej(site, slugs, ROOT)
     except Exception as e:   # noqa: BLE001 – web se postaví i bez dat přidání
         print(f"POZOR: data „Co přibylo“ selhala ({type(e).__name__}: {e}); web se postaví bez nich.")
 
@@ -472,6 +473,11 @@ def add_partners(PARTNERI, slugs, living, docs_cfg, people=None, families=None, 
             s = f"{s}-{z['id']}"
         used.add(s)
         by_id[z["id"]] = s
+    muze_zit = nastroj("export_struktura").muze_zit if PARTNERI else None
+    for z in PARTNERI:   # stránka ukáže celý život, u žijícího jen jméno, rok a vztahy (ZIJICI)
+        if muze_zit(z):
+            sys.exit(f"CHYBA: PARTNERI {z['id']} ({z['n']}): podle dat může žít. Žijící patří do ZIJICI; zemřel-li, doplň rok "
+                     f"úmrtí, a není-li znám, „–?“ (y=\"1930–?\").")
     late = {z["id"] for z in PARTNERI}
     for z in PARTNERI:
         s, ys = by_id[z["id"]], re.findall(r"\d{4}", str(z.get("y", "")))
