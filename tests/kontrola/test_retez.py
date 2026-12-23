@@ -39,6 +39,9 @@ check("bez slabšího článku nic nehlásí", "slabší článek" not in kontro
 
 v = kontrola({1: osoba("Jan Novák"), 2: osoba("Petr Novák", f=["× květen 1789 Marie Malá"]), 3: osoba("Marie Malá")})
 check("sňatek bez místa: měsíc není místo", "bez čárky" not in v and "není v mista.json" not in v, v)
+v = kontrola({1: osoba("Jan Novák"), 2: osoba("Petr Novák", f=["× asi 1789, Anna Tichá (1. manželka)", "× 1792, Marie Malá"]),
+              3: osoba("Marie Malá")})
+check("čárka hned za datem: jméno první manželky není místo", "není v mista.json" not in v, v)
 v = kontrola({1: osoba("Jan Novák"), 2: osoba("Petr Novák", f=["× květen 1789 Holice Marie Malá"]), 3: osoba("Marie Malá")})
 check("sňatek s místem se hlásí dál", "… Holice, Marie Malá“" in v, v)
 

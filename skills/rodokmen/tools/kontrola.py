@@ -540,7 +540,9 @@ def main():
             if not (isinstance(f, str) and f.startswith("×")):
                 continue
             tokeny = f[1:].split()   # „× květen 1789 Mikuláš Balvín“ – bez data, ať se měsíc nebere jako místo
-            zbytek = re.sub(r"^[\s\d.,?/–-]*", "", " ".join(tokeny[delka_data(tokeny):]))
+            n_data = delka_data(tokeny)
+            bez_mista = n_data and tokeny[n_data - 1].endswith(",")   # „× asi 1849, Marie Malá“ – čárka hned za datem
+            zbytek = re.sub(r"^[\s\d.,?/–-]*", "", " ".join(tokeny[n_data:]))
             usek = re.sub(r"\(.*?\)", "", zbytek).split(",")[0].split(";")[0]
             usek = re.sub(r"(?<!\w)(?:čp\.|č\.\s?p\.|č\.)\s*\d+[\w/]*", " ", usek)
             slova = usek.split()
@@ -549,7 +551,7 @@ def main():
                 bez_carky.append(f"{k}: „{f}“ → „… {' '.join(slova[:i])}, {' '.join(slova[i:])}“")
             misto = " ".join(slova[:i] if i is not None else slova)
             # místo sňatku, které export nenajde v mista.json: obec doplnit, nebo je v „místě“ jméno („Řetová Dorota, …“)
-            if misto and misto[:1].isupper() and not any(rx.search(misto) for rx in obce):
+            if misto and not bez_mista and misto[:1].isupper() and not any(rx.search(misto) for rx in obce):
                 mimo_mista.append(f"{k}: „{f}“ (místo „{misto}“)")
     if bez_carky:
         warn.append(f"{len(bez_carky)} sňatků bez čárky mezi místem a partnerem (do exportu GEDCOM by se jméno mohlo "
