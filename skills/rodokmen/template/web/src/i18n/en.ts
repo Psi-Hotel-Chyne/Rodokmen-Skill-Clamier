@@ -15,6 +15,8 @@ export default {
   'nav.places': 'Places',
   'nav.archive': 'Archive',
 
+  'theme.to_dark': 'Dark theme',
+  'theme.to_light': 'Light theme',
   'viewer.none': 'Who are you?',
   'viewer.me': 'I am {name}',
   'picker.title': 'Who are you?',

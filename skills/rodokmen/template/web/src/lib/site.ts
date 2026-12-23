@@ -180,13 +180,14 @@ export interface Site {
   };
   config: {
     nazev?: string;
+    rezim?: 'svetly' | 'tmavy' | 'system';
     obrazek_uvod?: string;
     obrazek_uvod_tady?: [number, number, number, number];   // red box "Tady" on that picture: x0, y0, x1, y1 as fractions
-    hosting?: 'cloudflare' | 'netlify' | 'server' | 'apache';
+    hosting?: 'cloudflare' | 'node' | 'netlify' | 'server' | 'apache';
     // Map regions (Místa): names of the home region B and a second region D, and per village slug its region,
     // label offset in px and a short name. Villages not listed: region X ("other places"), label to the right.
     mapa?: { kraje?: { B?: string; D?: string; B_v?: string };
-      obce?: Record<string, { kraj?: 'B' | 'D' | 'X'; popisek?: [number, number]; kratce?: string }> };   // where the site runs; Doplnit needs Cloudflare   // key in doby.json "obrazky" for the Home hero picture
+      obce?: Record<string, { kraj?: 'B' | 'D' | 'X'; popisek?: [number, number]; kratce?: string }> };   // where the site runs; Doplnit needs cloudflare or node   // key in doby.json "obrazky" for the Home hero picture
     uvod?: { nadpis?: string; odstavce?: string[]; foto?: string; foto_popis?: string };
     pribeh?: { rod?: number };
     zajimavosti_na_uvodu?: { nadpis: string; text: string }[];
@@ -205,11 +206,15 @@ site.context ??= { places: {}, jobs: [], events: [] } as unknown as Site['contex
 site.changes ??= [];
 site.novinky ??= {};
 
-/** Doplnit (the family inbox) and the family link need the Cloudflare gate; other hosts hide them. */
 /** Site name: web.json "nazev" ("Rodokmen Novákových"), else a neutral default. Same in both languages. */
 export const SITE_NAME = site.config.nazev || 'Příběh naší rodiny';
 
-export const DOPLNIT = (site.config.hosting ?? 'cloudflare') === 'cloudflare';
+/** The theme before the visitor picks one: web.json "rezim" (svetly, tmavy, or system = as the device is set). */
+export const THEME = ['tmavy', 'system'].includes(site.config.rezim ?? '') ? site.config.rezim! : 'svetly';
+
+/** Doplnit (the family inbox) and the family link need the gate brana/worker.js: Cloudflare, or an own server with Node
+ *  (brana/server.mjs); other hosts hide them. */
+export const DOPLNIT = ['cloudflare', 'node'].includes(site.config.hosting ?? 'cloudflare');
 
 if (!(site.schemaVersion >= 2)) {
   // `npm run data` checks the same; this guards a stale dev server.

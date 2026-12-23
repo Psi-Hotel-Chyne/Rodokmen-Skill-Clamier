@@ -1,8 +1,11 @@
-/* Místa: the map page (/mista/) and the locator maps on village pages (/misto/<slug>/). day mode only, tokens only. Map classes (.m-svg, .mk,
+/* Místa: the map page (/mista/) and the locator maps on village pages (/misto/<slug>/). tokens only. Map classes (.m-svg, .mk,
    .m-lab, .ar) are unscoped so village pages reuse them. */
 
 /* ---------- the map (screen, phone panels, overview strip, mini map) ---------- */
 .m-svg { display: block; width: 100%; height: 100%; overflow: hidden; font-family: var(--font-sans); }
+
+/* the relief picture is drawn for paper; on the dark ground it turns over and keeps its hues */
+html[data-theme='dark'] .m-relief { filter: invert(1) hue-rotate(180deg) brightness(1.4) contrast(.8) saturate(.8); }
 
 .mk { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
 .m-svg.is-static .mk { cursor: default; pointer-events: none; }

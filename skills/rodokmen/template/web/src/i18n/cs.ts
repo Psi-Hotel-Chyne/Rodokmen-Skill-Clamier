@@ -16,6 +16,8 @@ export default {
   'nav.places': 'Místa',
   'nav.archive': 'Archiv',
 
+  'theme.to_dark': 'Tmavý vzhled',
+  'theme.to_light': 'Světlý vzhled',
   'viewer.none': 'Kdo jsi?',
   'viewer.me': 'Jsem {name}',
   'picker.title': 'Kdo jsi?',

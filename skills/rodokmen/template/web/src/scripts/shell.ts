@@ -1,9 +1,10 @@
-// Shell behaviour on every page: "Kdo jsi?" picker and nudge, link direction for page transitions.
+// Shell behaviour on every page: "Kdo jsi?" picker and nudge, theme button, link direction for page transitions.
 // Plain module script, no framework. State lives per device in localStorage under "ft-*" keys:
 //   ft-viewer viewer id from site.viewers, absent = "Jen se dívám"
 //   ft-nudge  "seen" once the first-visit hint was shown
-// The head script in Base.astro applies the viewer before the first paint; this file handles changes.
-// Language needs no storage: it is in the URL (/en/…), and every link keeps it. One theme only (day, no toggle).
+//   ft-rezim  "svetly" or "tmavy" once the theme button was used; absent = web.json "rezim"
+// The head script in Base.astro applies the viewer and the theme before the first paint; this file handles changes.
+// Language needs no storage: it is in the URL (/en/…), and every link keeps it.
 
 import { whenShown } from './shown';
 
@@ -20,6 +21,23 @@ const store = {
   },
 };
 const root = document.documentElement;
+
+/* ---------------------------------------------------------------- theme */
+const themeButtons = document.querySelectorAll<HTMLButtonElement>('[data-theme-btn]');
+function showTheme(dark: boolean) {
+  if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+  const color = getComputedStyle(root).getPropertyValue('--paper').trim();
+  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content', color);
+  // the header button is an icon: its tooltip follows the hidden words
+  themeButtons.forEach((b) => { if (b.title) b.title = b.querySelector(dark ? '.tl-light' : '.tl-dark')?.textContent ?? ''; });
+}
+showTheme(root.dataset.theme === 'dark');
+themeButtons.forEach((b) => b.addEventListener('click', () => {
+  const dark = root.dataset.theme !== 'dark';
+  store.set('rezim', dark ? 'tmavy' : 'svetly');
+  showTheme(dark);
+}));
+addEventListener('storage', (e) => { if (e.key === `${PREFIX}rezim` && e.newValue) showTheme(e.newValue === 'tmavy'); });
 
 /* ---------------------------------------------------------------- viewer ("Kdo jsi?") */
 const picker = document.getElementById('picker') as HTMLDialogElement | null;

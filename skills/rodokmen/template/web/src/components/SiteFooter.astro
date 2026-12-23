@@ -5,6 +5,7 @@ import { SITE_NAME } from '../lib/site';
 import { DAYS, dayWords } from '../lib/novinky';
 import { link } from '../lib/links';
 import { DOPLNIT } from '../lib/site';
+import ThemeToggle from './ThemeToggle.astro';
 import { href, otherLang, useT, type Lang } from '../i18n';
 
 interface Props { lang: Lang; path: string }
@@ -20,6 +21,7 @@ const last = DAYS[0]?.date;
     <ul class="sf-links">
       {DOPLNIT && <li><a href={link.add(lang, path)}>{t('dop.open')}</a></li>}
       <li><a href={href(other, path)} hreflang={other} lang={other}>{t('lang.other_label')}</a></li>
+      <li><ThemeToggle lang={lang} place="footer" /></li>
       <li><a href="/odhlasit/" data-no-prerender>{t('footer.logout')}</a></li>
     </ul>
   </div>

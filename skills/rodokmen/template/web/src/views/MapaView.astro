@@ -109,7 +109,7 @@ const json = JSON.stringify(data).replace(/</g, '\\u003c');
   .mapa-pin { width: 0 !important; height: 0 !important; }
   .mapa-pin .dot { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent);
     border: 2px solid var(--surface); box-shadow: 0 0 0 1px rgb(0 0 0 / .3); }
-  .mapa-pin .lab { position: absolute; top: -12px; left: 10px; white-space: nowrap; padding: 1px 7px; border-radius: 4px; background: rgb(255 253 248 / .94);
+  .mapa-pin .lab { position: absolute; top: -12px; left: 10px; white-space: nowrap; padding: 1px 7px; border-radius: 4px; background: color-mix(in srgb, var(--surface) 94%, transparent);
     color: var(--accent); font: 600 var(--fs-meta)/1.45 var(--font-sans); text-decoration: underline; text-decoration-color: var(--accent-line);
     text-underline-offset: 2px; box-shadow: 0 1px 3px rgb(0 0 0 / .25); cursor: pointer; }
   .mapa-pin .lab small { font-weight: 400; color: var(--ink-2); margin-left: 4px; font-size: var(--fs-meta); }

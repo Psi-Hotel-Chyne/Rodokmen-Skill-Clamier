@@ -1,5 +1,5 @@
 ---
-import { SITE_NAME } from '../lib/site';
+import { SITE_NAME, THEME } from '../lib/site';
 // Page frame for every page: head (fonts, viewer before first paint), skip link, "Kdo jsi?" dialog, header,
 // main, phone tab bar, first-visit nudge and the shell script. Pages pass their language, their Czech path
 // (for the language switch) and which destination is active.
@@ -27,7 +27,7 @@ const { lang, path, nav, title } = Astro.props;
 const t = useT(lang);
 ---
 <!doctype html>
-<html lang={lang}>
+<html lang={lang} data-rezim={THEME}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -38,13 +38,19 @@ const t = useT(lang);
   <link rel="manifest" href="/site.webmanifest" />
   <meta name="theme-color" content="#F6F2E9" />
   <script type="speculationrules" is:inline set:html={speculationRules()} />
-  <!-- Before first paint: the viewer picked on this device (src/scripts/shell.ts has the keys); the direction and
+  <!-- Before first paint: the theme (the choice stored on this device, else web.json "rezim"); the viewer picked on this device (src/scripts/shell.ts has the keys); the direction and
        shared-element morph of the page transition the clicked link asked for (read on pagereveal); and
        ftApplyViewer, which swaps every viewer-dependent text (relation chips, "Cesta k tobě") for the picked
        viewer from the page's #rel-map JSON. It runs inline right after <main>, and again from shell.ts. -->
   <script is:inline>
     (function () {
-      var d = document.documentElement;
+      var d = document.documentElement, rezim = null;
+      try { rezim = localStorage.getItem('ft-rezim'); } catch (e) {}
+      if (rezim !== 'svetly' && rezim !== 'tmavy') rezim = d.dataset.rezim;
+      if (rezim === 'tmavy' || (rezim === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+        d.dataset.theme = 'dark';
+        document.querySelector('meta[name="theme-color"]').content = '#1B1713';
+      }
       try {
         var v = localStorage.getItem('ft-viewer');
         if (v && v !== 'nobody') d.dataset.viewer = v;

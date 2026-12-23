@@ -3,13 +3,14 @@
 // destinations, viewer chip and language. Phone (< 768 px): 52 px bar with wordmark and the two utilities; the
 // destinations move to the bottom tab bar (TabBar.astro). Search is the first utility: a link to /hledat/ that
 // src/scripts/search.ts turns into the search dialog (Base.astro).
-// No night mode toggle: the site has one (day) theme.
+// The theme button (ThemeToggle.astro) is here from 1100 px up, otherwise only in the footer.
 // The (+) next to the viewer chip opens the Doplnit form (/doplnit/); on a person or village page it carries that
 // page (?o=), so the form starts about them.
 import { NAV, type NavId } from '../lib/nav';
 import { href, otherLang, useT, type Lang } from '../i18n';
 import { link } from '../lib/links';
 import { DOPLNIT, SITE_NAME } from '../lib/site';
+import ThemeToggle from './ThemeToggle.astro';
 
 interface Props { lang: Lang; path: string; nav?: NavId }
 const { lang, path, nav } = Astro.props;
@@ -38,6 +39,7 @@ const addHref = link.add(lang, path);
       <span class="vc-dot" aria-hidden="true">?</span><span class="vc-label">{t('viewer.none')}</span>
     </button>
     <a class="lang" href={href(other, path)} hreflang={other} lang={other} aria-label={t('lang.other_label')}>{t('lang.other_code')}</a>
+    <ThemeToggle lang={lang} place="header" />
   </div>
   <!-- Runs before the header is painted, so the chip shows "Jsem Jana" at once instead of flashing "Kdo jsi?".
        html[data-viewer] was set in the head (Base.astro); names come from the picker dialog above. The same logic

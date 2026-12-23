@@ -1,4 +1,4 @@
-/* Doby: the merged timeline (/pribehy/doby/). day mode only, tokens only. Era pages reuse the event cards and the alive list (.evc, .alive). */
+/* Doby: the merged timeline (/pribehy/doby/). tokens only. Era pages reuse the event cards and the alive list (.evc, .alive). */
 .doby { --rh: 42px; --bh: 12px; }
 
 /* ---------- life bars (rows, phone strip, legend share these) ---------- */
