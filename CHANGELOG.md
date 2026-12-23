@@ -8,9 +8,9 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
 
 ## Další verze (zatím nevydaná)
 
-**Nové: zkušebně i v Antigravity a v aplikaci ChatGPT**
-- Skill jde načíst v Google Antigravity a v OpenAI Codexu (i v počítačové aplikaci ChatGPT). Jak na to a co tam nejde, je
-  v README v části Jak začít. Claude Code zůstává hlavní.
+**Nové: příprava pro Antigravity a aplikaci ChatGPT (zatím nevyzkoušené)**
+- Skill by měl jít načíst i v Google Antigravity a v OpenAI Codexu (i v počítačové aplikaci ChatGPT), přímo v nich ho ale
+  zatím nikdo nevyzkoušel. Jak na to a co tam nejde, je v README v části Jak začít. Claude Code zůstává hlavní.
 - Projekt má hlídač sítě i pro tyhle programy a soubor `AGENTS.md`, který je pošle na pravidla v `CLAUDE.md`. Starší
   projekt je dostane při aktualizaci.
 - `verze.py` najde skill i v `~/.agents/skills`.

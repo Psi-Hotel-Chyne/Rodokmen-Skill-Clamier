@@ -135,10 +135,11 @@ data i vlastní úpravy zůstanou.
 </details>
 
 <details>
-<summary><b>Antigravity a aplikace ChatGPT (zkušebně)</b></summary>
+<summary><b>Antigravity a aplikace ChatGPT (zatím nevyzkoušené)</b></summary>
 
-Skill je psaný pro Claude Code a tam funguje nejlépe. Načíst ho umí i Google Antigravity a OpenAI Codex, který je
-také v počítačové aplikaci ChatGPT.
+Skill je psaný pro Claude Code a tam funguje nejlépe. Podle dokumentace ho umí načíst i Google Antigravity a OpenAI
+Codex, který je také v počítačové aplikaci ChatGPT. **Přímo v těchto programech ho ale zatím nikdo nevyzkoušel.**
+Zkusíte-li to, napište prosím do [issues](https://github.com/lunashirley/rodokmen-matrika/issues), jak to dopadlo.
 
 1. Stáhněte repozitář (**Code → Download ZIP**) a složku `skills/rodokmen` zkopírujte do `~/.agents/skills/`
    (Windows `C:\Users\<jméno>\.agents\skills\`). Pak program restartujte. Nenajde-li skill starší
@@ -150,8 +151,7 @@ Bez druhého kroku hlídač neběží a archiv by vás mohl kvůli rychlým dota
 každé konverzace ověří a s vypnutým hlídačem na archivy nejde.
 
 Co čekat:
-- Otestované je založení projektu a to, že hlídač na příkazy obou programů správně odpoví. Celý rodokmen v nich
-  zatím nikdo neudělal.
+- Hlídač sítě je otestovaný jen podle dokumentace obou programů, ne v nich samotných.
 - Matriky ZA Opava a Prahy (AHMP) čte Claude přes Claude in Chrome. Jinde musíte snímky obrazovky posílat vy.
 - Jak ostatní modely čtou staré písmo, nikdo nezměřil. První zápisy pečlivě zkontrolujte.
 - Gemini CLI podporované není, Google v něm v červnu 2026 zrušil přihlášení osobním účtem. Nestačí ani obyčejný chat
