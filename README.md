@@ -134,6 +134,31 @@ data i vlastní úpravy zůstanou.
 
 </details>
 
+<details>
+<summary><b>Antigravity a aplikace ChatGPT (zkušebně)</b></summary>
+
+Skill je psaný pro Claude Code a tam funguje nejlépe. Načíst ho umí i Google Antigravity a OpenAI Codex, který je
+také v počítačové aplikaci ChatGPT.
+
+1. Stáhněte repozitář (**Code → Download ZIP**) a složku `skills/rodokmen` zkopírujte do `~/.agents/skills/`
+   (Windows `C:\Users\<jméno>\.agents\skills\`). Pak program restartujte. Nenajde-li skill starší
+   verze Antigravity, aktualizujte ji, nebo složku dejte do `~/.gemini/config/skills/`.
+2. Napište „chci začít rodokmen“. Až projekt vznikne, otevřete v programu jeho složku a potvrďte, že jí věříte.
+   V Codexu navíc schvalte hlídač sítě: příkaz `/hooks`, v aplikaci Settings → Hooks.
+
+Bez druhého kroku hlídač neběží a archiv by vás mohl kvůli rychlým dotazům zablokovat. Skill si to proto na začátku
+každé konverzace ověří a s vypnutým hlídačem na archivy nejde.
+
+Co čekat:
+- Otestované je založení projektu a to, že hlídač na příkazy obou programů správně odpoví. Celý rodokmen v nich
+  zatím nikdo neudělal.
+- Matriky ZA Opava a Prahy (AHMP) čte Claude přes Claude in Chrome. Jinde musíte snímky obrazovky posílat vy.
+- Jak ostatní modely čtou staré písmo, nikdo nezměřil. První zápisy pečlivě zkontrolujte.
+- Gemini CLI podporované není, Google v něm v červnu 2026 zrušil přihlášení osobním účtem. Nestačí ani obyčejný chat
+  v prohlížeči: skill potřebuje soubory a programy ve vašem počítači.
+
+</details>
+
 **Aktuální verze: 1.7.0 (23. 12. 2026).** Opravy z původního skillu jsou převzaté po verzi 0.12.5 včetně. Změny
 po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
 
@@ -201,7 +226,8 @@ Skill je text (návod pro Clauda) a skripty v Pythonu a JavaScriptu. Všechno si
 - **Žádný automaticky spouštěný kód.** Plugin nemá hooky ani MCP servery. Skripty spouští Claude, když je potřebuje,
   a Claude Code se vás na ně zeptá. Výjimkou je volitelný **hlídač sítě** (`tools/hlidac_site.py`, hook
   v `.claude/settings.json` projektu): Claude se na něj zeptá při zakládání projektu. Zamítne příkaz nebo čtení
-  stránky, které by šly na web archivu mimo brzdu; sám nic nestahuje ani neposílá.
+  stránky, které by šly na web archivu mimo brzdu; sám nic nestahuje ani neposílá. Pro Antigravity a Codex se do projektu
+  zapíše vždy (`.agents/hooks.json`, `.codex/hooks.json`), spustí ho až váš souhlas v programu.
 - **Brzda proti zablokování archivem.** Nástroje mají společný limit pro každý web (`tools/slusne.py`) a po varování
   archivu se zastaví. Projekt má zakázané přímé `curl` a `wget`, stahuje se jen přes brzdu.
 - **Kam skripty sahají:** do složky projektu. Mimo ni jen dočasné soubory systému (i mezipaměť dlaždic reliéfu),

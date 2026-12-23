@@ -10,7 +10,8 @@ bez sítě nebo při chybě se ho prostě nezeptá. Poslední řádek začíná 
   PROJEKT_NOVEJSI     projekt vznikl novějším skillem než ten nainstalovaný (stará kopie skillu) – projekt neměnit
   SKILL_NEZJISTEN     spuštěno z kopie v projektu a nainstalovaný skill se nenašel – verze skillu neověřena
   AKTUALNI            vše sedí
-Kopie v tools/ projektu najde nainstalovaný skill sama (registr pluginů Claude Code, ~/.claude/skills/rodokmen).
+Kopie v tools/ projektu najde nainstalovaný skill sama (registr pluginů Claude Code, ~/.claude/skills/rodokmen, pak
+~/.gemini/config/skills a ~/.agents/skills, kde ho mají Antigravity a Codex).
 Kód je vždy 0 (kontrola nesmí zastavit práci).
 """
 import glob, json, os, re, sys, time, urllib.request
@@ -100,7 +101,15 @@ def nainstalovany(projekt_dir):
     verze = cti(os.path.join(rucne, "VERZE"))
     if cislo(verze):
         return verze, rucne
-    return desktop()
+    verze, cesta = desktop()
+    if verze:
+        return verze, cesta
+    for slozka in (".gemini/config", ".agents"):   # Antigravity (první má přednost) a Codex
+        cesta = os.path.join(os.path.expanduser("~"), *slozka.split("/"), "skills", "rodokmen")
+        verze = cti(os.path.join(cesta, "VERZE"))
+        if cislo(verze):
+            return verze, cesta
+    return None, None
 
 
 def desktop():
@@ -147,7 +156,7 @@ def main():
                    "  když příkaz `claude` nejde spustit, stejné příkazy jdou v Claude Code přes /plugin)")
         else:                                       # nakopírovaný ručně (~/.claude/skills/rodokmen …)
             jak = (f"ručně nakopírovaný skill ({SKILL}): stáhnout novou verzi z https://github.com/{REPO}\n"
-                   "  (Code → Download ZIP), složkou skills/rodokmen nahradit tu stávající a restartovat Claude"
+                   "  (Code → Download ZIP), složkou skills/rodokmen nahradit tu stávající a restartovat Claude (nebo jiný nástroj, ve kterém běžíš)"
                    "; projekt s vlastním webem pak aktualizuj jen přes novy_projekt.py --jen-nastroje")
         print(f"→ NOVA_VERZE_SKILLU: vyšla verze {gh}, nainstalovaný skill je {skill}. Řekni to uživateli jednou větou a poraď,\n"
               f"  jak skill aktualizovat – {jak}. Projekt aktualizuj až z nového skillu.")
