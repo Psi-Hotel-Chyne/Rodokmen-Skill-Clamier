@@ -19,6 +19,7 @@ Najdeš v ní `tools/` (nástroje), `template/` (šablona projektu a webu) a `re
 (spojování záznamů, ztotožnění, kdy je „nenalezeno“ opravdu nenalezeno, zaseknutá větev, mrtvé body, prameny mimo ČR), `data.md` (formát dat, import a export stromu), `pribehy.md`,
 `web.md`, `kniha.md`, `soukromi.md`, `rodina.md` (rozhovory, vzpomínky, fotky, arch otázek), `pomocnici.md` (zadání a ověření
 pomocníků), `provoz.md` (velký projekt: víc sezení, kola, předávání, validace) a `sprava.md` (poznámky pro správce skillu).
+**Nejsi Claude Code** (Antigravity, Codex, ChatGPT)? Nejdřív přečti `reference/jine_nastroje.md`, hlavně zkoušku hlídače sítě.
 **Velké návody čti po oddílech**, ne celé: `grep -n '^## ' SKILL_DIR/reference/portaly.md` a pak jen rozsah řádků
 oddílu, který potřebuješ (u `portaly.md` jen archiv, se kterým právě pracuješ).
 
