@@ -84,6 +84,9 @@
 .ph-story { display: grid; grid-template-rows: auto 1fr; background: var(--surface); border: 1px solid var(--rule); border-top: 4px solid var(--lc);
   border-radius: var(--r-2); overflow: hidden; color: var(--ink); text-decoration: none; }
 .ph-story img { width: 100%; aspect-ratio: 16 / 7; object-fit: cover; filter: saturate(.9); }
+.ph-story .ph-map { width: 100%; height: auto; aspect-ratio: 16 / 7; background: var(--paper); }
+/* Scaled down with a narrow card, the village names would fall under the text floor. */
+@media (max-width: 1199.98px) { .ph-map .m-labels { display: none; } }
 .ph-story-in { padding: var(--sp-5); }
 .ph-story h2 { font-size: var(--fs-h2); margin: var(--sp-2) 0 var(--sp-3); }
 .ph-story p { color: var(--ink-2); }

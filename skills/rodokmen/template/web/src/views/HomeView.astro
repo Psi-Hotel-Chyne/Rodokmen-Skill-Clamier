@@ -59,6 +59,8 @@ const heroes = VIEWER_IDS.map((id) => {
     tree: v && v.anchors.some((a) => a.depth === 0) ? link.tree(lang, v.slug) : null,
   };
 });
+// "z 26 míst", but "ze 3 míst": Czech follows the spoken number.
+const fromPlaces = (n: number) => t.n('n.from_places', n).replace(/^z(?=\s)/, lang === 'cs' && /^([2-467]|1[3467]|[3467]\d|1\d\d)$/.test(String(n)) ? 'ze' : 'z');
 const treeHrefs = JSON.stringify(Object.fromEntries(heroes.filter((x) => x.tree).map((x) => [x.id, x.tree])));
 
 /* ---------- doors */
@@ -171,7 +173,10 @@ const thumbs = day ? [
   ...day.photos.map((p) => ({ href: link.photos(lang, p.img), src: printSrc(p.img), alt: p.caption, clip: false })),
 ].slice(0, 3) : [];
 const fact = (() => { const f = featuredFact(); return f ? { id: f.id, ...factIn(f, lang) } : null; })();
-const box = (k: string) => { const b = records.get(k)?.boxes[0] ?? [0, 0, 1, 1]; return ((b[0] + b[2]) / 2).toFixed(3); };
+const box = (k: string) => {
+  const b = records.get(k)?.boxes[0] ?? [0, 0, 1, 1];
+  return `--cx:${((b[0] + b[2]) / 2).toFixed(3)};--cy:${((b[1] + b[3]) / 2).toFixed(3)};--bh:${(b[3] - b[1]).toFixed(3)}`;
+};
 
 // The animated photo and the memory of the day (home-data.ts dayIndex; scripts/home.ts redoes the pick on the visitor's day).
 const day0 = dayIndex();
@@ -207,7 +212,7 @@ const relJson = JSON.stringify(addMemRel(relationMap([...lines.map((l) => l.p.sl
         {heroes.map((r) => (
           <div class="h-says" data-path-for={r.id} hidden={r.id !== 'nobody'}>
             {r.h.n > 0 && <p class="lead">
-              {t.n(r.ours ? 'home.lead_ours' : 'home.lead_yours', r.h.n, { places: t.n('n.places_in', r.h.places), region: !site.config.mapa?.kraje?.B ? '' : r.h.wide ? t('home.region_wide') : (site.config.mapa.kraje.B_v ?? t('home.region_home')) }).replace(' .', '.')}
+              {t.n(r.ours ? 'home.lead_ours' : 'home.lead_yours', r.h.n, { places: fromPlaces(r.h.places), region: !site.config.mapa?.kraje?.B ? '' : r.h.wide ? t('home.region_wide') : (site.config.mapa.kraje.B_v ?? t('home.region_home')) }).replace(' .', '.')}
               {r.o && <Fragment> <span set:html={t.g(r.o.seen ? 'home.oldest_seen' : r.place ? 'home.oldest' : 'home.oldest_np', r.o.p.sex, {
                 name: `<a href="${link.person(lang, r.o.p.slug)}" data-vt="person-name">${esc(r.name)}</a>`,
                 year: String(r.o.year), place: esc(inPlace(r.place, lang)), when: t(r.o.approx ? 'home.when_approx' : 'home.when_exact', { year: String(r.o.year) }),
@@ -316,7 +321,7 @@ const relJson = JSON.stringify(addMemRel(relationMap([...lines.map((l) => l.p.sl
                 <p class="eyebrow"><span class="h-when" data-m={r.when.m} data-d={r.when.d}>{dateWords({ y: 0, m: r.when.m, d: r.when.d, q: 'exact' }, lang).replace(/\s*0$/, '')}</span> · <span class="h-ago" data-y={r.when.y}>{t('home.ago', { n: String(ago) })}</span></p>
                 <h3 lang={cz} set:html={plainHtml(r.title, lang)} />
                 <p class="muted">{kindWord(r.kind)} · {dateWords(r.when, lang)}{main && <Fragment> · <a href={link.person(lang, main.slug)}>{main.name}</a></Fragment>}</p>
-                <a class="scan-thumb tap" href={link.record(lang, r.key)} data-record={r.key} style={`--cx:${box(r.key)}`} aria-label={t('person.show_entry', { title: r.title })}>
+                <a class="scan-thumb scan-fill tap" href={link.record(lang, r.key)} data-record={r.key} style={box(r.key)} aria-label={t('person.show_entry', { title: r.title })}>
                   <span class="st-in"><img src={img(r.key)} alt="" loading="lazy" data-ar /><Pencil boxes={r.boxes} class="thin" /></span>
                 </a>
                 <p class="h-act"><a class="btn ghost" href={link.record(lang, r.key)} data-record={r.key}>{t('home.show_entry')} <span class="arrow" aria-hidden="true"></span></a></p>

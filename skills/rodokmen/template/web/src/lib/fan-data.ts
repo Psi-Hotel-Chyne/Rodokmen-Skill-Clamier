@@ -4,7 +4,7 @@
 // (src/pages/strom/karta/), so record text and life rows never travel with the fan.
 import { site } from './site';
 import { joinNames } from '../i18n/relations';
-import { ROOTS, VIEWER_IDS, relationText, rootsWord, who, yearsOf } from './people';
+import { ROOTS, VIEWER_IDS, knownAncestors, relationText, rootsWord, who, yearsOf } from './people';
 import { createFan, type FanData, type FanPerson } from './fan-core';
 import { link } from './links';
 import { repeatedSlots } from './repeats';
@@ -45,7 +45,7 @@ export function fanData(lang: Lang): FanData {
     const w = who(slug)!;
     return w.person?.birth?.date.y ?? w.liv?.years.match(/\d{4}/)?.[0] ?? '?';
   });
-  const anc = ppl.filter((p) => p.gen >= 1);
+  const anc = knownAncestors();
 
   const S: Record<string, string> = {};
   const keys = ['title', 'phone_title', 'fan', 'list', 'view', 'back', 'start', 'search_label', 'search', 'no_hit', 'us_short', 'us_rel',

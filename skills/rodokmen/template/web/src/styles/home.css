@@ -19,6 +19,12 @@ html[data-viewer] .home .h-cold { display: none; }
 @media (max-width: 899.98px) {
   .home .h-hero { grid-template-columns: 1fr; gap: var(--sp-6); padding-block: var(--sp-6) var(--sp-5); }
   .home .h-print { border-width: 6px; }
+  /* the photograph comes right after the title */
+  .home .h-hero { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .home .h-copy { display: contents; }
+  .home .h-copy > * { order: 3; }
+  .home .h-copy > :is(.eyebrow, h1) { order: 1; }
+  .home .h-postcard { order: 2; margin-bottom: var(--sp-5); }
 }
 
 /* ---------- three doors */
@@ -108,7 +114,8 @@ html[data-viewer] .home .h-cold { display: none; }
 .home .nw-thumb .print-play { right: -8px; bottom: -8px; width: 28px; height: 28px; }
 .home .h-anniv-wrap { display: grid; }
 .home .h-anniv-wrap > [hidden] { display: none; }
-.home .h-anniv .scan-thumb { display: block; width: 100%; --h: 96px; margin-top: var(--sp-4); }
+.home .h-anniv .scan-thumb { display: block; width: 100%; --h: 132px; margin-top: var(--sp-4); }
+@media (max-width: 767.98px) { .home .h-anniv .scan-thumb { --h: 104px; } }
 .home .h-act { margin: var(--sp-4) 0 0; }
 .home .h-when { margin: var(--sp-1) 0 0; font-size: var(--fs-small); }
 @media (max-width: 767.98px) { .home .h-pair { grid-template-columns: 1fr; gap: var(--sp-6); } .home .h-news + .h-pair, .home .h-pair + .h-pair { margin-top: var(--sp-6); } .home .h-add { margin-block: var(--sp-6) var(--sp-5); } }

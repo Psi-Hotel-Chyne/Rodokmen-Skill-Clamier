@@ -126,12 +126,14 @@ const addHref = link.add(lang, path);
   @media (max-width: 767.98px) {
     .site-header { gap: var(--sp-3); padding-inline: var(--sp-4); }
     .wordmark { font-size: 1.125rem; gap: var(--sp-2); }
+    .wm-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
     .topnav { display: none; }
     .utils { gap: var(--sp-1); }
   }
   /* Phone: five round buttons (search, +, viewer, language) need the room. The wordmark drops its icon and may
-     shorten with an ellipsis; while nobody is picked, "Kdo jsi?" in words takes the wordmark's place and the
+     take two lines; while nobody is picked, "Kdo jsi?" in words takes the wordmark's place and the
      wordmark shows only its icon (the name stays for screen readers). */
+  @media (max-width: 359.98px) { .site-header { gap: var(--sp-2); padding-inline: var(--sp-3); } }
   @media (max-width: 479.98px) {
     .utils { gap: 2px; }
     .wordmark { font-size: 1rem; }
