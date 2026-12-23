@@ -53,7 +53,7 @@ def years(y):
     ys = re.findall(r"\d{4}", y)
     if not ys:
         return ""
-    if re.match(r"\*\s*\?", y):   # „* ? – po 1750“: rok patří životu nebo úmrtí, narození neznáme
+    if re.match(r"\*\s*\?\s*[–-]", y):   # „* ? – po 1750“: rok patří životu nebo úmrtí, narození neznáme
         y = y[1:].strip()
     ODHAD = r"^(asi|≈|~|nejspíš|snad|kolem|cca)"   # odhad nesmí vypadat jako doložený rok
     if y.startswith("*"):
@@ -76,7 +76,7 @@ def years(y):
         return approx + ys[0] + unsure + ("–?" if dash else "")
     # „1889 – před 1936“ → „1889–před 1936“ (ne „1889–?“, horní odhad úmrtí se neztratí), „1849 (?)“ → „1849?“
     second = ("před " if "před" in tail else ("po " if re.search(r"\bpo\b", tail) else "") +
-              ("≈" if re.search(r"(asi|≈)", tail) else "")) + ys[-1] + ("?" if "(?)" in tail else "")
+              ("≈" if re.search(r"asi|≈|~|nejspíš|snad|kolem|cca", tail) else "")) + ys[-1] + ("?" if "(?)" in tail else "")
     return f"{approx}{ys[0]}{unsure}–{second}"
 
 

@@ -123,7 +123,7 @@ The data format is the same. Switch the old skill off, install this one and open
 the project up first (a git commit is enough). Moving from the original skill replaces the website with the new one; if
 you changed the old one yourself, tell Claude beforehand.
 
-**Current version: 2.0.1 (23 December 2026).** Changes by version are in [CHANGELOG.md](../../CHANGELOG.md) (Czech).
+**Current version: 2.0.2 (23 December 2026).** Changes by version are in [CHANGELOG.md](../../CHANGELOG.md) (Czech).
 
 ## Three versions side by side
 | Area | Original skill 0.13.1 | Matrika 1.5.2 | This version |
@@ -168,7 +168,7 @@ Your family tree lives in its own project folder, not in this repository.
 - **Claude Code** and a paid Claude plan, experimentally Codex. The Pro plan is probably enough only for a trial; count on
   the lowest Max plan for a whole tree.
 - **macOS or Windows** (Windows 10 is enough). Linux should work.
-- **Python 3, Node.js 22.12 or newer, ImageMagick and git.** Claude checks what is missing and helps to install it.
+- **Python 3, Node.js 22.23.4 or newer, ImageMagick and git.** Claude checks what is missing and helps to install it.
 - **A browser for Claude** for the archives that refuse download tools: the Playwright plugin, for Prague and Opava
   [Claude in Chrome](https://claude.com/chrome).
 - **For the book:** Chrome or Edge and `pdftotext`.
@@ -176,6 +176,9 @@ Your family tree lives in its own project folder, not in this repository.
 
 The author of the original skill recommends **Claude Opus 5.6** as the main model with **Claude Sonnet 5.6** as helpers, and
 **GPT-6.3-Astra** in Codex. A weaker model makes more mistakes in old handwriting.
+
+How Claude, Codex and Gemini models did on our family tree, in reading Kurrent, finding books and changing the tools, is in
+[models.md](models.md).
 
 For searching we steadily use **Google, Codex and Claude**. What they find is a lead; only what was read on the register
 image goes into the tree.

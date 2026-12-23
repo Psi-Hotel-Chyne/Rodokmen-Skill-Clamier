@@ -58,6 +58,8 @@ PRIPADY = [   # (název, údaje, muž?, obce na mapě)
      ["Bašnice", "Hořice"]),
     ("sňatek: svědek a oddávající odjinud", ["× 1758 Hořice, Jan Novák; svědek Petr z Hovězí; oddal farář z Chlumu"], False, ["Hořice"]),
     ("panství není bydliště, „poddaný z …“ ano", ["poddaní bašnického panství Bašnice", "poddaný z Hořic"], True, ["Hořice"]),
+    ("poddaný s obcí před panstvím", ["poddaný z Hořic na panství Bašnice"], True, ["Hořice"]),
+    ("za křtícím se fakt vrací k osobě", ["* 1790, křtil farář Jan z Chlumu, později žil v Hořicích"], True, ["Hořice"]),
     ("matka: „matka Marie z …“", ["matka Marie z Bašnic"], True, []),
 ]
 for nazev, fakty, muz, cekam in PRIPADY:

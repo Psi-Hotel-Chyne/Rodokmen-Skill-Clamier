@@ -23,7 +23,7 @@ def nacti(jmeno):
 NA_WEBU = {"asi 1720–1785": "asi 1720 – 1785", "1680 – před 1740": "1680 – před 1740", "* asi 1700": "* asi 1700",
            "* asi 1652–1657": "* asi 1652", "* asi 1633 – † 1716": "asi 1633 – 1716", "1707–před 1753": "1707 – před 1753",
            "~1730 – 1800": "asi 1730 – 1800", "* nejspíš 1760": "* asi 1760", "1750 (?) – 1820": "1750 (?) – 1820",
-           "před 1740 – 1790": "před 1740 – 1790"}
+           "před 1740 – 1790": "před 1740 – 1790", "1750 – kolem 1810": "1750 – asi 1810"}
 PRIKLADY = [
     ("* 1895", "* 1895"),
     ("1890–1944", "1890–1944"),
@@ -40,6 +40,9 @@ PRIKLADY = [
     ("* 1700 – † ?", "* 1700"),
     ("* ? – po 1750", "žil 1750"),             # dřív ve vějíři „* 1750“: rok, kdy žil, vypadal jako narození
     ("* ? – před 1750", "† před 1750"),
+    ("* ? – † 1750", "† 1750"),
+    ("* ? 1750", "* 1750"),                    # otazník patří roku narození, ne neznámému narození
+    ("1750 – kolem 1810", "1750–≈1810"),
     ("~1730 – 1800", "≈1730–1800"),            # odhad nesmí vypadat jako doložený rok
     ("* nejspíš 1760", "* ≈1760"),
     ("1750 (?) – 1820", "1750?–1820"),
@@ -64,6 +67,8 @@ ok = (nar["y"], nar["q"], um["y"]) == (1633, "approx", 1716) and export_struktur
 nez = export_struktura.parse_years_field("* ? – po 1750")
 ok = ok and nez[0] is None and (nez[1]["y"], nez[1]["q"]) == (1750, "after")
 chyby += not ok
+nez = export_struktura.parse_years_field("* ? – † 1750")
+ok = ok and nez[0] is None and nez[1] is not None and (nez[1]["y"], nez[1]["q"]) == (1750, "exact")
 print(("OK   " if ok else "CHYBA ") + f"export_struktura.parse_years_field: {nar}, {um}")
 print("\nVšechno prošlo." if not chyby else f"\n{chyby} CHYB")
 sys.exit(1 if chyby else 0)

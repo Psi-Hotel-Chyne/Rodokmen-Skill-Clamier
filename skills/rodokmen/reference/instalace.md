@@ -3,7 +3,7 @@
 Čti při zakládání projektu nebo když nějaký nástroj chybí či padá na instalaci.
 
 ## Nástroje
-Zkontroluj: `python3 --version` (≥ 3.9), `node --version` (≥ 22.12, kvůli Astru 7), `magick -version` (ImageMagick 7; je-li jen verze 6
+Zkontroluj: `python3 --version` (≥ 3.9), `node --version` (≥ 22.23.4, kvůli Astru 7.5), `magick -version` (ImageMagick 7; je-li jen verze 6
 s příkazem `convert`, nástroje ji mimo Windows použijí samy), `git --version`.
 Jen pro volitelné kroky webu: reliéf pod mapou (`web/tools/build_relief.py`) potřebuje Python balíky `numpy` a `Pillow`,
 klikací slova u zápisů (`tools/pole_zapisu.py`) `Pillow`,

@@ -132,7 +132,7 @@ Formát dat je stejný. Vypněte starý skill, nainstalujte tenhle a otevřete C
 předtím zálohujte (stačí commit v gitu). Přechod z původního skillu vymění web za nový; máte-li v něm vlastní úpravy,
 řekněte to Claudovi předem.
 
-**Aktuální verze: 2.0.1 (23. 12. 2026).** Změny po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
+**Aktuální verze: 2.0.2 (23. 12. 2026).** Změny po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
 
 ## Tři verze vedle sebe
 | Oblast | Původní skill 0.13.1 | Matrika 1.5.2 | Tahle verze |
@@ -322,7 +322,7 @@ s Doplnit“: účet bez práv správce, služba systemd, nginx s https, záloha
 | `skills/rodokmen/tools/` | nástroje v Pythonu: archivy přes brzdu, výřezy, zápis a kontrola dat, mapa mezer, export webu, GEDCOM, kniha |
 | `skills/rodokmen/template/web/` | rodinný web (Astro), brána, nasazení; `RUNBOOK.md` pro Clauda |
 | `skills/rodokmen/template/ukazka/` | vymyšlená rodina Novákových, na které jde všechno hned vyzkoušet |
-| `docs/` | nastavení, anglické README, snímky |
+| `docs/` | nastavení, měření modelů, anglické README, snímky |
 | `tests/` | testy nástrojů, exportu, webu a knihy: `python -I -X utf8 tests/run_all.py` |
 
 Váš rodokmen žije ve vlastní složce projektu (`data/`, `vyrezy/`, `web/`, `kniha/`), ne v tomto repozitáři.
@@ -332,7 +332,7 @@ Váš rodokmen žije ve vlastní složce projektu (`data/`, `vyrezy/`, `web/`, `
   dost kreditů: tarif Pro nejspíš stačí jen na vyzkoušení, na celý rodokmen počítejte aspoň s nejnižším tarifem Max.
   Po dokončení můžete předplatné snížit, web i data vám zůstanou.
 - **macOS nebo Windows** (stačí Windows 10, s Pythonem z python.org a Git Bashem). Linux by měl fungovat, vyzkoušený není.
-- **Python 3, Node.js 22.12 nebo novější, ImageMagick a git.** Nemusíte je instalovat předem: Claude zkontroluje,
+- **Python 3, Node.js 22.23.4 nebo novější, ImageMagick a git.** Nemusíte je instalovat předem: Claude zkontroluje,
   co chybí, a pomůže (na Macu přes [Homebrew](https://brew.sh), na Windows přes winget).
 - **Prohlížeč pro Clauda** pro archivy, které stahovací nástroje nepouštějí: doplněk Playwright pro SOA Praha,
   SOA Třeboň a MZA Brno, [Claude in Chrome](https://claude.com/chrome) pro ZA Opava a Prahu (AHMP). Instalace Playwrightu: `/plugin install playwright@claude-plugins-official`, pak restart.
@@ -345,6 +345,9 @@ Váš rodokmen žije ve vlastní složce projektu (`data/`, `vyrezy/`, `web/`, `
 Autor původního skillu doporučuje v Claude Code hlavní model **Claude Opus 5.6** a pro pomocníky **Claude Sonnet 5.6**,
 v Codexu **GPT-6.3-Astra**. Pomocníci hledají a čtou matriky jako první, hlavní model každý jejich nález ověřuje na snímku.
 Se slabším modelem počítejte s víc chybami ve čtení starého písma.
+
+Jak si na našem rodokmenu vedly modely Claude, Codex a Gemini ve čtení kurentu, hledání knih a úpravách nástrojů, je
+v [docs/modely.md](docs/modely.md).
 
 My na hledání stabilně používáme **Google, Codex a Claude**. Co najdou, je stopa; do rodokmenu jde až to, co je přečtené
 na snímku.

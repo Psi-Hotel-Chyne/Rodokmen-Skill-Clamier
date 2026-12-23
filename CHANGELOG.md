@@ -6,6 +6,26 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 2.0.2 – 23. 12. 2026
+
+Měření modelů na rodokmenu, bezpečnostní aktualizace balíků a opravy chyb, které přinesly verze 2.0.0 a 2.0.1. Formát dat se nemění.
+
+**Pozor:** web teď potřebuje Node.js 22.23.4 nebo novější (dřív 22.12), protože ho vyžaduje nové Astro.
+
+**Nové**
+- [docs/modely.md](docs/modely.md): jak si modely Claude, Codex a Gemini vedly ve čtení kurentu, hledání knih a úpravách
+  nástrojů. Je i anglicky.
+
+**Opravy**
+- Astro 7.5.2 a novější `css-select`, `css-what` a `domutils`. `npm audit` teď nehlásí žádnou známou chybu.
+- Kontrola: sňatek „× asi 1849, Marie Malá“ bez obce nehlásí jako neznámé místo, „× 1849, Řetová, Anna Malá“ ano.
+- Kontrola: slabší článek najde i u předka na dvou místech stromu; nejisté povolání v poznámce ho neschová.
+- Kontrola pohlaví přeskočí jen osobu, u které křestní jméno neznáme, ne tu s poznámkou o druhém jménu.
+- GEDCOM: „† V 101 letech“ není květen roku 101 a místo „Svatá Helena“ zůstane celé i u partnerky Anny (Heleny).
+- Roky: „* ? – † 1750“ má na webu rok úmrtí, „* ? 1750“ je nejisté narození a „1750 – kolem 1810“ má ve vějíři značku odhadu.
+- Mapa: obec poddaného a obec za větou o křtu („…, později žil v Hořicích“) se osobě zase počítá.
+- `mista.py` dá přednost Slovensku, jen když tam leží víc než polovina míst projektu.
+
 ## 2.0.1 – 23. 12. 2026
 
 Opravy kontroly dat a hledání míst podle připomínek k původnímu skillu. Formát dat se nemění.
