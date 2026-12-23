@@ -56,6 +56,39 @@ class Kn:   # malá náhrada za Kniha: jen to, co čtou testované funkce
         return n
 
 
+# PDF pro tiskárnu: vznikne, jen když strany sedí s knihou; prohlížeč nahrazuje zápis HTML do souboru
+zaloha = K_.chrome_pdf, K_.text_pdf, K_.odstran_kotvy
+with tempfile.TemporaryDirectory() as td:
+    hp, out, tisk = (os.path.join(td, f) for f in ("kniha.html", "kniha_x.pdf", "kniha_x_tiskarna.pdf"))
+    open(hp, "w", encoding="utf-8").write("<style>/*styl.css*/</style><body>")
+    videno = []
+
+    def falesny_chrome(h, p):
+        videno.append(open(h, encoding="utf-8").read())
+        shutil.copyfile(h, p)
+
+    K_.chrome_pdf, K_.odstran_kotvy = falesny_chrome, lambda *a: None
+    try:
+        import pymupdf
+        skutecne = pymupdf.open()
+        for _ in range(2):
+            skutecne.new_page(width=216 / 25.4 * 72, height=303 / 25.4 * 72)
+        skutecne.save(os.path.join(td, "s.pdf"))
+        K_.chrome_pdf = lambda h, p: (videno.append(open(h, encoding="utf-8").read()), shutil.copyfile(os.path.join(td, "s.pdf"), p))
+    except ImportError:
+        pymupdf = None
+    knizka = type("X", (), {"strany": {"c-1": 1}})()
+    K_.text_pdf = lambda p: "QQc-1QQ\f\f"
+    if pymupdf:
+        K_.pro_tiskarnu(knizka, hp, out)
+        r = pymupdf.open(tisk)[1].trimbox
+        ok("PDF pro tiskárnu má ořez na A4", [round(x * 25.4 / 72) for x in (r.x0, r.y0, r.width, r.height)] == [3, 3, 210, 297], r)
+        ok("spadávka se připojí až za vlastní styl", "size: 216mm 303mm" in videno[-1].split("/*styl.css*/")[1])
+    K_.text_pdf = lambda p: "\fQQc-1QQ\f"
+    K_.pro_tiskarnu(knizka, hp, out)
+    ok("posunuté strany: PDF pro tiskárnu nevznikne", not os.path.exists(tisk) and len(videno) >= 1)
+K_.chrome_pdf, K_.text_pdf, K_.odstran_kotvy = zaloha
+
 puvodni, K_.zdroj_obrazku = K_.zdroj_obrazku, lambda m: None if "chybi" in m else m
 DOK = [{"img": "foto_hrob_novakovi", "osoby": [4, 5]}, {"img": "foto_oslava", "osoby": [4, 5, 6]}, {"img": "foto_svatba", "osoby": [5, 4]},
        {"img": "foto_v_dilne", "osoby": [4]}, {"img": "Portrét_dedy", "osoby": [4]}, {"img": "krestni_list", "osoby": [4]},

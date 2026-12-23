@@ -83,7 +83,7 @@ Odkaz `[[128]]` v ručně psaném textu se vysází jako „jméno (s. 57)“ se
 
 ```
 python3 -I tools/kniha.py init            # kniha/varianty.json, kniha/texty/{rody,pribehy}/, kniha/obrazky/
-python3 -I tools/kniha.py <varianta>      # → kniha/vystup/kniha_<varianta>.pdf
+python3 -I tools/kniha.py <varianta>      # → kniha/vystup/kniha_<varianta>.pdf a …_tiskarna.pdf (viz Tisk)
 python3 -I tools/kniha.py vse             # všechny varianty
 python3 -I tools/kniha.py <varianta> --bez-pdf    # jen HTML, kniha/vystup/<varianta>/kniha.html
 ```
@@ -193,9 +193,21 @@ Chrome by jinak zmenšil celé PDF (kontrola: velikost písma textu v PDF má b�
 
 ## Tisk
 
-PDF má sudý počet stran, poslední je zadní strana. V tiskárně: A4, oboustranně, kroužková vazba po delší straně,
-papír alespoň 120 g (krémový papír místo tištěného tónu), předěly částí a obálka 250–300 g, obálka s matnou laminací. Před tiskem prolistuj PDF celé: prázdná strana uprostřed
-kapitoly nebo rozdělený rodinný list znamená upravit text nebo `kniha/styl.css`.
+Vzniknou dvě PDF se stejnými stranami (sudý počet, první je obálka, poslední zadní strana):
+
+- `kniha_<varianta>.pdf`: přesně A4, ke čtení a na domácí tiskárnu.
+- `kniha_<varianta>_tiskarna.pdf`: **do tiskárny**. Barva a mapy v něm přesahují ořez o 3 mm (spadávka, strana
+  216 × 303 mm); z prvního by po oříznutí zůstal na tmavých stranách bílý proužek. Barvy jsou v RGB, chce-li tiskárna
+  CMYK, zeptej se, jestli si je převede sama.
+
+Co v tiskárně zadat: A4 na výšku, kroužková vazba po delší straně, oboustranně, barevně, papír aspoň 120 g (kancelářský
+80 g je na tmavé strany slabý), vpředu průhledná fólie, vzadu karton. Příklad: Expresta (expresta.cz, Kovová
+kroužková vazba) tiskne od jednoho kusu, chce spadávku aspoň 2,5 mm a podklady před tiskem zkontroluje (ověřeno
+23. 12. 2026). Jiná tiskárna poslouží stejně.
+
+Do tiskárny PDF nahrává uživatel sám, ty ne. Připomeň mu, že jsou v něm žijící příbuzní a že si tiskárna může podklady
+nechat uložené v zákaznickém účtu. Před objednáním ať PDF prolistuje celé: prázdná strana uprostřed kapitoly nebo
+rozdělený rodinný list znamená upravit text nebo `kniha/styl.css`.
 
 ## Kontrola před předáním
 

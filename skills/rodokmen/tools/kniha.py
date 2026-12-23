@@ -3,7 +3,8 @@
 
 Použití (z kořene projektu):
   python3 -I tools/kniha.py init                        založí kniha/varianty.json a kniha/texty/
-  python3 -I tools/kniha.py <varianta> [<varianta> …]   kniha → kniha/vystup/kniha_<varianta>.pdf
+  python3 -I tools/kniha.py <varianta> [<varianta> …]   kniha → kniha/vystup/kniha_<varianta>.pdf (ke čtení a domácímu
+                                                        tisku) a kniha_<varianta>_tiskarna.pdf (se spadávkou)
   python3 -I tools/kniha.py vse                         všechny varianty
 Volby:
   --bez-pdf       jen HTML (kniha/vystup/<varianta>/kniha.html), rychlá kontrola bez prohlížeče
@@ -2896,6 +2897,25 @@ h3.gen.mensi { font-size: 18pt; margin: 0 0 1.5mm; }
 .poznamky h3 { font: 300 30pt/1.2 KText, serif; color: var(--ink); margin: 0 0 4mm; }
 """
 
+SPAD = 3   # spadávka v mm pro tiskárnu
+# Stejná sazba na papíru o spadávku větším: okraje stránek narostou o SPAD, celostránkové strany dostanou SPAD jako
+# průhledný rámeček (pozadí jde pod ním až na kraj) a obrázky, které sahají k ořezu, se od vazby o kousek zvětší.
+CSS_TISKARNA = f"""
+@page {{ size: {210 + 2 * SPAD}mm {297 + 2 * SPAD}mm; margin: {22 + SPAD}mm {20 + SPAD}mm {30 + SPAD}mm {25 + SPAD}mm;
+  @bottom-right {{ padding-bottom: {SPAD}mm; }} @bottom-left {{ padding-bottom: {SPAD}mm; }}
+  @bottom-right-corner {{ padding-bottom: {SPAD}mm; }} @bottom-left-corner {{ padding-bottom: {SPAD}mm; }} }}
+@page :left {{ margin: {22 + SPAD}mm {25 + SPAD}mm {30 + SPAD}mm {20 + SPAD}mm; }}
+@page plna {{ margin: 0; }}
+.obalka, .predsadka, .predel-c, .otv, .mapa-str, .zadni {{ width: {210 + 2 * SPAD}mm !important;
+  height: {296.9 + 2 * SPAD}mm !important; border: {SPAD}mm solid transparent; overflow: visible; }}
+.orez {{ overflow: clip; overflow-clip-margin: {SPAD}mm; }}
+.pc-vejir {{ bottom: -{SPAD}mm; }}
+.otv-img {{ transform: scale({(163 + SPAD) / 163 + .0005:.4f}); }}
+.otv.vpravo .otv-img {{ transform-origin: left bottom; }} .otv.vlevo .otv-img {{ transform-origin: right bottom; }}
+.mapa-ram {{ transform: scale({(297 + 2 * SPAD) / 297 + .0005:.4f}); }}
+.mapa-str.vpravo .mapa-ram {{ transform-origin: left center; }} .mapa-str.vlevo .mapa-ram {{ transform-origin: right center; }}
+"""
+
 KAPITOLY_VPRAVO = ("c-1", "c-2", "c-3", "c-4", "k-predkove", "k-prilohy")
 
 
@@ -3004,6 +3024,34 @@ def odstran_kotvy(pdf, strany):
     d.save(pdf + ".tmp", garbage=3, deflate=True)
     d.close()
     os.replace(pdf + ".tmp", pdf)
+
+
+def pro_tiskarnu(kn, hp, out):
+    """Druhé PDF se spadávkou. Když by v něm strany vyšly jinak než v knize, raději nevznikne."""
+    cil, hp2 = out[:-4] + "_tiskarna.pdf", hp[:-5] + "_tiskarna.html"
+    if os.path.exists(cil):
+        os.remove(cil)
+    open(hp2, "w", encoding="utf-8").write(open(hp, encoding="utf-8").read().replace("</style>", CSS_TISKARNA + "</style>", 1))
+    chrome_pdf(hp2, cil)
+    os.remove(hp2)
+    txt = text_pdf(cil)
+    if mapa_stran(txt) != kn.strany or pocet_stran(txt) % 2:
+        os.remove(cil)
+        print("  POZOR: PDF pro tiskárnu nevzniklo, se spadávkou se strany posunuly (nejspíš kniha/styl.css mění okraje).")
+        return
+    odstran_kotvy(cil, kn.strany)
+    try:
+        import pymupdf
+        d = pymupdf.open(cil)
+        mm = 72 / 25.4
+        for p in d:
+            w, h = p.mediabox.width, p.mediabox.height
+            p.set_trimbox(pymupdf.Rect(SPAD * mm, SPAD * mm, w - SPAD * mm, h - SPAD * mm))
+        d.saveIncr()
+        d.close()
+    except ImportError:
+        pass   # bez údaje o ořezu ho tiskárna vystředí sama
+    print(f"  → {cil} (A4 se spadávkou {SPAD} mm, pro tiskárnu)")
 
 
 def text_pdf(pdf):
@@ -3132,6 +3180,7 @@ def vyrob(vid, d, jazyk, pdf=True):
     odstran_kotvy(out, kn.strany)
     os.remove(tmp)
     print(f"  → {out} ({pocet_stran(txt)} stran)")
+    pro_tiskarnu(kn, hp, out)
     return kn
 
 

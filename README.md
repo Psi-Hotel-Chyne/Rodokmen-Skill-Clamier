@@ -106,7 +106,9 @@ z dat, takže sedí na konkrétní lidi:
 > a co si z toho dne pamatovala?*
 
 Pro každého čtenáře může být kniha jiná, třeba pro vás a pro vašeho otce. Před tiskem vypíše, co jí chybí, například
-které fotky. PDF na A4 se sestaví u vás v počítači a nikam se nenahrává.
+které fotky. Sestaví se u vás v počítači a nikam se nenahrává. Vzniknou dvě PDF: jedno ke čtení a na domácí tiskárnu,
+druhé se spadávkou, které můžete rovnou poslat do tiskárny (třeba [Expresta](https://www.expresta.cz/krouzkova-vazba-kovova)
+tiskne a váže už od jednoho kusu). Co tam zadat, vám Claude řekne.
 
 ## Jak začít
 
@@ -132,7 +134,7 @@ data i vlastní úpravy zůstanou.
 
 </details>
 
-**Aktuální verze: 1.6.0 (23. 12. 2026).** Opravy z původního skillu jsou převzaté po verzi 0.12.5 včetně. Změny
+**Aktuální verze: 1.7.0 (23. 12. 2026).** Opravy z původního skillu jsou převzaté po verzi 0.12.5 včetně. Změny
 po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
 
 ## Jak to probíhá

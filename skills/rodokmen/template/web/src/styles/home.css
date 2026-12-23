@@ -58,7 +58,9 @@ html[data-viewer] .home .h-cold { display: none; }
   .home .door-map .h-mini { left: 50%; width: 180px; max-width: none; transform: translateX(-50%); }
   /* hero postcard as a band so the three doors reach the first phone screen */
   .home .h-print { height: 168px; overflow: hidden; container-type: inline-size; }
-  .home .h-print-in { transform: translateY(calc(84px - .72 * 100cqw / 1.6)); }
+  .home .h-print-in { transform: translateY(max(156px - 100cqw / 1.6, 84px - .72 * 100cqw / 1.6)); }   /* never past the picture's bottom edge */
+  .home .h-photo .h-print-in { transform: none; }
+  .home .h-photo img { height: 156px; object-fit: cover; object-position: 50% 30%; }   /* a family photo of any shape, faces are near the top */
   .home .h-trust span:last-child { font-size: var(--fs-meta); }
 }
 

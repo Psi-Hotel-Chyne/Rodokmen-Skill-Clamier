@@ -3,6 +3,7 @@
 // desktop, bottom sheet on phones), "show this person's places and moves". Geometry comes from map-core.ts, the
 // code the build used, so nothing jumps when the island starts. Motion follows the tokens.
 import { openPageHtml } from '../lib/open-page';
+import { moveLabel } from '../lib/map-view';
 import { FIT, KX, KY, clampView, fit, geometry, lineColor, placeState, placesOf, radii, routeState, type Cluster, type Geom, type MapData, type MapPlace, type View } from '../lib/map-core';
 
 const root = document.getElementById('mista');
@@ -46,7 +47,7 @@ function start(root: HTMLElement, d: MapData) {
       reliefEl?.setAttribute('x', x.toFixed(1)); reliefEl?.setAttribute('y', y.toFixed(1));
       reliefEl?.setAttribute('width', w.toFixed(1)); reliefEl?.setAttribute('height', h.toFixed(1));
       g.marks.forEach(([mx, my], i) => markBy[i]?.setAttribute('transform', `translate(${mx.toFixed(1)},${my.toFixed(1)})`));
-      g.labels.forEach((l, i) => { const e = labBy[i]; if (!e) return; e.setAttribute('x', l.x.toFixed(1)); e.setAttribute('y', l.y.toFixed(1)); e.setAttribute('text-anchor', l.anchor); });
+      g.labels.forEach((l, i) => { const e = labBy[i]; if (e) moveLabel(e, l); });
       g.arcs.forEach((a, i) => { const e = arcBy[i]; if (!e) return; e.querySelector('.ar-line')!.setAttribute('d', a.d); e.querySelector('.ar-head')!.setAttribute('transform', a.head); });
       if (noteEl && g.note) {
         const { x: nx, y: ny, line: [x1, y1, x2, y2] } = g.note, ln = noteEl.querySelector('.nt-line');

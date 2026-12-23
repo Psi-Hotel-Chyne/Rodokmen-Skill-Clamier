@@ -229,7 +229,7 @@ const relJson = JSON.stringify(addMemRel(relationMap([...lines.map((l) => l.p.sl
         </figure>
       )}
       {uvodFoto && (
-        <figure class="h-postcard">
+        <figure class="h-postcard h-photo">
           <div class="h-print"><span class="h-print-in"><img src={uvodFoto.src} alt={uvodFoto.popis} lang={cz} fetchpriority="high" /></span></div>
           {uvodFoto.popis && <figcaption lang={cz}>{uvodFoto.popis}</figcaption>}
         </figure>

@@ -6,6 +6,22 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 1.7.0 – 23. 12. 2026
+
+**Nové: kniha rovnou do tiskárny**
+- Vedle knihy ke čtení vznikne druhé PDF, `kniha_<varianta>_tiskarna.pdf`, se spadávkou 3 mm. Tmavé strany a mapy v něm
+  přesahují ořez, takže po oříznutí nezůstane bílý proužek. Strany a texty jsou v obou stejné.
+- Claude poradí, co v tiskárně zadat (vazba, papír, desky). PDF tam nahráváte sami.
+
+**Opravy**
+- **Mapa na webu:** jména obcí se po zvětšení okna ani při přiblížení nepřekrývají. Jméno, které se do přehledu nevešlo,
+  se po přiblížení ukáže.
+- **Úvodní stránka na telefonu:** fotka vyplní celý rámeček a neuřízne lidem hlavy.
+- **Ukázková rodina** má na úvodní stránce webu fotku.
+
+**Návody**
+- `kniha.md`: oddíl Tisk říká, které PDF patří do tiskárny a co objednat.
+
 ## 1.6.0 – 23. 12. 2026
 
 **Máš web na Cloudflare s rodinnou otázkou? Aktualizuj projekt a web nasaď znovu.** Bez přihlášení šla zobrazit stránka
