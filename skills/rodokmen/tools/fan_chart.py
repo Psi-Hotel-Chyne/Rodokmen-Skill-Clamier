@@ -53,6 +53,8 @@ def years(y):
     ys = re.findall(r"\d{4}", y)
     if not ys:
         return ""
+    if re.match(r"\*\s*\?\s*[–-]", y):   # „* ? – po 1750“: rok patří životu nebo úmrtí, narození neznáme
+        y = y[1:].strip()
     if y.startswith("*"):
         # „* 1826“, „* asi 1700“, „* asi 1652–1657“ (rozmezí narození) → jen narození, odhad se značkou ≈;
         # „* asi 1633 – † 1716“ (za pomlčkou úmrtí) → celý život jako „≈1633–1716“

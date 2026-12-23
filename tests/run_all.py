@@ -31,6 +31,7 @@ SKRIPTY = {
     "tests/kontrola/test_cisla.py": ["skills/rodokmen/tools/kontrola.py"],
     "tests/kontrola/test_denik.py": [],
     "tests/kontrola/test_pohlavi.py": ["skills/rodokmen/tools/kontrola.py"],
+    "tests/kontrola/test_retez.py": ["skills/rodokmen/tools/kontrola.py"],
     "tests/kramerius/test_kramerius.py": [],
     "tests/mapa/test_mapa.py": [],
     "tests/mapa/test_sloupce.py": ["skills/rodokmen/tools"],

@@ -153,11 +153,19 @@ RODINA = re.compile(rf"\b(?:a|matka)\s+{_JMENO}(?:\s+{_JMENO}){{0,3}}{_Q}(?:\s+r
 NEVESTA = re.compile(rf"(^×[^,;()]*\(ze?\s+[^()]+\)(?=\s+{_JMENO}))|(?<!ženich ){_Z}")
 
 
+# Kmotr, svědek ani oddávající není osoba sama („kmotr Jan Kolář z Lhoty“). Vynechá se text do středníku, do konce závorky,
+# ve které stojí, nebo do místa, kde se údaj vrací k osobě („…, později žil v Hořicích“, „…, zemřel v Lhotě“).
+_ZPET = (r"[,.]\s*(?:a\s+)?(?:(?:později|potom|pak|poté|nato|sám|sama|od\s+(?:roku|r\.)\s*\d+)\s+(?:\w+\s+){0,2})?"
+         r"(?:žil|bydlel|bydlí|přiš|odeš|přesídl|přestěh|pracoval|slouž|hospoda|koupil|zemřel)")
+KOLEM_ZAPISU = re.compile(r"(?i)\b(?:kmot[rř]|svěd(?:ek|k|ci|čil)|oddal(?!i\s+se\b)|oddáva|(?:po)?křtil)"
+                          rf"(?:\([^()]*\)|[^;()])*?(?={_ZPET}|[;)]|$)")
+
+
 def vlastni_text(fakty, muz):
-    """Údaje osoby bez rodných obcí matky (a u muže bez obce nevěsty ve sňatku) – z toho se hledají obce na mapu."""
+    """Údaje osoby bez obcí kmotrů a svědků, bez rodných obcí matky (a u muže bez obce nevěsty ve sňatku) – z toho se hledají obce na mapu."""
     out = []
     for f in fakty:
-        f = RODINA.sub("", f)
+        f = KOLEM_ZAPISU.sub("", RODINA.sub("", f))
         if muz:   # jen sňatek až do středníku; „ženich ze …“ je muž sám
             # a „× 1653 Rakovník (ze Šanova) Justýna“ – závorka před jménem nevěsty – je také původ ženicha
             f = re.sub(r"×[^;]*", lambda m: NEVESTA.sub(lambda n: n.group(1) or "", m.group()), f)

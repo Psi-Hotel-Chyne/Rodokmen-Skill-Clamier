@@ -36,6 +36,10 @@ PRIKLADY = [
     ("1707–před 1753", "1707–před 1753"),
     ("* 1700 – †", "* 1700"),                  # úmrtí bez roku: zůstane značka narození, obě kopie stejně
     ("* 1700 – † ?", "* 1700"),
+    ("* ? – po 1750", "žil 1750"),             # dřív ve vějíři „* 1750“: rok, kdy žil, vypadal jako narození
+    ("* ? – před 1750", "† před 1750"),
+    ("* ? – † 1750", "† 1750"),
+    ("* ? 1750", "* 1750"),                    # otazník patří roku narození, ne neznámému narození
 ]
 
 chyby = 0
@@ -52,6 +56,9 @@ for modul in ("export_web", "fan_chart"):
 import export_struktura   # životní data na webu: úmrtí z tvaru „* … – † …“ se nesmí ztratit
 nar, um = export_struktura.parse_years_field("* asi 1633 – † 1716")
 ok = (nar["y"], nar["q"], um["y"]) == (1633, "approx", 1716) and export_struktura.parse_years_field("* asi 1652–1657")[1] is None
+for vstup, q in (("* ? – po 1750", "after"), ("* ? – † 1750", "exact")):   # narození neznámé, druhý rok je úmrtí
+    n2, u2 = export_struktura.parse_years_field(vstup)
+    ok = ok and n2 is None and u2 is not None and (u2["y"], u2["q"]) == (1750, q)
 chyby += not ok
 print(("OK   " if ok else "CHYBA ") + f"export_struktura.parse_years_field: {nar}, {um}")
 print("\nVšechno prošlo." if not chyby else f"\n{chyby} CHYB")

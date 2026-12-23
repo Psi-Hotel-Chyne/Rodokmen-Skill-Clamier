@@ -118,6 +118,8 @@ def parse_years_field(y):
     y = (y or "").strip()
     if not y or y == "?":
         return None, None
+    if re.match(r"\*\s*\?\s*[–-]", y):   # „* ? – po 1750“: narození neznáme
+        y = y[1:].strip()
     if y.startswith("*"):   # „* asi 1633 – † 1716“ = celý život; „* asi 1652–1657“ = rozmezí narození
         birth, dash, death = y[1:].partition("–")
         if dash and re.search(r"†.*\d{4}", death):
@@ -127,7 +129,7 @@ def parse_years_field(y):
         return None, parse_date(y[1:])[0]
     head, dash, tail = y.partition("–")
     birth = None if head.strip() in ("", "?") else parse_date(head)[0]
-    death = None if not dash or tail.strip() in ("", "?") else parse_date(tail)[0]
+    death = None if not dash or tail.strip() in ("", "?") else parse_date(tail.replace("†", ""))[0]
     return birth, death
 
 
