@@ -231,7 +231,7 @@
 }
 
 /* 768 to 1040 px: the chart keeps at least 900 px and scrolls sideways, labels stay put (the sticky axis scrolls away here) */
-.doby .tl-chart.scrolls { overflow-x: auto; }
+.doby .tl-chart.scrolls { overflow-x: auto; overflow-y: hidden; }
 .doby .tl-chart.scrolls .tl-stick, .doby .tl-chart.scrolls .tl-eras, .doby .tl-chart.scrolls .tl-main { width: calc(var(--lab) + var(--ppy) * var(--span, 260)); }
 .doby .tl-chart.scrolls .tl-stick { position: static; }
 .doby .tl-chart.scrolls .tl-lab { position: sticky; left: 0; z-index: 8; background: var(--paper); }
