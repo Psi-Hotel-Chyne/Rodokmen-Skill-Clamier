@@ -6,6 +6,27 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 1.5.3 – 23. 12. 2026
+
+**Máš web na Cloudflare s rodinnou otázkou? Aktualizuj projekt a web nasaď znovu.** Bez přihlášení šla zobrazit stránka
+404 i s oknem „Kdo jsi?“, ve kterém jsou jména a roky narození žijících. **Díky: Clamier (Psi-Hotel-Chyne)** za přesná
+hlášení a opravy, ze kterých tahle verze vychází (#4, #5, #6, #7).
+
+**Opravy**
+- **Brána na Cloudflare:** když na webu chybí soubor, který jde otevřít bez přihlášení (nejčastěji nepovinný obrázek
+  `dvere/pohlednice.webp`), odpoví brána jen „Not found“. Kdo nemůže web hned nasadit znovu, ať zatím ten obrázek přidá
+  (#4).
+- **Zápisy:** sčítání, rejstřík a jiný pramen (druh S, I, J) mají na webu svůj název a značku. Dřív kvůli nim web nešel
+  sestavit (#5).
+- **Hlavička:** na tabletu na výšku už nepřetéká, z názvu webu tam zůstane ikona. Dlouhý název se zkrátí s „…“ (#6).
+- **GEDCOM** (#7): měsíc římskou číslicí („před XI 1834“) je datum, ne místo. „† 1954, pohřben v Holicích“ nezapíše
+  Holice jako místo úmrtí. U sňatku se neztratí text za středníkem.
+- **Plakát vějíře:** z „* ? – po 1750“ už není „* 1750“, jako by to byl rok narození (#7).
+- **Mapa:** obec kmotra, svědka a oddávajícího se osobě nepočítá (#7).
+- **`kontrola.py`** (#7) vypíše doložené předky, kteří k výchozí osobě vedou přes osobu jen pravděpodobnou. Měsíc slovem
+  ve sňatku („× květen 1789 Marie Malá“) už nebere jako místo.
+- **`mista.py`** hledá novou obec na Slovensku, když tam leží většina míst projektu (#7).
+
 ## 1.5.2 – 23. 12. 2026
 
 Strom už nemá políčka beze jména a obrázky se otevírají klidně. Projekt aktualizuj a web znovu sestav.
