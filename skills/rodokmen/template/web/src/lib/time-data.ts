@@ -1,6 +1,6 @@
 // The timeline's data from structured export fields only: birth/death Datum,
 // event years, records (kind, year, people). TPerson is also the page's JSON slice for the browser (alive()).
-import { site, type Person, type RecordEntry } from './site';
+import { isLifeRecord, site, type Person, type RecordEntry } from './site';
 import { who } from './people';
 import { EVENTS, refSlug, type EraEvent } from './eras';
 import { link } from './links';
@@ -32,7 +32,7 @@ export function ownRecords(p: Person): RecordEntry[] {
   const my = p.events.find((e) => e.type === 'marriage' && (e.date?.y || e.years?.length));
   const marriageY = my?.date?.y ?? my?.years?.[0];
   return site.records.filter((r) => {
-    if (!r.y || r.kind === 'G') return false;   // land books are not life events
+    if (!r.y || !isLifeRecord(r.kind)) return false;   // land books, censuses and indexes are not life events
     const subj = r.kind === 'O' ? r.people.slice(0, 2) : r.people.slice(0, 1);
     if (!subj.includes(p.slug)) return false;
     if (r.kind === 'N') return !b || Math.abs(b.y - r.y) <= 1;
