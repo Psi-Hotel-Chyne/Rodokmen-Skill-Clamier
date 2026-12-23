@@ -16,7 +16,7 @@ env:
 
 jobs:
   nastroje:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04   # ImageMagick 7 (magick), starší Ubuntu má jen 6
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -44,10 +44,13 @@ jobs:
           sudo apt-get install -y -qq imagemagick poppler-utils
           python -m pip install --quiet pytest numpy Pillow
       - name: Testy nástrojů
-        run: python -I -X utf8 tests/run_all.py ${{ matrix.cast }}
+        run: |
+          set -o pipefail
+          python -I -X utf8 tests/run_all.py ${{ matrix.cast }} 2>&1 | tee vypis.txt || {
+            grep -A12 '^FAIL' vypis.txt | cut -c1-300 | head -60 | awk '{printf "%s%%0A", $0} END {print ""}' | sed 's/^/::error::/'; exit 1; }
 
   web:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04   # ImageMagick 7 (magick), starší Ubuntu má jen 6
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -70,4 +73,6 @@ jobs:
           npm ci --ignore-scripts
           npm run data
           npm run build
-          npm test
+          set -o pipefail
+          npm test 2>&1 | tee vypis.txt || {
+            grep -E -A14 '^ *not ok|✖' vypis.txt | cut -c1-300 | head -60 | awk '{printf "%s%%0A", $0} END {print ""}' | sed 's/^/::error::/'; exit 1; }
