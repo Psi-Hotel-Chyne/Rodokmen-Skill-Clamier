@@ -283,15 +283,33 @@ SIDE = [
 ]
 
 ISSUES = [
- ("Odkud přišel Jakub Novák do Ostřetína?", "Otevřené: jeho křest je starší než ostřetínské matriky (1690); zkusit soupis poddaných 1651 a berní rulu."),
- ("Kdo byl otec Rozálie Křížové (1879)?", "Otevřené: v matrice Proseče je zapsána jako nemanželská, otec neuveden ani dodatečně."),
- ("Kdy se narodil Václav Hrubý (1841)?", "Hypotéza: podle věku v zápisu úmrtí 1841; ve Vysokém Mýtě 1839–1843 zatím nenalezen."),
- ("Byl mlýn ve Slatiňanech Kučerův už před rokem 1773?", "Otevřené: gruntovní knihy panství Slatiňany (SOA Zámrsk) – do archivu."),
+ ("Odkud přišel kovář Jakub Novák do Ostřetína? Jeho křest je starší než ostřetínské matriky.", "Otevřené: jeho křest je starší než ostřetínské matriky (1690); zkusit soupis poddaných 1651 a berní rulu."),
+ ("Kdo byl tatínek Rozálie Křížové? V matrice je jen jméno její maminky.", "Otevřené: v matrice Proseče je zapsána jako nemanželská, otec neuveden ani dodatečně."),
+ ("Kdy se přesně narodil Václav Hrubý? Známe jen jeho věk ze zápisu o úmrtí.", "Hypotéza: podle věku v zápisu úmrtí 1841; ve Vysokém Mýtě 1839–1843 zatím nenalezen."),
+ ("Mleli Kučerovi ve Slatiňanech už před rokem 1773? Starší gruntovní knihy zatím nikdo neprošel.", "Otevřené: gruntovní knihy panství Slatiňany (SOA Zámrsk) – do archivu."),
 ]
 
 HYPOTEZY = [
  dict(rod=8, nadpis="Hypotéza: Novákové z Býště", text="V soupisu poddaných 1651 je v Býšti kovář Jiřík Novák s malým synem Jakubem – mohl to být náš nejstarší Jakub. Jen shoda jména, řemesla a doby.",
       polozky=[("Jiřík Novák", "kovář v Býšti, soupis poddaných 1651"), ("Jakub", "jeho syn, 1651 „2 léta“")], zaznamy=[]),
+]
+
+# Žijící příbuzní pro „Naše rodina dnes“ a „Kdo jsi?“ (jen tato pole; nezletilí jen křestní jméno). Ukázka.
+ZIJICI = [
+ dict(id="eva", n="Eva Nováková", y=1983, sex="F", rodice=[2, 3]),
+ dict(id="ema", n="Ema", sex="F", minor=True, rodice=[1]),
+]
+
+# Zemřelí příbuzní mimo přímou linii s vlastní stránkou. Ukázka: druhý manžel babičky Anny.
+PARTNERI = [
+ dict(id="bohumil", n="Bohumil Malý", y="1930–2012", sex="M", partner=7,
+      f=["* 1930 Pardubice", "× 2001 Chrudim, Anna Šimková", "† 2012 Chrudim"],
+      t="Druhý manžel babičky Anny. Vnoučata ho znala jako dědečka.\n\nByl strojník v cukrovaru."),
+]
+
+# Slovo, kterým jeden divák oslovuje jednoho příbuzného (jen se souhlasem dotčených). Ukázka.
+OSLOVENI = [
+ dict(divak=1, koho="bohumil", cs="dědeček", en="grandfather"),
 ]
 
 SAME = {}

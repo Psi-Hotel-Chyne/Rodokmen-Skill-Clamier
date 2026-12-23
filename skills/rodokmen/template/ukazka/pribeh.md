@@ -1,6 +1,7 @@
 ---
 title: Příběh Nováků
 lead: Jedenáct generací kovářů – z Ostřetína do Holic a z kovárny až k železnici. (Ukázka – vymyšlená rodina.)
+rod: 8
 ---
 
 ## Kovář Jakub a dům čp. 15
@@ -13,7 +14,7 @@ Kovárna v domě čp. 15 pak přešla na Jiřího a po něm na [Matěje](/osoba/
 Matějův syn [Václav](/osoba/vaclav-novak-1758/) by kovárnu v Ostřetíně nedostal, protože měl staršího bratra.
 V roce 1786 se proto oženil s [Kateřinou Ryšavou](/osoba/katerina-rysava-1764/), jedinou dcerou holického kováře
 [Jakuba Ryšavého](/osoba/jakub-rysavy-1730/). Jakub zemřel o tři roky později a kovárna v Holicích čp. 112 zůstala Václavovi.
-Novákové tu pak byli dalších 158 let.
+Novákovi tu pak byli dalších 158 let.
 
 ## Cholera a nový začátek
 [Josef Novák](/osoba/josef-novak-1791/) zemřel v roce 1855 při epidemii cholery, která tehdy prošla celým Pardubickem.

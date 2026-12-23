@@ -4,28 +4,32 @@
   "dotaz": "Holice, Česko",
   "lat": 50.0663,
   "lon": 15.9859,
-  "osm": "Holice, okres Pardubice, Pardubický kraj, 534 01, Česko"
+  "osm": "Holice, okres Pardubice, Pardubický kraj, 534 01, Česko",
+  "v": "v Holicích"
  },
  "Dolní Roveň": {
   "re": "Dolní Rov",
   "dotaz": "Dolní Roveň, Česko",
   "lat": 50.0293,
   "lon": 15.9677,
-  "osm": "Dolní Roveň, okres Pardubice, Pardubický kraj, 533 71, Česko"
+  "osm": "Dolní Roveň, okres Pardubice, Pardubický kraj, 533 71, Česko",
+  "v": "v Dolní Rovni"
  },
  "Horní Roveň": {
   "re": "Horní Rov",
   "dotaz": "Horní Roveň, Česko",
   "lat": 50.0257,
   "lon": 15.9956,
-  "osm": "Horní Roveň, Dolní Roveň, okres Pardubice, Pardubický kraj, 533 71, Česko"
+  "osm": "Horní Roveň, Dolní Roveň, okres Pardubice, Pardubický kraj, 533 71, Česko",
+  "v": "v Horní Rovni"
  },
  "Ostřetín": {
   "re": "Ostřetín",
   "dotaz": "Ostřetín, Česko",
   "lat": 50.0447,
   "lon": 16.0303,
-  "osm": "Ostřetín, okres Pardubice, Pardubický kraj, Česko"
+  "osm": "Ostřetín, okres Pardubice, Pardubický kraj, Česko",
+  "v": "v Ostřetíně"
  },
  "Horní Ředice": {
   "re": "Ředic",
@@ -74,14 +78,16 @@
   "dotaz": "Vysoké Mýto, Česko",
   "lat": 49.9535,
   "lon": 16.1616,
-  "osm": "Vysoké Mýto, okres Ústí nad Orlicí, Pardubický kraj, 566 01, Česko"
+  "osm": "Vysoké Mýto, okres Ústí nad Orlicí, Pardubický kraj, 566 01, Česko",
+  "v": "ve Vysokém Mýtě"
  },
  "Choceň": {
   "re": "Choce[ňn]",
   "dotaz": "Choceň, Česko",
   "lat": 50.0011,
   "lon": 16.224,
-  "osm": "Choceň, okres Ústí nad Orlicí, Pardubický kraj, Česko"
+  "osm": "Choceň, okres Ústí nad Orlicí, Pardubický kraj, Česko",
+  "v": "v Chocni"
  },
  "Zámrsk": {
   "re": "Zámrsk",
@@ -102,14 +108,16 @@
   "dotaz": "Chrudim, Česko",
   "lat": 49.9511,
   "lon": 15.7948,
-  "osm": "Chrudim, okres Chrudim, Pardubický kraj, Česko"
+  "osm": "Chrudim, okres Chrudim, Pardubický kraj, Česko",
+  "v": "v Chrudimi"
  },
  "Hlinsko": {
   "re": "Hlinsk",
   "dotaz": "Hlinsko, Česko",
   "lat": 49.7626,
   "lon": 15.9073,
-  "osm": "Hlinsko, okres Chrudim, Pardubický kraj, Česko"
+  "osm": "Hlinsko, okres Chrudim, Pardubický kraj, Česko",
+  "v": "v Hlinsku"
  },
  "Nasavrky": {
   "re": "Nasavr",
@@ -130,7 +138,8 @@
   "dotaz": "Slatiňany, Česko",
   "lat": 49.9212,
   "lon": 15.8133,
-  "osm": "Slatiňany, okres Chrudim, Pardubický kraj, 538 21, Česko"
+  "osm": "Slatiňany, okres Chrudim, Pardubický kraj, 538 21, Česko",
+  "v": "ve Slatiňanech"
  },
  "Třemošnice": {
   "re": "Třemošnic",
@@ -158,7 +167,8 @@
   "dotaz": "Luže, Česko",
   "lat": 49.8934,
   "lon": 16.0284,
-  "osm": "Luže, okres Chrudim, Pardubický kraj, 538 54, Česko"
+  "osm": "Luže, okres Chrudim, Pardubický kraj, 538 54, Česko",
+  "v": "v Luži"
  },
  "Litomyšl": {
   "re": "Litomyšl",
@@ -179,6 +189,7 @@
   "dotaz": "Pardubice, Česko",
   "lat": 50.0386,
   "lon": 15.7791,
-  "osm": "Pardubice, okres Pardubice, Pardubický kraj, Česko"
+  "osm": "Pardubice, okres Pardubice, Pardubický kraj, Česko",
+  "v": "v Pardubicích"
  }
 }

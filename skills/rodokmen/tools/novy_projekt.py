@@ -2,7 +2,11 @@
 """Založí nový projekt rodokmenu ze šablony skillu.
 
 Použití: python3 <skill>/tools/novy_projekt.py <cílová složka> [--ukazka] [--hlidac | --bez-hlidace] [--codex]
-  --ukazka        nakopíruje i vymyšlená ukázková data (rodina Novákových), aby šel web hned vyzkoušet
+       python3 <skill>/tools/novy_projekt.py <složka projektu> --jen-nastroje
+  --jen-nastroje  aktualizuje jen tools/ (stejné tříčestné sloučení, vlastní úpravy zůstanou) a .skill_verze; web/ a data
+                  nechá beze změny – pro projekt s vlastním webem, který šablona nemá přepsat; jen pro existující projekt
+  --ukazka        nakopíruje i vymyšlená ukázková data (rodina Novákových) s reliéfem a mapami domů, aby šel web
+                  hned vyzkoušet bez sítě
   --codex         povolí Codexu v projektu síť a zápis do společných složek (.codex/config.toml)
   --hlidac        zapne hlídač sítě (hook v .claude/settings.json, tools/hlidac_site.py): zamítne příkazy,
                   které jdou na web archivu mimo brzdu tools/slusne.py; --bez-hlidace ho vypne
@@ -416,6 +420,21 @@ def zkontroluj_verzi(dst):
                  "ke starší verzi, proto nic neměním. Aktualizujte nejdřív skill (README, část Aktualizace) a pak to zkuste znovu.")
 
 
+def ukazka_webu(src, sablona_webu, web, dst):
+    """Reliéf a mapy domů ukázky (síť netřeba). Až po aktualizaci webu: soubor šablony (relief.json) nahradí, jen
+    když je v projektu beze změny, aby vlastní build_relief.py ani jiná úprava nepřišla vniveč."""
+    if not os.path.isdir(src):
+        return
+    for rel in soubory(src):
+        new, out, sab = os.path.join(src, rel), os.path.join(web, rel), os.path.join(sablona_webu, rel)
+        if mimo(dst, out) or kolize(dst, out):
+            continue
+        if os.path.lexists(out) and not (os.path.isfile(sab) and os.path.isfile(out) and not os.path.islink(out)
+                                         and lf(cti(out)) == lf(cti(sab))):
+            continue
+        zapis(out, cti(new), new)
+
+
 def main():
     if len(sys.argv) < 2 or sys.argv[1].startswith("-"):
         sys.exit(__doc__)
@@ -425,21 +444,45 @@ def main():
         if not cesty:
             sys.exit(__doc__)
         sys.exit(0 if all([vyresit(dst, c) for c in cesty]) else 1)
+    jen_nastroje = "--jen-nastroje" in sys.argv
+    if jen_nastroje and not os.path.isfile(os.path.join(dst, "data", "STAV.md")):
+        sys.exit(f"CHYBA: {dst} není existující projekt rodokmenu (chybí data/STAV.md); --jen-nastroje ho nezaloží.")
     zkontroluj_verzi(dst)
-    demo = "--ukazka" in sys.argv
+    demo = "--ukazka" in sys.argv and not jen_nastroje
     os.makedirs(dst, exist_ok=True)
-    copy_tree(os.path.join(SKILL, "template", "ukazka" if demo else "data"), os.path.join(dst, "data"))
+    if not jen_nastroje:
+        copy_tree(os.path.join(SKILL, "template", "ukazka" if demo else "data"), os.path.join(dst, "data"))
     if demo:
         for sub in ("vyrezy", "zdroje"):
             src = os.path.join(SKILL, "template", "ukazka_" + sub)
             if os.path.isdir(src):
                 copy_tree(src, os.path.join(dst, sub))
+        src = os.path.join(SKILL, "template", "ukazka_kniha")   # mapové podklady knihy, aby ukázka nepotřebovala síť
+        if os.path.isdir(src):
+            copy_tree(src, os.path.join(dst, "kniha", "podklady"))
     zaloha = os.path.join(dst, "pracovni", "zaloha_" + time.strftime("%Y%m%d-%H%M%S"))
     vysl = {k: [] for k in ("prepsano", "zalohovano", "slouceno", "ponechano", "smazano", "odstraneno", "konflikt")}
     stary = not os.path.isdir(os.path.join(dst, SABLONA))   # projekt ze starší verze (nebo nový)
     cek = nacti_cekajici(dst)
     sablona_webu = os.path.join(SKILL, "template", "web")
-    aktualizuj(sablona_webu, dst, "web", sorted(soubory(sablona_webu)), zaloha, vysl, stary, cek)
+    web = os.path.join(dst, "web")
+    novy_web = None
+    if not jen_nastroje and os.path.isfile(os.path.join(web, "package.json")) and not os.path.exists(os.path.join(web, "brana", "worker.js")):
+        # Web ze starší šablony: nový web je jiný celý, slučovat soubory nemá smysl. Starý jde celý do zálohy
+        # (i s vlastními úpravami), nový se nakopíruje čistý. Data v data/ zůstávají, web si je vezme sám.
+        novy_web = os.path.join(zaloha, "web_stary")
+        os.makedirs(zaloha, exist_ok=True)
+        shutil.move(web, novy_web)
+        shutil.rmtree(os.path.join(dst, SABLONA, "web"), ignore_errors=True)
+    if not jen_nastroje:
+        aktualizuj(sablona_webu, dst, "web", sorted(soubory(sablona_webu)), zaloha, vysl, stary and not novy_web, cek)
+    if novy_web:
+        print("Web: nový rodinný web (Strom, Příběhy, Místa, Archiv, Kdo jsi?, Doplnit) nahradil starý. Starý web i s vlastními\n"
+              f"  úpravami je v {novy_web}; vlastní úpravy vzhledu je potřeba udělat znovu (reference/web.md). Data zůstala.\n"
+              "  Ve web/ spusť npm install, pak npm run nahled. Nasazení: reference/web.md (Cloudflare má novou bránu;\n"
+              "  na Netlify web znovu propoj: npx netlify-cli link).")
+    if demo:
+        ukazka_webu(os.path.join(SKILL, "template", "ukazka_web"), sablona_webu, web, dst)
     tools = os.path.join(dst, "tools")
     os.makedirs(tools, exist_ok=True)
     nastroje = sorted(f for f in os.listdir(os.path.join(SKILL, "tools"))
@@ -452,16 +495,32 @@ def main():
             data = cti(p)
             if b"\r\n" in data:
                 zapis(p, data.replace(b"\r\n", b"\n"))
-    for d in ("vyrezy", "zdroje", "dokumenty", "pracovni"):
-        os.makedirs(os.path.join(dst, d), exist_ok=True)
-    os.makedirs(os.path.join(dst, ".claude"), exist_ok=True)
-    for name in ("CLAUDE.md", "AGENTS.md", ".gitignore", ".gitattributes", "poznamky_pro_skill.md", os.path.join(".claude", "launch.json")):
-        out = os.path.join(dst, name)
-        if not os.path.lexists(out) and not mimo(dst, out) and not kolize(dst, out):   # ne přes odkaz mimo projekt
-            copy(os.path.join(SKILL, "template", name), out)
-    nastaveni(dst, True if "--hlidac" in sys.argv else False if "--bez-hlidace" in sys.argv else None)
-    if "--codex" in sys.argv:
-        nastaveni_codex(dst)
+    if not jen_nastroje:
+        for d in ("vyrezy", "zdroje", "dokumenty", "pracovni"):
+            os.makedirs(os.path.join(dst, d), exist_ok=True)
+        os.makedirs(os.path.join(dst, ".claude"), exist_ok=True)
+        for name in ("CLAUDE.md", "AGENTS.md", ".gitignore", ".gitattributes", "poznamky_pro_skill.md", os.path.join(".claude", "launch.json")):
+            out = os.path.join(dst, name)
+            if not os.path.lexists(out) and not mimo(dst, out) and not kolize(dst, out):   # ne přes odkaz mimo projekt
+                copy(os.path.join(SKILL, "template", name), out)
+        nahled = os.path.join(dst, ".claude", "launch.json")   # do 1.4.2 měl špatný port
+        stary = {"version": "0.0.1", "configurations": [{"name": "web", "runtimeExecutable": "npm",
+                 "runtimeArgs": ["--prefix", "web", "run", "dev"], "port": 4321}]}
+        try:
+            if json.loads(cti(nahled)) == stary and not mimo(dst, nahled):
+                copy(os.path.join(SKILL, "template", ".claude", "launch.json"), nahled)
+        except (OSError, ValueError):
+            pass
+        pisma = os.path.join(SKILL, "template", "kniha", "pisma")   # písma tištěné knihy (tools/kniha.py), OFL
+        if os.path.isdir(pisma):
+            for name in sorted(os.listdir(pisma)):
+                out = os.path.join(dst, "kniha", "pisma", name)
+                if not os.path.lexists(out) and not mimo(dst, out) and not kolize(dst, out):
+                    os.makedirs(os.path.dirname(out), exist_ok=True)
+                    copy(os.path.join(pisma, name), out)
+        nastaveni(dst, True if "--hlidac" in sys.argv else False if "--bez-hlidace" in sys.argv else None)
+        if "--codex" in sys.argv:
+            nastaveni_codex(dst)
     if not kolize(dst, os.path.join(dst, ".skill_verze")):   # SKILL.md podle něj nabídne aktualizaci; odkaz nahradí
         zapis(os.path.join(dst, ".skill_verze"), cti(os.path.join(SKILL, "VERZE")))
     print("Projekt připraven:", dst)

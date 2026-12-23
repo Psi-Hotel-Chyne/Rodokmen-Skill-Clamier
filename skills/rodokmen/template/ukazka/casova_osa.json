@@ -1,0 +1,109 @@
+{
+ "nadpis": "Doby a události",
+ "uvod": [
+  "Ukázka: vymyšlená rodina. Ve skutečném projektu patří každý údaj ke zdroji."
+ ],
+ "jak_cist": "Velké dějiny, okamžiky z matrik a střípky z kronik.",
+ "epochy": [],
+ "zdroje": [],
+ "udalosti": [
+  {
+   "epocha": "robota",
+   "d": "1781-11-01",
+   "typ": "dejiny",
+   "nadpis": "Zrušení nevolnictví",
+   "text": "Patent Josefa II. dovolil poddaným stěhovat se, ženit se a dávat děti na řemeslo bez svolení vrchnosti. Robota ale zůstala.",
+   "zdroj": "Obecné dějiny"
+  },
+  {
+   "epocha": "robota",
+   "d": "1786",
+   "typ": "rodina",
+   "nadpis": "Kovář se přiženil do Holic",
+   "text": "Václav Novák z Ostřetína si vzal Kateřinu Ryšavou, jedinou dceru holického kováře, a s ní i kovárnu čp. 112.",
+   "zdroj": "Matrika oddaných Holice (ukázka)"
+  },
+  {
+   "epocha": "robota",
+   "d": "1845-08-20",
+   "typ": "dejiny",
+   "nadpis": "Železnice přes Pardubice",
+   "text": "Po nové trati z Olomouce do Prahy projel přes Choceň a Pardubice první vlak.",
+   "zdroj": "Obecné dějiny"
+  },
+  {
+   "epocha": "robota",
+   "d": "1848-09-07",
+   "typ": "dejiny",
+   "nadpis": "Konec roboty",
+   "text": "Říšský sněm zrušil robotu a poddanství. Sedláci začali hospodařit jen pro sebe.",
+   "zdroj": "Obecné dějiny"
+  },
+  {
+   "epocha": "robota",
+   "d": "1855-08",
+   "typ": "rodina",
+   "nadpis": "Cholera v Holicích",
+   "text": "V srpnu 1855 zemřel v Holicích na choleru kovář Josef Novák a s ním i dva sourozenci jeho syna Jana.",
+   "zdroj": "Matrika zemřelých Holice (ukázka)"
+  },
+  {
+   "epocha": "skola",
+   "d": "1866-07-03",
+   "typ": "dejiny",
+   "nadpis": "Bitva u Hradce Králové",
+   "text": "Rozhodující bitva prusko-rakouské války. Vojska táhla přes východní Čechy a s nimi cholera.",
+   "zdroj": "Obecné dějiny"
+  },
+  {
+   "epocha": "valka",
+   "d": "1916",
+   "typ": "rodina",
+   "nadpis": "Padl u Doberdò",
+   "text": "Václav Novák, mladší bratr pradědečka Jana, padl na italské frontě. Bylo mu sotva dvacet.",
+   "zdroj": "Matrika zemřelých Holice (ukázka)"
+  },
+  {
+   "epocha": "republika",
+   "d": "1919-06-20",
+   "typ": "rodina",
+   "nadpis": "Svatba v Holicích",
+   "text": "Jan Novák si vzal Josefu Pokornou z Dolní Rovně.",
+   "zdroj": "Matrika oddaných Holice (ukázka)"
+  },
+  {
+   "epocha": "republika",
+   "d": "1923-05",
+   "typ": "rodina",
+   "nadpis": "Těžký rok v Luži",
+   "text": "V březnu zemřela Františka Vondráčková a v květnu i její muž Josef. Dceři Marii bylo osmnáct.",
+   "zdroj": "Matrika zemřelých Luže (ukázka)"
+  },
+  {
+   "epocha": "republika",
+   "d": "1925",
+   "typ": "rodina",
+   "nadpis": "Svatba v Chrudimi",
+   "text": "Železničář Antonín Dvořák si vzal mlynářovu dceru Františku Kučerovou ze Slatiňan.",
+   "zdroj": "Matrika oddaných Chrudim (ukázka)"
+  },
+  {
+   "epocha": "republika",
+   "d": "1928",
+   "typ": "kus",
+   "nadpis": "Nová silnice",
+   "zije": true,
+   "text": "Obecní kronika píše o nové dlážděné silnici kolem kovárny.",
+   "citat": "Silnice jest nyní dlážděna až ke kovárně.",
+   "zdroj": "Kronika obce (ukázka)"
+  },
+  {
+   "epocha": "valka",
+   "d": "1944",
+   "typ": "rodina",
+   "nadpis": "Výheň vyhasla",
+   "text": "Zemřel {8} a kovárnu čp. 112 už nikdo nepřevzal. Novákovi v ní kovali 158 let.",
+   "zdroj": "Matrika zemřelých Holice (ukázka)"
+  }
+ ]
+}

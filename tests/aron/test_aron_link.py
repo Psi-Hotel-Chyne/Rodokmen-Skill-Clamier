@@ -108,6 +108,11 @@ try:
     check("--opravit nenechá dočasné soubory", not [n for n in os.listdir(data) if n.endswith(".tmp")], os.listdir(data))
     kod, out = odkazy()
     check("druhý běh: nic k opravě", kod == 0 and "na jiný snímek 0" in out and "k opravě" not in out, out)
+    osoby = os.path.join(data, "osoby.py")
+    with open(osoby, "w", encoding="utf-8", newline="") as f:
+        f.write(f'P = {{1: dict(note="{stary}")}}\n')
+    odkazy("--opravit")
+    check("--opravit opraví i odkaz v osoby.py", open(osoby, encoding="utf-8").read() == f'P = {{1: dict(note="{nove}")}}\n')
     kod, out = odkazy("--opravt")
     check("odkazy s neznámým argumentem skončí s použitím", kod != 0 and "Použití: aron_img.py odkazy [--opravit]" in out, out)
     cil = os.path.join(tmp, "cil.md")

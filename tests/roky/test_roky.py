@@ -19,6 +19,9 @@ def nacti(jmeno):
     exec(compile(ast.Module(body=[fn], type_ignores=[]), jmeno, "exec"), ns)
     return types.SimpleNamespace(years=ns["years"])
 
+# Matrika na webu píše „asi“ a nechává mezery kolem pomlčky, vějíř má značku ≈ (málo místa)
+NA_WEBU = {"asi 1720–1785": "asi 1720 – 1785", "1680 – před 1740": "1680 – před 1740", "* asi 1700": "* asi 1700",
+           "* asi 1652–1657": "* asi 1652", "* asi 1633 – † 1716": "asi 1633 – 1716", "1707–před 1753": "1707 – před 1753"}
 PRIKLADY = [
     ("* 1895", "* 1895"),
     ("1890–1944", "1890–1944"),
@@ -39,9 +42,17 @@ chyby = 0
 for modul in ("export_web", "fan_chart"):
     m = nacti(modul)
     for vstup, cekam in PRIKLADY:
+        if modul == "export_web":
+            cekam = NA_WEBU.get(vstup, cekam)
         dostal = m.years(vstup)
         ok = dostal == cekam
         chyby += not ok
         print(("OK   " if ok else "CHYBA ") + f"{modul}.years({vstup!r}) = {dostal!r}" + ("" if ok else f", čekám {cekam!r}"))
+
+import export_struktura   # životní data na webu: úmrtí z tvaru „* … – † …“ se nesmí ztratit
+nar, um = export_struktura.parse_years_field("* asi 1633 – † 1716")
+ok = (nar["y"], nar["q"], um["y"]) == (1633, "approx", 1716) and export_struktura.parse_years_field("* asi 1652–1657")[1] is None
+chyby += not ok
+print(("OK   " if ok else "CHYBA ") + f"export_struktura.parse_years_field: {nar}, {um}")
 print("\nVšechno prošlo." if not chyby else f"\n{chyby} CHYB")
 sys.exit(1 if chyby else 0)

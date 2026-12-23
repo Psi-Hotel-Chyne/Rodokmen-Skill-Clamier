@@ -52,7 +52,7 @@ def main():
     if sys.argv[2] == "--nahled":
         print(preview(key, data.get(key, {}).get("boxes", [])))
         return
-    args, note = sys.argv[2:], ""
+    args, note = sys.argv[2:], data.get(key, {}).get("note", "")   # nový rámeček starou poznámku nesmaže
     if "--pozn" in args:
         i = args.index("--pozn")
         if i + 1 >= len(args):

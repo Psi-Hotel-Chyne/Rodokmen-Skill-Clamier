@@ -10,7 +10,7 @@ import glob, os, shutil, subprocess, sys, tempfile, time, traceback
 
 SKILL = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "skills/rodokmen")
 RADKY = [f"radek {i}" for i in range(1, 21)]
-POCET = 21   # počet případů v pripady()
+POCET = 23   # počet případů v pripady()
 PRESKOCENO = "přeskočeno: "   # případ, který tu nejde vyzkoušet (počítá se zvlášť)
 
 
@@ -363,6 +363,50 @@ def pripady(koren):
         assert cti(cizi) == "cizi\n", out
         assert not os.path.islink(proj(".skill_verze")) and cti(proj(".skill_verze")) == "9.9.9\n", out
         yield ".claude a .skill_verze jako odkaz mimo projekt se nezapíšou"
+
+    # 22. skutečný skill: čerstvá ukázka i její aktualizace bez konfliktu (tools/kniha.py se hlásil ve staré složce
+    # ukázky z vývoje, kam byl nakopírovaný ručně); reliéf a mapy domů ukázky jen v ukázce, vlastní reliéf zůstane
+    u = os.path.join(koren, "ukazka")
+    uw = lambda *c: os.path.join(SKILL, "template", "ukazka_web", *c)
+    for _ in range(2):
+        out = spust(SKILL, u, "--ukazka")
+        assert "Ke kontrole" not in out and "Šablona už nemá" not in out, out
+    assert os.path.isfile(os.path.join(u, ".skill_sablona", "tools", "kniha.py")), out
+    assert os.path.getsize(os.path.join(u, "web", "public", "mista", "relief.webp")) > 0
+    assert cti(os.path.join(u, "web", "src", "lib", "relief.json")) == cti(uw("src", "lib", "relief.json"))
+    for img in ("holice_112.jpg", os.path.join("dnes", "holice_112.jpg")):
+        assert os.path.isfile(os.path.join(u, "web", "public", "domy", img)), img
+    zapis(os.path.join(u, "web", "src", "lib", "relief.json"), '{"vlastni": 1}\n')
+    spust(SKILL, u, "--ukazka")
+    assert cti(os.path.join(u, "web", "src", "lib", "relief.json")) == '{"vlastni": 1}\n'
+    r = os.path.join(koren, "skutecny")
+    spust(SKILL, r)
+    assert not os.path.exists(os.path.join(r, "web", "public", "mista", "relief.webp"))
+    assert cti(os.path.join(r, "web", "src", "lib", "relief.json")) == cti(os.path.join(SKILL, "template", "web", "src",
+                                                                                         "lib", "relief.json"))
+    yield "skutečná ukázka bez konfliktu, s reliéfem a mapami domů; skutečný projekt je nedostane"
+
+
+    # 23. --jen-nastroje: web/ zůstane byte po bytu, nový nástroj přibude, vlastní úprava nástroje se zachová
+    j = os.path.join(koren, "jen_nastroje")
+    spust(s, j)
+    zapis(os.path.join(j, "web", "src", "styl.css"), "vlastni web\n")
+    zapis(os.path.join(j, "tools", "nastroj.py"), text(zmen(RADKY, 19, "radek 20 vlastni")))
+    zapis(os.path.join(s, "template", "web", "src", "styl.css"), text(zmen(RADKY, 0, "web z nove sablony")))
+    zapis(os.path.join(s, "tools", "nastroj.py"), text(zmen(RADKY, 0, "radek 1 z nove sablony")))
+    zapis(os.path.join(s, "tools", "novy_nastroj.py"), "print('novy')\n")
+    zapis(os.path.join(s, "VERZE"), "9.9.10\n")
+    web_pred = cti(os.path.join(j, "web", "src", "styl.css"))
+    spust(s, j, "--jen-nastroje")
+    assert cti(os.path.join(j, "web", "src", "styl.css")) == web_pred
+    assert cti(os.path.join(j, "tools", "novy_nastroj.py")) == "print('novy')\n"
+    slouceno = cti(os.path.join(j, "tools", "nastroj.py"))
+    assert "radek 20 vlastni" in slouceno and "radek 1 z nove sablony" in slouceno
+    assert cti(os.path.join(j, ".skill_verze")) == "9.9.10\n"
+    r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(s, "tools", "novy_projekt.py"),
+                        os.path.join(koren, "prazdna"), "--jen-nastroje"], capture_output=True, encoding="utf-8")
+    assert r.returncode != 0 and not os.path.exists(os.path.join(koren, "prazdna"))
+    yield "--jen-nastroje: web beze změny, nový nástroj přibyl, vlastní úprava zachována, jiná složka než projekt se odmítne"
 
 
 def main():

@@ -1,7 +1,8 @@
 # Stav rodokmenu a pravidla práce
 
-Tento soubor je vstupní bod. Po každém restartu (nová konverzace, zkrácený kontext) ho Claude čte jako první,
-pak konec `research_log.md` a sekci „Rozpracováno“.
+Tento soubor je vstupní bod. Po každém restartu (nová konverzace, zkrácený kontext) ho Claude čte jako první
+(prvních ~150 řádků), pak konec `research_log.md` (`tail`) a sekci „Rozpracováno“. Drž ho pod ~300 řádky: starší
+odrážky kol patří do `STAV_archiv.md`.
 
 ## Pro koho
 - Výchozí osoba: (doplnit – jméno, rok a místo narození)

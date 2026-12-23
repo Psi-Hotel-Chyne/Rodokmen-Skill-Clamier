@@ -26,7 +26,11 @@ for _s in (sys.stdout, sys.stderr):
         _s.reconfigure(encoding="utf-8", errors="replace")
 
 SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-URL = os.environ.get("RODOKMEN_VERZE_URL", "https://api.github.com/repos/sarsonj/rodokmen-skill/releases/latest")
+# Repozitář, ze kterého se tento fork instaluje (vychází z sarsonj/rodokmen-skill a lunashirley/rodokmen-matrika),
+# a jméno jeho katalogu pluginů (.claude-plugin/marketplace.json).
+REPO = "Psi-Hotel-Chyne/Rodokmen-Skill-Clamier"
+TRH = "rodokmen-clamier"
+URL = os.environ.get("RODOKMEN_VERZE_URL", f"https://api.github.com/repos/{REPO}/releases/latest")
 CACHE = os.path.join(os.environ.get("RODOKMEN_CACHE") or os.environ.get("LOCALAPPDATA")
                      or os.path.join(os.path.expanduser("~"), ".cache"), "rodokmen_verze.json")
 DEN = 24 * 3600
@@ -79,7 +83,7 @@ def nainstalovany(projekt_dir):
     projekt = os.path.realpath(projekt_dir) if projekt_dir else None
     try:
         with open(os.path.join(cfg, "plugins", "installed_plugins.json"), encoding="utf-8") as f:
-            zaznamy = json.load(f).get("plugins", {}).get("rodokmen@rodokmen-skill", [])
+            zaznamy = json.load(f).get("plugins", {}).get(f"rodokmen@{TRH}", [])
     except (OSError, ValueError, AttributeError):
         zaznamy = []
     poradi = []
@@ -105,7 +109,7 @@ def nainstalovany(projekt_dir):
 def codex():
     """Skill v Codexu: plugin (~/.codex/plugins/cache/…/<verze>/), nebo ruční kopie ~/.codex/skills/rodokmen."""
     cfg = os.environ.get("CODEX_HOME") or os.path.join(os.path.expanduser("~"), ".codex")
-    slozky = glob.glob(os.path.join(glob.escape(cfg), "plugins", "cache", "rodokmen-skill", "rodokmen", "*", "skills", "rodokmen"))
+    slozky = glob.glob(os.path.join(glob.escape(cfg), "plugins", "cache", TRH, "rodokmen", "*", "skills", "rodokmen"))
     nalez = [(cislo(v), v, d) for d in slozky + [os.path.join(cfg, "skills", "rodokmen")]
              for v in [cti(os.path.join(d, "VERZE"))] if cislo(v)]
     return max(nalez)[1:] if nalez else (None, None)
@@ -155,17 +159,18 @@ def main():
     s, p, g = cislo(skill), cislo(projekt), cislo(gh)
     if g and s and g > s:
         if je_codex(SKILL):
-            jak = "v Codexu: `codex plugin marketplace upgrade rodokmen-skill`, pak restart Codexu"
+            jak = f"v Codexu: `codex plugin marketplace upgrade {TRH}`, pak restart Codexu"
             if os.sep + "plugins" + os.sep not in SKILL:   # ruční kopie ~/.codex/skills/rodokmen
                 jak = (f"v Codexu je ručně nakopírovaný ({SKILL}): tu složku smazat a nainstalovat plugin\n"
-                       "  `codex plugin marketplace add sarsonj/rodokmen-skill` a `codex plugin add rodokmen@rodokmen-skill`, pak restart Codexu")
+                       f"  `codex plugin marketplace add {REPO}` a `codex plugin add rodokmen@{TRH}`, pak restart Codexu")
         elif os.sep + "plugins" + os.sep in SKILL:   # nainstalovaný jako plugin (…/.claude/plugins/…)
-            jak = ("jako plugin: `claude plugin marketplace update rodokmen-skill` a `claude plugin update\n"
-                   "  rodokmen@rodokmen-skill`, pak restart Claude Code (natrvalo: v /plugin zapnout automatické aktualizace;\n"
+            jak = (f"jako plugin: `claude plugin marketplace update {TRH}` a `claude plugin update\n"
+                   f"  rodokmen@{TRH}`, pak restart Claude Code (natrvalo: v /plugin zapnout automatické aktualizace;\n"
                    "  když příkaz `claude` nejde spustit, stejné příkazy jdou v Claude Code přes /plugin)")
         else:                                       # nakopírovaný ručně (~/.claude/skills/rodokmen …)
-            jak = (f"ručně nakopírovaný skill ({SKILL}): stáhnout novou verzi z https://github.com/sarsonj/rodokmen-skill\n"
-                   "  (Code → Download ZIP), složkou skills/rodokmen nahradit tu stávající a restartovat Claude")
+            jak = (f"ručně nakopírovaný skill ({SKILL}): stáhnout novou verzi z https://github.com/{REPO}\n"
+                   "  (Code → Download ZIP), složkou skills/rodokmen nahradit tu stávající a restartovat Claude"
+                   "; projekt s vlastním webem pak aktualizuj jen přes novy_projekt.py --jen-nastroje")
         print(f"→ NOVA_VERZE_SKILLU: vyšla verze {gh}, nainstalovaný skill je {skill}. Řekni to uživateli jednou větou a poraď,\n"
               f"  jak skill aktualizovat – {jak}. Projekt aktualizuj až z nového skillu.")
     elif projekt_dir and p and s and p > s:
@@ -173,7 +178,9 @@ def main():
               "  (vrátil bys ho ke starší verzi); ať uživatel aktualizuje skill (viz README, část Aktualizace).")
     elif projekt_dir and s and (not p or s > p):
         print(f"→ AKTUALIZUJ_PROJEKT: skill {skill} je novější než projekt. Nabídni aktualizaci projektu:\n"
-              f"  python3 -I {os.path.join(SKILL, 'tools', 'novy_projekt.py')} <složka projektu>")
+              f"  python3 -I {os.path.join(SKILL, 'tools', 'novy_projekt.py')} <složka projektu>\n"
+              f"  Má-li projekt vlastní web, který šablonu nahradil: {os.path.join(SKILL, 'tools', 'novy_projekt.py')} "
+              "<složka projektu> --jen-nastroje (web zůstane beze změny)")
     elif not s:
         print("→ SKILL_NEZJISTEN: nainstalovaný skill jsem nenašel, verzi skillu neporovnávám. Spusť kontrolu ze složky\n"
               "  skillu: python3 -I SKILL_DIR/tools/verze.py <složka projektu>")

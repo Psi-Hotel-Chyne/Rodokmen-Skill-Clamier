@@ -60,8 +60,23 @@ for nazev, fakty, muz, cekam in PRIPADY:
     vyslo = obce(fakty, muz)
     ok(nazev, vyslo == cekam, f"čekal jsem {cekam}, vyšlo {vyslo}")
 
+t = ew.vlastni_text(["syn Jana Nováka a Marie roz. Malé z Bašnic žil celý život v Hořicích",
+                     "× 1850 Anna Dvořáková, po svatbě se přestěhoval ze Lhoty do Prčice"], True)
+ok("původ rodičů bez čárky nespolkne vlastní bydliště", "v Hořicích" in t and "do Prčice" in t and "Bašnic" not in t, t)
+
+t = ew.vlastni_text(["syn Jana Nováka a Marie z čp. 5 v Bašnicích", "× 1758 Kateřina z čp. 12 v Bašnicích"], True)
+ok("původ s číslem domu se pořád nepočítá", "Bašnic" not in t, t)
+
 t = ew.vlastni_text(["* 1790 Bašnice (fara Prčice, okres Benešov)"], True)
 ok("mapa_fary: fara se počítá, okres ne", [n for n, rx in MISTA.items() if ew.zil_v(t, re.compile(rx), True)] == ["Prčice", "Bašnice"])
+
+# událost na webu nesmí dostat obec, která na mapě u osoby není
+sys.path.insert(0, TOOLS)
+import export_struktura as es   # noqa: E402
+mista = es.Places({n: dict(re=rx, lat=50.0, lon=15.0) for n, rx in MISTA.items() if n != "Chlum"})
+e = es.parse_fact("* 5. 8. 1820 Chlum u Hořic čp. 5", mista)
+ok("událost: Chlum u Hořic není v Hořicích", "place" not in e and e["placeName"] == "Chlum u Hořic", e)
+ok("událost: vlastní obec zůstává", es.parse_fact("* 5. 8. 1820 Hořice čp. 5", mista).get("place") == "horice")
 
 # kontrola.py vypíše všechny předky bez vlastní obce (dřív jen 3) a obec matky se nepočítá
 d = tempfile.mkdtemp(prefix="mapa_kontrola_")
@@ -75,6 +90,8 @@ try:
     P[3] = dict(n="Anna Šivková", st="doc", f=["dcera Josefa a Marie roz. Kubíkové z Hovězí"])
     with open(os.path.join(d, "data", "osoby.py"), "w", encoding="utf-8") as f:
         f.write(f"P = {P!r}\n")
+    with open(os.path.join(d, "data", "web.json"), "w", encoding="utf-8") as f:
+        f.write('{"mapa_fary": false}')   # Matrika farnosti ve výchozím stavu počítá
     with open(os.path.join(d, "data", "mista.json"), "w", encoding="utf-8") as f:
         json.dump({n: dict(re=rx, lat=50.0, lon=15.0) for n, rx in MISTA.items()}, f, ensure_ascii=False)
     r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(d, "tools", "kontrola.py")],
@@ -83,6 +100,10 @@ try:
     ok("kontrola: počet předků bez obce", "5 doložených předků" in radek, radek or r.stdout + r.stderr)
     ok("kontrola: vypíše všechny, ne jen tři", all(f"Jan Novák {k}" in radek for k in (2, 4, 8, 16)), radek)
     ok("kontrola: obec matky se nepočítá", "Anna Šivková" in radek, radek)
+    os.remove(os.path.join(d, "data", "web.json"))
+    r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(d, "tools", "kontrola.py")],
+                       capture_output=True, text=True, encoding="utf-8")
+    ok("kontrola: bez nastavení se fara počítá", "mapa: 1 doložených předků" in r.stdout, r.stdout + r.stderr)
     with open(os.path.join(d, "tools", "export_web.py"), "w", encoding="utf-8") as f:
         f.write("def to_je(:\n")   # místně rozbitý export_web.py (SyntaxError při načtení)
     r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(d, "tools", "kontrola.py")],

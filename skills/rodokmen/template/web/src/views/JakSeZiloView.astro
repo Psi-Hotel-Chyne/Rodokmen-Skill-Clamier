@@ -1,0 +1,48 @@
+---
+// "Jak se žilo" (/pribehy/jak-se-zilo/): one card per researched topic story, the same ph-story cards as Rodové
+// příběhy. A topic gets a card only once its data/jak_se_zilo_<slug>.md exists, so there are no empty cards.
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import SubNav from '../components/SubNav.astro';
+import '../styles/person.css';
+import '../styles/pribehy.css';
+import { LIVED, story } from '../lib/stories';
+import { dobyImage } from '../lib/eras';
+import { lineVars } from '../lib/people';
+import { link } from '../lib/links';
+import { pageNote } from '../lib/translations';
+import TrNote from '../components/TrNote.astro';
+import { useT, type Lang } from '../i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+const stories = LIVED.map((k) => {
+  const s = story(k, lang);
+  return { s, im: dobyImage(s.plate) };
+});
+const ic = (x: { cz: boolean }) => (x.cz ? 'cs' : undefined);
+---
+<Base lang={lang} path="/pribehy/jak-se-zilo/" nav="stories" title={t('sub.stories_lived')}>
+  <div class="wrap">
+    <PageHead lang={lang} crumb={[{ label: t('nav.stories'), href: link.stories(lang) }]} title={t('sub.stories_lived')}>
+      <TrNote lang={lang} notes={pageNote(stories.map((x) => x.s))} />
+    </PageHead>
+    <SubNav lang={lang} section="stories" current="lived" />
+
+    <div class="ph-stories">
+      {stories.map(({ s, im }) => (
+        <a class="ph-story tap" href={link.lived(lang, s.slug)} style={lineVars(s.rod)}>
+          {im ? <img src={`/doby/${im.soubor}`} alt="" loading="lazy" /> : <span></span>}
+          <div class="ph-story-in">
+            <p class="eyebrow">{t('sub.stories_lived')}{s.years && <Fragment> · <span class="num">{s.years}</span></Fragment>}</p>
+            <h2 lang={ic(s)}>{s.title}</h2>
+            {(s.card || s.lead) && <p lang={ic(s)}>{s.card || s.lead}</p>}
+            <ol class="ph-chaps" lang={ic(s)}>{s.chapters.filter((c) => !c.tail).slice(0, 6).map((c) => <li>{c.title}</li>)}</ol>
+            <p class="st-meta"><span class="num">{t.n('n.chapters', s.chapters.filter((c) => !c.sources).length)}</span><span class="num">{t('story.minutes', { n: String(Math.max(1, Math.round(s.words / 200))) })}</span></p>
+          </div>
+        </a>
+      ))}
+    </div>
+  </div>
+</Base>

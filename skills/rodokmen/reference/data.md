@@ -27,7 +27,7 @@ P = {
 }
 ```
 - `n` jméno (ženy rodným příjmením), `y` roky pro přehledy (`"* 1895"`, `"1890–1944"`, `"asi 1720–1785"`, `"1680 – před 1740"`,
-  `"† 1940"` když známe jen úmrtí; jen odhad narození `"* asi 1700"`; nic nevíme → `""`). Odhad („asi“) se na webu ukáže jako ≈.
+  `"† 1940"` když známe jen úmrtí; jen odhad narození `"* asi 1700"`; nic nevíme → `""`). Odhad („asi“) zůstane vidět i na webu.
 - `f` fakta: začínají `*` (narození), `×` (sňatek), `†` (úmrtí) nebo jsou volný text (řemeslo, bydliště).
   Názvy obcí ve faktech používá mapa (`mista.json` → `re`).
   Tvar: **`značka datum místo [čp. N], doplněk (poznámka)`** – doplněk vždy **za čárkou**: u sňatku partner
@@ -38,7 +38,7 @@ P = {
   na sousedním čísle (manžel 2k, manželka 2k+1, i přes `SAME`). U `doc` hlásí `čp.`, které není v žádném citovaném
   zápisu (`shrnuti`, přepis) jako číslo domu (`čp. 23`, `No 23`, `N. 23`, `[Dům] 23`, `z Ostřetína 23`; datum, věk ani
   číslo zápisu, strany či snímku neplatí); číslo převzaté odjinud označ ve faktu zdrojem: `* 1862 Ostřetín čp. 23 (podle stromu)`; za zdroj platí
-  i pozemková kniha, kronika, kniha či literatura v závorce a citace matriky `(N … pag./str./sn. …)`.
+  i závorka začínající pozemkovou knihou, kronikou nebo literaturou a citace matriky `(N … pag./str./sn. …)`.
   Volný text (řemeslo, bydliště) piš jednotně, ať jde později strojově skládat do přehledů (životní osa, domy,
   povolání): **rok nebo datum na začátek** („1869 hospodář v čp. 16“), **dům „Obec čp. N“** („1930 rolník, majitel
   domu Holice čp. 57“; samotné „čp. N“ patří k obci, kterou fakt zmiňuje jako poslední) a **povolání vlastní,
@@ -50,12 +50,22 @@ P = {
   `fam` od rodiny (i strom, který si rodina vede sama, např. GEDCOM z jejího MyHeritage), `mh` cizí strom z internetu, `unk`.
 - `LINES = {8: ("Novákové", "Kováři z Holic…"), …}` – jen čísla 8–15; název rodu = příjmení v množném čísle. Vyplň hned, jak znáš pradědečka nebo prababičku – bez LINES web neukáže rody a nepřijde rada k příběhu.
 - `SIDE` – sourozenci a další příbuzní: `dict(k=<číslo předka>, n="Josef Novák (1865–1920)", t="text", r=[klíče])`.
-  Nedoloženou samostatnou rodinu nepřipojuj do hlavního stromu; jako `SIDE` ji veď jen jako výslovně označenou stopu
-  u konkrétního možného příbuzného. Jinak ji ponech odděleně v deníku.
-- `ISSUES` – dvojice `("Otázka", "Vyřešeno: … / Hypotéza: … / Otevřené: …")` → stránka „Co hledáme“ (vyřešené se skryjí).
+  `SIDE` je na webu: nedoloženou rodinu nech v deníku, do `SIDE` ji dej jen se souhlasem uživatele a výslovně jako stopu.
+- `ISSUES` – dvojice `("Otázka", "Vyřešeno D. M. RRRR: … / Hypotéza: … / Otevřené: …")` → stránka „Co hledáme“ (vyřešené
+  zůstanou ve sbaleném bloku, nejnovější nahoře; datum u „Vyřešeno“ ukáže, kdy).
   Jde na web – nepiš sem citlivé věci (příčiny úmrtí, rodinné spory) bez souhlasu.
 - `HYPOTEZY` – `dict(rod=8, nadpis="…", text="…", polozky=[("jméno", "text")], zaznamy=[klíče])` → stránka rodu.
 - `SAME = {350: 140}` – předek, který je v rodokmenu dvakrát (alias → hlavní číslo; alias v `P` může mít `f=["TÁŽ OSOBA jako 140"]`).
+- `ZIJICI` – žijící příbuzní pro stránky „Naše rodina dnes“ a pro „Kdo jsi?“:
+  `dict(id="petr", n="Petr Novák", y=1976, sex="M", rodice=[2, 3], partner="jana")`, dítě `dict(id="ema", n="Ema",
+  sex="F", minor=True, rodice=["petr", "jana"])`. **Povolená jsou jen tato pole** (soukromí daným tvarem, `kontrola.py`
+  jiná odmítne); nezletilý jen křestní jméno bez roku; partner se uvádí jen u jednoho z dvojice; `rodice` = číslo
+  předka nebo id ze `ZIJICI`. Bez souhlasu dotčených sem nikoho nepiš (`soukromi.md`).
+- `PARTNERI` – zemřelí příbuzní mimo přímou linii s vlastní stránkou: partner předka (druhý manžel matky) nebo sourozenec
+  předka. `dict(id="karel", n="Karel Svoboda", y="1927–2010", sex="M", partner=3, f=[fakta jako v P], t="Text stránky.")`,
+  sourozenec místo `partner` s `rodice=[12, 13]`; `doby=False` = žil jinde, bez „Co prožil“.
+- `OSLOVENI` – slovo, kterým jeden divák „Kdo jsi?“ oslovuje jednoho příbuzného, kde rodina mluví jinak než rodokmen:
+  `dict(divak=1, koho="karel", cs="otec", en="father")`. Jen se souhlasem dotčených, žádné domácké přezdívky.
 
 ## `zaznamy.json` – zápisy
 ```json
@@ -65,8 +75,11 @@ P = {
   "odkaz": "https://aron.vychodoceskearchivy.cz/apu/…/dao/…/file/…"}]
 ```
 - `klic`: malá písmena bez diakritiky, `obec_druh_kdo_rok` (druh: krest, snatek, umrti, index, scitani…). Je to i název obrázku.
-- `druh`: N, O, Z, I (index/rejstřík), S (sčítání – jeden zápis na sčítací arch, klíč v `r` všech členů domácnosti;
-  vzor přepisu v `scitani.md`), J (jiný pramen).
+- `druh`: N, O, Z, G (gruntovní / pozemková kniha), I (index/rejstřík), S (sčítání – jeden zápis na sčítací arch,
+  klíč v `r` všech členů domácnosti; vzor přepisu v `scitani.md`), J (jiný pramen).
+- **G** má navíc `"folio": "fol. 97"` a `"cteno": "sken"` (přečteno na skenu) nebo `"opis"` (jen z opisu jiného badatele).
+  Výřez, rámeček a přepis stejně jako u matriky (výřez jde složit ze snímků obrazovky). Osoba doložená jen zápisy G
+  s `cteno: opis` nesmí být `doc` – opis je stopa, ne doklad (`kontrola.py` to hlídá).
 - `datum` jako v češtině („14. 2. 1890“, „3/1867“, „1797“) – web podle něj řadí.
 - `shrnuti` je souhrn, ne přepis. **Převzatý výzkum bez snímku:** souhrn nedávej do `orig` v `prepisy.json`, nevyráběj
   výřez ani rámeček a poznamenej, že podklad chybí; `kontrola.py` ho má dál hlásit.
@@ -74,6 +87,8 @@ P = {
 ## `svazky.json`
 `{"1a0b2337": {"archiv": "SOA Zámrsk – Sbírka matrik…", "portal": "ARON", "svazek": "N Holice 1880–1900, sign. …",
 "popis": "obce", "url": "odkaz na svazek"}}` – u ARON zapisuje `aron_img.py <apu> svazek`.
+Nepovinně `"roky": {"N": "1880–1900"}` – roky knihy z katalogu archivu (N, O, Z). `sdileni.py` je pošle do Mapy
+matrik, aby kniha byla k nalezení pro celý rozsah; bez nich vezme rozsah z názvu svazku, má-li jeden druh a jeden rozsah.
 
 ## Společné přehledy far a knih (mimo projekt)
 `~/.rodokmen_sdilene/fary.json` a `knihy.json` sdílí všechny projekty na počítači; když je nástroj poprvé založí, řekni to uživateli.
@@ -109,6 +124,12 @@ překrývat, pak hledej v obou farách):
 `{"<klic>": {"boxes": [[x0, y0, x1, y1]], "status": "ok", "note": ""}}` – zlomky šířky/výšky obrázku `vyrezy/<klic>.jpg`.
 Zapisuje `ramecek.py`. Rámeček má obepnout celý čtený zápis (ne jen jméno).
 
+## `pole_zapisu.json` (volitelné)
+`{"<klic>": {"w": 2400, "h": 1500, "fields": [{"id": "otec", "label": "Otec", "boxes": [[x0, y0, x1, y1]],
+"cs": ["syn kováře Václava Nováka"], "orig": ["Václav Novák, kovář"]}]}}` – která slova překladu (`cs`) a přepisu (`orig`) patří
+ke kterému místu snímku (`boxes` jsou zlomky šířky a výšky). Zapisuje jen `pole_zapisu.py` (`web.md` → Klikací slova
+u zápisů), ručně ho neupravuj.
+
 ## `mista.json`
 `{"Holice": {"re": "Holic", "dotaz": "Holice, Česko", "lat": 50.066, "lon": 15.986}}` – `re` je regulární výraz hledaný
 ve faktech osob (kmen slova, aby sedělo skloňování: „Holic“ najde Holice i v Holicích). Spravuje `mista.py`.
@@ -130,10 +151,52 @@ Obrázek ulož přes `vyrez.py dokumenty/<sken>.jpg foto_svatba_1919` (vznikne `
 ## `web.json` – nastavení webu
 Viz `web.md`.
 
+## Data pro bohatší web (volitelná, web bez nich funguje)
+Všechny soubory píšeš ručně nástrojem pro úpravu souborů; odkazy na osoby v textech jako `{244}` (číslo předka → odkaz)
+nebo `{244@}` (odkaz i s věkem v době události). `kontrola.py` hlídá vzpomínky a id domů.
+- `vzpominky.json` – vyprávění rodiny (`rodina.md`): `{"vzpominky": [{"id": "babicka-obchod", "osoby": [12, 13],
+  "vypravi": 3, "kdy": "2026-11-07", "doslova": true, "text": "…", "zdroj": "udaje_od_rodiny.md, blok 13",
+  "zajimavost": "<id nadpisu v zajimavosti.md>", "domy": ["holice-112"]}]}`. `osoby` a `vypravi` = číslo předka nebo id
+  ze `ZIJICI`/`PARTNERI`; `doslova: true` = citát, web ho nemění; `zdroj` na web nejde. Id zajímavosti = nadpis bez
+  diakritiky malými písmeny s pomlčkami (nejvýš 60 znaků).
+- `domy.json` – domy předků na mapách stabilního katastru (`portaly.md` → Starší prameny):
+  `{"nadpis", "uvod": [], "jak_cist", "domy": [{"id": "holice-112", "obec": "Holice", "cp": 112, "doba": "1820 až 1845",
+  "stav": "nalezeno" | "cekame", "stav_text", "lidi": [{"k": 8, "text": "…"}], "kontext": "… {8} …",
+  "mapa": {"obrazek": "/domy/holice_112.jpg", "popis", "zdroj", "odkaz", "georef": {"dnes": "Holice čp. 112",
+  "ruian": [kód], "presnost_m": 30, "metoda", "body": [{"px": [x, y], "lat", "lon", "co": "levý horní roh"}]}},
+  "majitele": {"zdroj", "rada": [{"rok": 1739, "kdo": "…", "jak": "koupí", "sken": "G 624 fol. 229"}]}}],
+  "pozdejsi": [{"obec", "cp", "text", "k"}]}`. Body `georef`: aspoň tři rohy výřezu (levý horní, pravý horní, levý
+  dolní) v pixelech výřezu a WGS84, volitelně „dům: …“. Z nich `tools/dnes_domy.py` udělá dnešní ortofoto ve stejném
+  výřezu (posuvník tehdy/dnes) a `tools/stara_mapa.py` mapu II. vojenského mapování pod obcí. Obrázek výřezu patří
+  do `web/public/domy/`.
+- `casova_osa.json` – Doby a události: `{"nadpis", "uvod", "jak_cist", "epochy": [{"id", "nazev", "roky": "1848–1899",
+  "barva": "#rrggbb"}], "udalosti": [{"epocha", "d": "1866-07", "typ": "dejiny" | "rodina" | "kus", "nadpis", "text",
+  "zdroj", "rok"?, "url"?, "citat"?, "obrazek"?}]}`. `dejiny` = velké dějiny, `rodina` = okamžik ze zápisů, `kus` = barvitý
+  střípek z kroniky nebo novin. Každá karta se zdrojem.
+- `koreny.json` – karty příjmení a krajů: `{"regiony": [{"id", "nazev", "obce": [], "barva"}], "prijmeni": [{"id",
+  "jmeno", "region", "obec", "typ", "nejstarsi": {"k": 240, "text"}, "dnes"?, "vyznam"?, "zajimavost"?, "pozor"?}]}`.
+  Význam jména jen se zdrojem; „dnes“ podle veřejných statistik příjmení (kdejsme.cz); co nevíme, řekni rovnou.
+- `kontext.json` – ověřené pozadí: `{"mista": {"Holice": {"text", "zdroje": [{"nazev", "url"}]}}, "povolani": {"kovar":
+  {"nazev", "vzor": "^kovář", "text", "zdroje"}}, "udalosti": {"cholera-1866": {"datum": "1866-07-01", "karta": "1866-07",
+  "vek": [5, 90], "vaha": 3, "skupina": "epidemie", "text_m": "Bylo mu {vek} let, když…", "text_z": "…", "zdroje",
+  "mista"?: [], "okno"?: 15}}}`. Úvod obce, věta k řemeslu a „Co předek prožil“ (nejvýš 3 na osobu). Události přiřazuje
+  web podle pravidel (osoba musí prokazatelně žít a být v té době v místě, matka u porodu dítěte jen doložená), nikdy ručně.
+- `pribeh_<rod>.md` – další rodové příběhy vedle `pribeh.md`: stejný tvar s frontmatterem `title`, `lead`, `rod: 12`;
+  stránka `/pribehy/<rod>/`.
+- `jak_se_zilo_<slug>.md` – téma Jak se žilo (`pribehy.md` → Jak se žilo): tvar rodového příběhu, frontmatter `title`,
+  `lead`, `karta`, `roky`, `rody: 13, 12`, `obrazek`; výstřižky jako řádek `![popisek](/osa/soubor.jpg "zdroj")`;
+  stránka `/pribehy/jak-se-zilo/<slug>/`.
+- `web.json` navíc: `"sourozenci": {"nadpis", "text", "osoby": [1, "petr"]}` (sourozenci jako společný kořen webu),
+  `"dnes": {"nadpis", "uvod", "vetve": [{"nadpis", "predci": [4, 5]}]}` (strom Naše rodina dnes),
+  `"vejir": {"stred": ["Ema", "Petr"], "stred_titulek", "stred_odkaz"}` (víc jmen uprostřed vějíře).
+- `novinky.json` (volitelně): `{"2026-11-13": {"cs": "Jedna věta o tom, co ten den přibylo", "en": "…"}}` pro stránku Co přibylo
+  (data přidání si web bere z historie gitu, proto ukládej po krocích).
+
 ## Markdown poznámky
 - `research_log.md` – tabulka `| # | datum | zdroj | rozsah | hledáno | výsledek | citace |`, nové řádky na konec, i negativní.
-  Web ji zobrazuje jako „Výzkumný deník“. První sloupec může mít číselné nebo textové ID (např. `BA-1`, `KA-1`,
-  `STR-10`); při slučování deníků zachovej původní ID nebo je uprav tak, aby byla v celém výsledném deníku jedinečná.
+  Na web nejde (je pracovní a jmenuje i cizí lidi); odkazy „deník N“ export z veřejných textů odstraní.
+  Ve víc sezeních čísla po blocích (`provoz.md`).
+  První sloupec může mít i textové ID (`BA-1`, `STR-10`); při slučování deníků ať je v celém deníku jedinečné.
 - `zajimavosti.md` – `## Nadpis` + text, odkazy `[Jméno](/osoba/<slug>/)`.
 - `pribeh.md` – „Příběh <hlavního rodu>“: frontmatter `title`, `lead` + kapitoly `##`; když soubor neexistuje,
   položka menu se skryje. Jak psát: `pribehy.md`.
@@ -143,16 +206,18 @@ Viz `web.md`.
 ## Odkazy na osoby (slug)
 Slug = jméno bez diakritiky + rok, např. `jan-novak-1890`; při kolizi přidá číslo osoby. Přesné slugy po `npm run data`
 v `web/src/data/site.json` (`people`). Při přejmenování osoby se slug změní – oprav odkazy v textech.
-Při přečíslování předků promítni změny do `SIDE.k`, klíčů `LINES`, číselných odkazů v `web.json` i odkazů na osoby
-v příbězích; potom spusť kontrolu a znovu vytvoř web.
+Při přečíslování předků promítni změny všude, kde je číslo předka: v `osoby.py` `SIDE.k`, klíče `LINES`, `SAME`,
+`HYPOTEZY.rod`, `rodice` a `partner` v `ZIJICI` a `PARTNERI`, `OSLOVENI`; `osoby` a `vypravi` ve `vzpominky.json`, `osoby`
+v `dokumenty.json` a `web.json`, odkazy `{244}` a adresy osob ve všech textech. Pak spusť kontrolu a znovu vytvoř web.
 
 ## Import rodinného stromu (Fáze 1)
 - **GEDCOM** (`.ged`, export z MyHeritage/Geni/FamilySearch): `python3 -I tools/ged_import.py dokumenty/strom.ged "Jméno Příjmení"`
   vypíše předky s čísly, všechny události a poznámky a **frontu zápisů** (nejmladší známá událost u každého předka,
-  a jestli už je v archivu). `--osoby` dá kostru pro `osoby.py`. Poznámky ve stromu bývají plné rodinných historek –
-  přečti je a vytěž do `udaje_od_rodiny.md`. Jméno nemusí být jedinečné: spusť nejprve výpis osob bez jména a kořen
-  zadej jako GEDCOM ID (např. `@I42@`). Import je podklad k ručnímu převzetí, osoby do projektu nepřidává – počet osob
-  ve vstupním stromu není počet nových osob projektu.
+  a jestli už je v archivu). `--osoby` dá kostru pro `osoby.py` se stavem `fam`; **u cizího
+  stromu ho změň na `mh`** (u lidí, které nezná sama rodina). Nástroj hlásí adoptivní a dvojí rodiče: rozhodni s rodinou. Poznámky ve stromu bývají plné rodinných historek –
+  přečti je a vytěž do `udaje_od_rodiny.md`.
+  Jméno nemusí být jedinečné: spusť nejprve výpis osob bez jména a kořen zadej jako GEDCOM ID (`@I42@`). Import je
+  podklad k ručnímu převzetí, osoby do projektu nepřidává; počet osob ve stromu není počet nových osob projektu.
 - **Vazba na původní strom** (pro pozdější sloučení s MyHeritage): kostra z `--osoby` má u každé osoby `ged="@I…@"`
   (ID ve stromu) a `uid` (`_UID`) – **nemaž je**, ani při úpravách osoby. Původní `.ged` nech v `dokumenty/` a do
   `data/STAV.md` zapiš jeho název a datum stažení. Projekt, který strom importoval dřív (bez `ged`):
@@ -165,8 +230,8 @@ v příbězích; potom spusť kontrolu a znovu vytvoř web.
   děti (oba rody) – výchozí osobu proto vyber jménem.
 - **Záloha stromu z MyHeritage** (ZIP se souborem `<strom>.ftb` a složkou `Photos/` – databáze, ne GEDCOM): rozbal do
   vlastní složky v `dokumenty/` (bývá velká – dej ji do `.gitignore`), pak
-  `python3 -I tools/ftb_export.py <strom.ftb> dokumenty/strom.ged "Jméno Příjmení" <rok narození> pracovni/prima_linie.md <složka Photos>`.
-  Vznikne GEDCOM pro `ged_import.py` (bez adres, e-mailů a telefonů) a přehled přímé linie s **původem údajů** – u každé
+  `python3 -I tools/ftb_export.py <strom.ftb> dokumenty/strom_myheritage.ged "Jméno Příjmení" <rok narození> pracovni/prima_linie.md <složka Photos>`.
+  (Existující soubor nepřepíše, leda s `--prepsat`.) Vznikne GEDCOM pro `ged_import.py` (bez adres, e-mailů a telefonů) a přehled přímé linie s **původem údajů** – u každé
   osoby, ze kterých cizích stromů (Smart Match) či zdrojů její údaje přišly. Osoba bez cizí citace = `fam`, doložená jen
   cizími stromy = `mh`. V přehledu jsou i připojené skeny (opisy matrik, parte, domovské listy) – přečti je, bývají to
   nejcennější rodinné doklady.

@@ -1,14 +1,14 @@
 {
-  "name": "rodokmen-skill",
-  "description": "Skill pro Claude Code: rodokmen z českých matrik a rodinný web.",
+  "name": "rodokmen-clamier",
+  "description": "Rodokmen z českých matrik a rodinný web: spojení původního skillu a Matriky s vlastními úpravami.",
   "owner": {
-    "name": "Jindřich Šaršon"
+    "name": "Clamier"
   },
   "plugins": [
     {
       "name": "rodokmen",
       "source": "./",
-      "description": "Rodokmen z českých matrik a rodinný web – průvodce pro začátečníky (česky)."
+      "description": "Rodokmen z českých matrik a rodinný web Matrika, fork Clamier (česky)."
     }
   ]
 }

@@ -3,8 +3,8 @@
 ## Druhy knih
 | Zkratka | Kniha | Co v ní je | Proč je cenná |
 |---|---|---|---|
-| **N** | narození (křty), *Liber natorum / baptisatorum*, *Geburtsbuch* | datum narození a křtu, dům (čp.), dítě, rodiče (od ~1784 i jejich rodiče a bydliště), kmotři, porodní bába | pohlaví, legitimita, rodiče matky → další generace |
-| **O** | oddaní (sňatky), *Liber copulatorum*, *Trauungsbuch* | datum, dům, ženich a nevěsta (věk, stav, náboženství), jejich rodiče, svědci | **nejlepší první cíl** – otevírá dvě rodiny naráz |
+| **N** | narození (křty), *Liber natorum / baptisatorum*, *Geburtsbuch* | datum narození a křtu, dům (čp.), dítě, rodiče a bydliště (rodiče rodičů běžně až během 19. století), kmotři, porodní bába | pohlaví, legitimita, rodiče matky → další generace |
+| **O** | oddaní (sňatky), *Liber copulatorum*, *Trauungsbuch* | datum, dům, ženich a nevěsta (věk, stav, náboženství), jejich rodiče (kolem 1800 často chybějí, pak rozhodne dům, věk a svědci), svědci | **nejlepší první cíl** – otevírá dvě rodiny naráz |
 | **Z** | zemřelí, *Liber defunctorum*, *Sterbebuch* | datum úmrtí a pohřbu, dům, jméno, věk, příčina | věk → odhad roku narození, stav (vdova po…) |
 | **I** | index (rejstřík) k N/O/Z | jméno → datum / strana | rychlé hledání; **index bývá neúplný**, negativní výsledek v indexu nic nedokazuje – a „v rejstříku není“ ověř čtením po sloupcích (Čtení písma) |
 
@@ -14,14 +14,15 @@ vojenské záznamy, domovské listy, parte. Viz `portaly.md` a `metodika.md` (pr
 
 ## Lhůty (zákon 301/2000 Sb.)
 Do archivu (a tedy online) jde svazek, až od jeho **posledního** zápisu uplyne: narození **100 let**, sňatky **75**, úmrtí **75**
-(§ 23; lhůta 30 let u úmrtí platí jen pro vydání jednotlivého zápisu na úřadě, viz níže).
-Mladší knihy jsou na matričním úřadě obce s rozšířenou působností / pověřeném úřadě. **Matriční úřad ale počítá lhůtu
+(§ 23; lhůta 30 let u úmrtí platí jen pro vydání jednotlivého zápisu na úřadě, viz níže). Mladší knihy jsou na matričním úřadě, do jehož obvodu obec patří (seznam je ve vyhlášce 207/2001 Sb.). **Matriční úřad ale počítá lhůtu
 u každého zápisu zvlášť** (§ 25b zákona 301/2000 Sb.): zápis starší 100 / 75 / 30 let (narození / sňatek / úmrtí) vydá
 **komukoli** i ze svazku, který je ještě na úřadě, a dovolí do knihy nahlédnout. Mladší zápis dostane jen osoba, které
 se týká, nebo člen rodiny (manžel, partner, rodiče, děti, sourozenci, prarodiče, vnuci, pravnuci) s doložením
 příbuzenství. Žádej o **doslovný výpis** – na rozdíl od rodného či oddacího listu obsahuje i okrajové poznámky
 (pozdější sňatek, úmrtí, legitimaci). Stejné lhůty platí pro sbírku listin a druhopisy do roku 1958. Slovensko má jiná
 pravidla (`metodika.md` → Prameny mimo ČR, Slovensko). Zapiš do `archivni_dotazy.md`.
+Úřední doslovný výpis zapiš jako zápis (`druh` N/O/Z, do shrnutí „doslovný výpis z matričního úřadu“, sken listiny do
+`dokumenty/`). Pro knihu, která ještě není v archivu, platí jako doklad; až bude online, porovnej ho se snímkem.
 Katalogy archivů uvádějí **i svazky, které jsou ještě na úřadě**: v detailu „Technická poznámka: MATRIKA JE DOSUD
 ULOŽENA NA MATRIČNÍM ÚŘADĚ“, „Místo uložení: Obecní úřad X“ a 0 příloh (snímků). Tu poznámku přečti dřív, než hledáš
 snímky; svazek rovnou zapiš do `archivni_dotazy.md` i s místem uložení (tam se píše o výpis). Zkus **samostatný rejstřík**
@@ -51,7 +52,8 @@ zhruba po roce 1910 často online nebudou (kniha pokračuje za rok 1926, lhůta 
    Velké fary mají rejstříky i jako **samostatné svazky** (např. rejstřík oddaných přes 300 let) – hledej je nejdřív.
    **Když matrika chybí** (není online nebo se nedochovala), zkus rejstřík – bývá vedený zvlášť a přežil i tam, kde kniha
    ne. Zápis v rejstříku dokládá datum, místo a otce; zapiš ho jako `prob` (opis, ne originál) a matriku zkus později.
-4. **Bez indexu: listuj chronologicky** – ale nejdřív ověř, že kniha není řazená po vsích (níže). Odhadni pozici podle let na prvních a posledních snímcích svazku (půlení intervalu).
+4. **Bez indexu: listuj chronologicky** – ale nejdřív ověř, že kniha není řazená po vsích (níže). Budeš-li se do knihy
+   vracet kvůli celé rodině, zvaž její strojové přečtení (`sdileni.md` → Kniha bez rejstříku). Odhadni pozici podle let na prvních a posledních snímcích svazku (půlení intervalu).
    Staré knihy svázané z **ročních výtahů** (Extractus, Consignatio, 18. stol.) nemusí jít po sobě a ročníky chybí;
    rok bývá jen v nadpisu výtahu. Než napíšeš „zápis tam není“, ověř hlavičky ročníků.
    **Nejisté datum** (číslice z pozdější poznámky): nejdřív projdi všechny možné roky v domovské farnosti, teprve pak
@@ -85,7 +87,7 @@ vsi a sňatek byl v oddílu městyse; ves měla oddíl až na snímcích 380–4
    snímky). Dobrovolnické rejstříky nejsou úplné – při neúspěchu čti oddíl vsi přímo.
    Klíč písmeno/tom → ves zjistíš ze záhlaví stránek; sestav si tabulku do deníku.
 3. **Mapa knihy:** z každého 5.–30. snímku jen horní pruh (název vsi, rok) v malém rozlišení, slepit pod sebe s číslem
-   snímku → stavba celé knihy na jednom obrázku: `python3 -I tools/mapa_knihy.py aron|pf|ahmp <kniha> <od> <do> [krok]`
+   snímku → stavba celé knihy na jednom obrázku: `python3 -I tools/mapa_knihy.py aron|pf <kniha> <od> <do> [krok]`
    (u archivů jen v prohlížeči z uložených snímků obrazovky: `mapa_knihy.py soubory pracovni/x_*.png`). Pak v plném
    rozlišení jen oddíl hledané vsi. Mapu oddílů zapiš do deníku.
 4. **Montáž sloupců:** uvnitř oddílu vyřízni sloupec se jmény (ženich/nevěsta, dítě, ves na okraji – aspoň 35 % šířky
@@ -117,7 +119,7 @@ přepisem** – nejdřív zjisti příčinu a zkus ji odstranit:
 4. **Kontext** – jména a obce se čtou mnohem líp, když víš, co čekat: vsi panství, rejstřík knihy, sousední zápisy,
    u gruntovní knihy předchozí a další zápis téhož gruntu.
 5. **Silnější model** – husté nebo staré písmo nedávej číst pomocníkovi na levnějším modelu. Když ani po krocích 1–4
-   nepřečteš jména nebo smysl zápisu, pusť na čtení pomocníka na nejsilnějším modelu (Claude Code: Agent s `model: "fable"`;
+   nepřečteš jména nebo smysl zápisu, pusť se souhlasem uživatele na čtení pomocníka na nejsilnějším modelu (Claude Code: Agent s `model: "fable"`;
    na zkušebním zápisu přečetl jména a smysl, která slabší model nepřečetl). Dej mu hotové pruhy a kontext: panství
    a jeho vsi, obec, jazyk. Jména mu neříkej, ať je čte nezávisle. Jedno přečtení nestačí: slova, kde se lišíte,
    a všechna jména a čísla zvětši zvlášť (300 %, zkus i menší kontrast) a ověř je věcně (vsi panství, přepočet měny,
@@ -177,10 +179,28 @@ Co ze snímků na disku rozhodnout nejde, zapiš jako úkol (kniha, snímek, pot
 - Kurent: dlouhé „ſ“ vypadá jako „f“, „e“ jako „n“, „h“ s kličkou dolů. Při nejistotě porovnej se stejným písmenem
   jinde na stránce stejné ruky – i u „divného“ příjmení (koncové „k“ psané skoro jako „r“: „-ek“ vypadá jako „-er“).
   Slovo rozdělené přes konec řádku („Urlau-“ / „ber“) dočti na začátku dalšího řádku.
+- **Příjmení nesedí nebo ho rejstřík nezná? Zkus záměny podobných písmen:** e/n/u/a, n/m/w, h/k/b, l/b/k/t, c/e/i,
+  f/ſ (s), r/x, g/z, koncové k/r, na začátku W/St. Měň vždy jedno písmeno a varianty hledej v rejstříku,
+  v `sdileni.py hledej` a v PM Genealogie (`portaly.md`). Je to pomůcka k hledání, ne důkaz: o čtení rozhodne stejné
+  písmeno téže ruky na stránce.
 - Daty bývají svátky (*Dominica*, *festum S. Joannis*) – v nejasných případech dopočítej: *feria* = den v týdnu
   (*feria 2da* = pondělí), neděle se jmenují podle introitu (*Dominica Laetare* = 4. neděle postní), takže
   „feria 2da post Dominicam Laetare“ = pondělí po 4. neděli postní; přesné datum dá věčný (liturgický) kalendář pro
   daný rok (Velikonoce se mění).
+- **Nejdřív mapa stránky, pak slova:** sloupce, pásy řádků, opakovací značky („detto“, uvozovky), prázdná pole a místo,
+  kde se mění formulář. Když se změní hlavičky sloupců, znovu se zorientuj.
+- **Jméno nedoplňuj podle toho, co čekáš.** Nejisté písmeno označ „(?)“. Když předem „víš“, co v zápisu má být,
+  přiznej si to: rozhodující čtení zopakuj bez hypotézy, nebo ukaž výřez uživateli.
+- **Jména, na kterých stojí ztotožnění, přečti dvakrát:** podruhé z nového výřezu a bez pohledu na první přepis. Liší-li
+  se čtení, zapiš obě s „(?)“ a rozhodni podle rejstříku nebo jiného zápisu téže rodiny. V pokusech indexu matrik se
+  dva přepisy týchž řádků od Clauda shodly jen na 94–96 % znaků a v jednom srovnání se každý spletl v jiných jménech
+  ([Strojové čtení](https://github.com/pe-pan/matriky-index/blob/main/docs/STROJOVE-CTENI.md)).
+- **Krátká slova s velkým dopadem čti dvakrát:** *filius / filia, uxor, vidua / viduus, gener, socer, privignus,
+  defunctus, legitimus* (slovníček níže).
+- **Popisku svazku nevěř naslepo:** jeden film nebo svazek mívá víc knih a roky v katalogu nesedí. Před čtením
+  otevři první snímky i cílové snímky.
+- Řádek seznamu (rejstřík, sčítací arch) čti **i s druhou stranou nebo pokračovacím listem**; sčítací archy mají
+  dvě strany.
 
 ### Slovníček (lat. / něm. → česky)
 | výraz | význam |
@@ -193,7 +213,7 @@ Co ze snímků na disku rozhodnout nejde, zapiš jako úkol (kniha, snímek, pot
 | *filius, filia / Sohn, Tochter* | syn, dcera |
 | *patrini / Pathen*, *testes / Zeugen*, *obstetrix / Hebamme* | kmotři, svědci, porodní bába |
 | *agricola, rusticus / Bauer* | sedlák, rolník |
-| *Häusler*, *domunculus* | domkář |
+| *Häusler*, *domuncularius* | domkář |
 | *Inwohner / inquilinus*, *podruh* | podruh (bydlel v cizím domě) |
 | *Gärtner* (na vsi) | zahradník = malý usedlík, ne nutně pěstitel |
 | *Inleute*, *Taglöhner* | podruzi, nádeníci |
@@ -243,13 +263,26 @@ Co ze snímků na disku rozhodnout nejde, zapiš jako úkol (kniha, snímek, pot
 | *A.C. / Augsburger*, *H.C. / Helvetisch*, *acatholicus*, *Judaeus*, *conversus* | luterán, kalvinista (evangelík a. v. / h. v.), nekatolík, Žid, konvertita |
 | *lanio*, *pistor*, *braxator*, *caupo* | řezník, pekař, sládek, hostinský |
 | *figulus*, *faber lignarius*, *murarius* | hrnčíř, tesař, zedník |
-| *opilio*, *pastor*, *venator* | ovčák, **pastýř** (ne farář!), myslivec |
+| *opilio*, *pastor*, *venator* | ovčák, **pastýř** (ne farář; toho znamená jen v evangelických matrikách), myslivec |
 | *mendicus*, *testamentum*, *mane / vespere* | žebrák, závěť, ráno / večer |
 
 ## Odhad roků
 - Věk při úmrtí/sňatku je často zaokrouhlený o ±2–5 let. Uváděj „asi 1756“ a hledej křest v širším okně.
   I přesné datum narození v oddacím zápisu mívá špatný měsíc: když křest v něm není, projdi celý rok ±1 a farnost
   matky (dítě se často narodilo u jejích rodičů).
+- **Věk starých lidí při úmrtí bývá spíš vyšší než skutečný,** často o 5–10 let, výjimečně o 15–20 (datum narození
+  už nikdo neznal). Okno pro křest z věku při úmrtí proto rozšiř hlavně **k pozdějším rokům**, ne souměrně.
+  Zaokrouhluje se i dolů („80“ může být 88). Věky ze sčítání bývají také vyšší.
+- **Pořadí spolehlivosti:** datum křtu > věk při sňatku > sčítání > věk při úmrtí. Okno počítej nejdřív z věku při sňatku.
+- **Rodinná odchylka:** u členů domácnosti, jejichž křest znáš, změř, o kolik se uváděné věky liší (někde o −2 až −5
+  let, jinde o +9), a okno posuň o ni místo obecných ±2. Tři nezávislé shodné zápisy mají přednost před odchylkou.
+- **Počítání okna:** věk `a` v roce `y` → narozen `y−a−1` až `y−a`, před odchylkou rozšiř na −3/+2, z úmrtí
+  nad 60 let na −3/+10 (výjimečně +20); nejstarší dítě
+  v roce `y` → rodič narozen `y−45` až `y−18`; první sňatek v roce `y` → `y−35` až `y−16`. Okna z víc zápisů prolni
+  a výsledek piš jako „asi“ nebo „mezi … a …“, nikdy jako přesné datum.
+- **Nepravděpodobné hodnoty prověř, než je zapíšeš:** rodič mladší 15 let nebo matka starší 50 při porodu, sňatek
+  pod 15 let, dítě narozené po smrti matky, dva sourozenci stejného jména narození méně než 2 roky po sobě (starší
+  nejspíš zemřel, hledej pohřeb). Obvykle to znamená dva lidi slité v jednoho.
 - Nevěsta mívala 18–28, ženich 22–32; děti po 1,5–3 letech.
 - „Vdovec“ u ženicha = hledej první manželství a děti z něj.
 - Při přepisu křtu ověř měsíc podle záhlaví příslušného sloupce a nepopleť číslo domu porodní báby
@@ -264,6 +297,15 @@ Co ze snímků na disku rozhodnout nejde, zapiš jako úkol (kniha, snímek, pot
 | `mh` | jen z cizího stromu na internetu |
 | `unk` | známe jen místo v rodokmenu |
 
+- **Hodnotí se i vazba na rodiče, ne jen osoba.** Předek je doložený jen tak dobře jako nejslabší článek řetězu
+  k výchozí osobě: praděd s `doc` nad vazbou `prob` je ve skutečnosti `prob` – napiš to do `note`.
+- **Slabé `prob`** (jediný měkký argument: věk o 2 a víc let jinak, jediný pár kmotrů, nevyloučený jmenovec, nedočtené
+  roky) zůstává `prob`, ale v `note` dostane značku „(prob-low)“, jmenovce nebo mezeru, která zbývá, a test, který by
+  to rozhodl. Na plné `prob` ho povýší až **nezávislá** druhá stopa (jiný zápis, ne index téhož zápisu), na `doc`
+  přečtený zápis, který vztah výslovně uvádí.
+- Pozdější rozpor (věk, dům, chybějící dispens, druhý muž stejného jména) vrací vazbu zpět do poznámky; zrušené
+  spojení nech v `note` vidět („zrušeno: jmenovec …“) a předky, kteří tím odpadli, přesuň do `SIDE`.
+
 ## Typické pasti (ze skutečného výzkumu)
 - Písař spletl jméno dědečka (Josef místo Václava) – rozhodne více zápisů téže rodiny.
 - Dítě zapsané pod jiným křestním jménem, než jakým ho volala rodina (Františka → v rodině Anna).
@@ -275,6 +317,14 @@ Co ze snímků na disku rozhodnout nejde, zapiš jako úkol (kniha, snímek, pot
 - Nemanželské dítě nese příjmení matky; otec chybí nebo je dopsán později (legitimace na okraji).
 - Stejný předek dvakrát v rodokmenu (vzdálení příbuzní se vzali) – v datech `SAME`.
 - Index nenašel ≠ zápis neexistuje. Zapiš, co přesně jsi prošel.
+- **Index našel ≠ doklad.** Rejstřík oddaných vedený pod ženichem jako „X × Y“ může jmenovat jeho rodiče, ne nevěstu:
+  rok a jméno z rejstříku jsou jen vodítko, než otevřeš zápis.
+- Před skokem podle folia nebo strany z opisu či rejstříku ověř jedním snímkem rok a stránkování: sloupec „str.“ opisu
+  mohl ukazovat na rejstřík, ne na zápis. U knih po obcích hledej poznámku „Fortsetzung“ (pokračování oddílu jinde
+  v knize, třeba až za jinou vsí). Seznam domů na začátku knihy („Nro Domorum“) není jmenný rejstřík.
+- Velké kurentové **W** na začátku příjmení se snadno přečte jako „St“. Když nejisté příjmení nesedí do žádného
+  rejstříku, porovnej první písmeno s jistým slovem téhož písaře na stejném řádku a hledej i pod W.
+- Rejstřík řazený v rámci písmene chronologicky a s obcemi promíchanými (sloupec Locus) – čti celé písmeno, ne jen začátek.
 - Oddací zápis uvádí „narozen dle mat. IV f. 149“ – podle folia najdeš křest jedním stažením (folio ≈ snímek − posun knihy).
 - Čtení pomocníků (subagentů) i jiných nástrojů na čtení písma vždy ověř sám na snímku (princip čtyř očí, SKILL.md → Pomocníci).
 

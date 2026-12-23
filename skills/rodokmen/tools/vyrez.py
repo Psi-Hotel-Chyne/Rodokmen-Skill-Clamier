@@ -44,6 +44,8 @@ def main():
         sys.exit(f"Vstup {src} je zároveň výstup výřezu – nástroj by ho přepsal a další oprava by ořezávala už "
                  "oříznutý obrázek. Výřez dělej ze snímku celé stránky (pracovni/…, nebo cache.py najdi <adresa>); "
                  "když máš jen tento soubor, zkopíruj ho nejdřív do pracovni/ a výřez udělej z kopie.")
+    if os.path.exists(full):
+        print(f"pozor: výřez {key} už existoval, přepsán (box {args[2] if len(args) > 2 else 'celá stránka'})")
     os.makedirs(os.path.dirname(full), exist_ok=True)
     os.makedirs(os.path.dirname(small), exist_ok=True)
     cmd = [MAGICK, src, "-auto-orient"]   # fotky z mobilu: otočit podle EXIF (EXIF i s GPS pak smaže +profile, barevný profil ICC zůstane)

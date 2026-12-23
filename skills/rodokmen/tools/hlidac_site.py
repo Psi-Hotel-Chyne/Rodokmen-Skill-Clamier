@@ -13,7 +13,7 @@ import json, os, re, sys
 
 CMD = r"(?:^|[;&|(\n`]|\$\(|\b(?:then|do|else|exec|env|time|nohup|xargs|sudo)\s|\b(?:bash|sh|zsh)\s+-c\s+[\"']|\beval\s+[\"']?)\s*"
 CURL = re.compile(CMD + r"(curl|wget)(?:\.exe)?(?=\s|$)", re.I)
-PYTHON = re.compile(CMD + r"(?:\S*/)?(?:python(?:3(?:\.\d+)?)?|py)(?:\.exe)?(?:\s+-3)?(?=\s|$)", re.I)   # i python3.11
+PYTHON = re.compile(CMD + r"(?:\S*[/\\])?(?:python(?:3(?:\.\d+)?)?|py)(?:\.exe)?(?:\s+-3(?:\.\d+)?)?(?=\s|$)", re.I)   # i python3.11
 SHELL = re.compile(CMD + r"(?:(?:bash|sh|zsh)\s+|\./)(\S+\.sh)\b")
 SIT_MOD = r"(?:requests|httpx|aiohttp|urllib3|pycurl|socket|urllib\.request|http\.client)\b"
 ZAC = r"(?:^|[;\"'])\s*"   # začátek řádku, příkazu za středníkem nebo kódu v python -c "…"
@@ -119,7 +119,8 @@ def posoudit(tool, cmd, cwd, url=""):
     holy = bez_textu(cmd)   # curl/wget/skript jen tam, kde se opravdu spouští, ne v textu v uvozovkách
     for m in CURL.finditer(holy):
         zbytek = re.split(r"[;&|\n]", cmd[m.end():], maxsplit=1)[0]
-        if (URL.search(zbytek) or "$" in zbytek) and not jen_volne(zbytek):
+        bez_schematu = any(archiv(h) for h in re.findall(r"(?:[\w-]+\.)+[a-z]{2,}", zbytek, re.I))   # curl www.mza.cz/…
+        if (URL.search(zbytek) or "$" in zbytek or bez_schematu) and not jen_volne(zbytek):
             return f"{m.group(1)} přímo na web"
     for m in PYTHON.finditer(cmd):
         zbytek = re.split(r"[;&|]", cmd[m.end():], maxsplit=1)[0].split()

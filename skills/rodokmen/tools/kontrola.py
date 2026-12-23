@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Kontrola konzistence dat rodokmenu. Spouštějte po každé větší změně a před stavbou webu.
 
-Použití: kontrola.py
-Vypíše CHYBY (rozbijí web nebo jsou věcně špatně) a UPOZORNĚNÍ (něco chybí, doplnit).
-Návratový kód 1, pokud jsou chyby.
+Použití: kontrola.py [--vse]
+Vypíše CHYBY (rozbijí web nebo jsou věcně špatně) a UPOZORNĚNÍ (něco chybí, doplnit); upozornění a informací
+vypíše nejvýš 15 od každého, --vse všechny. Návratový kód 1, pokud jsou chyby.
 """
 import ast, datetime, json, os, re, sys, unicodedata
 if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo pádu
@@ -21,6 +21,26 @@ except Exception:   # noqa: BLE001 – starší nebo místně upravený export_w
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
+STITKY_OD = "2026-12-21"   # starší řádky deníku štítky -DOKLAD / -ORIENT mít nemusí
+MAX_VYPIS = 15
+
+
+def zije(p):
+    """Může žít: poznámka „Žijící“, nebo narození v posledních 100 letech bez úmrtí (stejně jako zije() v kniha.py)."""
+    y = p.get("y") or ""
+    if re.search(r"Žij[íú]c", (p.get("note") or "") + " " + y):
+        return True
+    rozmezi = y.strip().startswith("*")   # „* 1950–1955“ = narození mezi roky, ne úmrtí
+    otevreny = re.search(r"\d{4}\s*[–-]\s*$", y)   # „1960–“
+    if "†" in y or not otevreny and (not rozmezi and ("–" in y or "-" in y.strip("* ")) or any(str(f).lstrip().startswith("†") for f in p.get("f", []))):
+        return False
+    m = re.search(r"\b(1[5-9]\d\d|20\d\d)\b", y)
+    return bool(m) and int(m.group(1)) > datetime.date.today().year - 100
+
+
+def nezletily(z, let=18):
+    m = re.search(r"\d{4}", str(z.get("y") or ""))
+    return bool(m) and datetime.date.today().year - int(m.group(0)) < let
 
 
 def jload(name, default):
@@ -44,7 +64,7 @@ def slova_obce(fakty):
 
 # Křestní jména, u kterých koncovka -a/-e neurčí pohlaví: mužská na -a, ženská bez -a/-e a jména mužská i ženská.
 JMENA_MUZ = {"Ilja", "Kuba", "Honza", "Jura", "Míla", "Jirka", "Sáva", "Toma", "Ota", "Franta", "Jarda", "Fanda", "Tonda",
-             "Vilda", "Uwe", "Luka", "Barnaba", "Kosma"}
+             "Vilda", "Uwe", "Luka", "Barnaba", "Kosma", "René", "André", "Andre", "George"}
 JMENA_ZENA = {"Elisabeth", "Elisabet", "Agnes", "Ruth", "Gertrud", "Edith", "Judith", "Judit", "Miriam", "Ingrid", "Dagmar",
               "Carmen", "Margareth", "Margit", "Hedwig", "Theres", "Hildegard", "Karin", "Ester", "Esther", "Adelheid",
               "Brigitt", "Lisbeth", "Elsbeth", "Irmgard", "Mechthild", "Walburg", "Notburg", "Kriemhild", "Beatrix",
@@ -118,6 +138,31 @@ def research_log_stats(path):
     return radku, sorted(duplicity, key=str.casefold)
 
 
+def znacky_na_snimcich(klice, prepisy):
+    """Upozornění na místa v data/pole_zapisu.json (tools/pole_zapisu.py), která už nesedí na zápisy a přepisy."""
+    warn = []
+    try:
+        for k, m in jload("pole_zapisu.json", {}).items():
+            if k not in klice:
+                warn.append(f"data/pole_zapisu.json: zápis {k} není v zaznamy.json – smaž jeho místa, nebo je označ znovu "
+                            "pod správným klíčem (tools/pole_zapisu.py)")
+                continue
+            chybi = []
+            for pole in m["fields"]:
+                for col in ("cs", "orig"):
+                    for fraze in pole[col]:
+                        slova, n = (fraze, 0) if isinstance(fraze, str) else fraze
+                        if (prepisy.get(k, {}).get(col) or "").count(slova) <= n:
+                            chybi.append(slova)
+            if chybi:
+                warn.append(f"zápis {k}: místa na snímku nesedí na přepis (v prepisy.json chybí „{chybi[0]}“) – "
+                            "označ zápis znovu (tools/pole_zapisu.py)")
+    except (ValueError, KeyError, TypeError, AttributeError):
+        warn.append("data/pole_zapisu.json je poškozený nebo má jiný tvar – oprav ho, nebo smaž a místa označ znovu "
+                    "(tools/pole_zapisu.py)")
+    return warn
+
+
 def main():
     err, warn, info = [], [], []
     ns = {}
@@ -136,6 +181,17 @@ def main():
     if dup:
         err.append(f"zápisy se stejným klíčem: {sorted(dup)}")
     keys = set(keys)
+    # Gruntovní / pozemková kniha (druh „G“): „cteno“ sken = čteno na skenu (smí dokládat „doc“), opis = jen z opisu
+    # – takový zápis sám osobu „doc“ neudělá.
+    druh_zaz = {z.get("klic"): (z.get("druh"), z.get("cteno")) for z in zaz}
+    for z in zaz:
+        if z.get("druh") == "G":
+            if z.get("cteno") not in ("sken", "opis"):
+                err.append(f"zápis {z.get('klic')}: gruntovní kniha potřebuje „cteno“: „sken“ nebo „opis“")
+            if not z.get("folio"):
+                warn.append(f"zápis {z.get('klic')}: gruntovní kniha bez „folio“ (list v knize)")
+        elif z.get("druh") not in ("N", "O", "Z", "I", "S", "J", None):
+            warn.append(f"zápis {z.get('klic')}: neznámý druh „{z.get('druh')}“ (N, O, Z, G, I, S, J)")
 
     if 1 not in P:
         err.append("chybí osoba 1 (výchozí osoba rodokmenu)")
@@ -155,8 +211,17 @@ def main():
         for r in p.get("r", []):
             if r not in keys:
                 err.append(f"osoba {k} ({p.get('n')}) cituje neexistující zápis '{r}'")
+        if zije(p) and "Žij" not in (p.get("note") or ""):
+            err.append(f"osoba {k} ({p.get('n')}): narozena v posledních 100 letech a bez úmrtí – žije-li, dej jí "
+                       f"note=\"Žijící – údaje jen základní.\" a fakta o ní přesuň do udaje_od_rodiny.md; "
+                       f"zemřela-li a rok není znám, doplň k roku narození „–?“ (y=\"1930–?\")")
         if st == "doc" and not p.get("r"):
             warn.append(f"osoba {k} ({p.get('n')}) je 'doc' (doloženo), ale necituje žádný zápis")
+        elif st == "doc" and all(druh_zaz.get(r, "?")[0] == "I" for r in p["r"]):
+            err.append(f"osoba {k} ({p.get('n')}) je 'doc' jen podle rejstříku; bez přečteného zápisu patří 'prob'")
+        elif st == "doc" and all(druh_zaz.get(r) == ("G", "opis") for r in p.get("r", []) if r in druh_zaz):
+            err.append(f"osoba {k} ({p.get('n')}) je 'doc' jen podle opisu gruntovní knihy; bez zápisu čteného "
+                       f"na skenu patří 'prob'")
     for s in SIDE:
         if s.get("k") not in P:
             err.append(f"boční příbuzný '{s.get('n')}' patří k neexistující osobě {s.get('k')}")
@@ -165,6 +230,79 @@ def main():
                 err.append(f"boční příbuzný '{s.get('n')}' cituje neexistující zápis '{r}'")
         if not (s.get("t") or "").strip():
             warn.append(f"boční příbuzný '{s.get('n')}' nemá text (t) – na webu bude jen jméno")
+    zij = {z.get("id"): z for z in ns.get("ZIJICI", [])}   # žijící pro web: jen jméno, rok a vztahy; nezletilí jen jméno
+    for i, z in zij.items():
+        if z.get("minor") and (z.get("y") or len(z.get("n", "").split()) != 1):
+            err.append(f"žijící {i}: nezletilý smí mít jen křestní jméno a žádný rok")
+        elif not z.get("minor") and nezletily(z):
+            err.append(f"žijící {i}: narozen před méně než 18 lety – patří k němu minor=True, jen křestní jméno a žádný rok")
+        elif not z.get("minor") and nezletily(z, 19):
+            warn.append(f"žijící {i}: osmnáct mu je až letos; do narozenin má mít minor=True, jen křestní jméno a žádný rok")
+        for r in z.get("rodice", []) + ([z["partner"]] if z.get("partner") else []):
+            if (isinstance(r, int) and r not in P) or (isinstance(r, str) and r not in zij):
+                err.append(f"žijící {i}: odkaz na neexistující osobu {r!r}")
+        extra = set(z) - {"id", "n", "y", "sex", "minor", "rodice", "partner"}
+        if extra:
+            err.append(f"žijící {i}: pole {sorted(extra)} na web nepatří (jen jméno, rok a vztahy)")
+    partneri_web = {z.get("id"): z for z in ns.get("PARTNERI", [])}   # zemřelí partneři předků s vlastní stránkou
+    for i, z in partneri_web.items():
+        if i in zij:
+            err.append(f"PARTNERI {i}: stejné id má žijící v ZIJICI")
+        if not z.get("n") or not z.get("t"):
+            err.append(f"PARTNERI {i}: chybí jméno (n) nebo text (t)")
+        r = z.get("partner")
+        rodice = z.get("rodice") or []
+        if r is None and not rodice:
+            err.append(f"PARTNERI {i}: chybí partner i rodice")
+        if r is not None and ((isinstance(r, int) and r not in P) or (isinstance(r, str) and r not in zij)):
+            err.append(f"PARTNERI {i}: partner {r!r} není v P ani v ZIJICI")
+        for x in rodice:
+            if not (isinstance(x, int) and x in P):
+                err.append(f"PARTNERI {i}: rodič {x!r} není předek v P")
+    lide = set(zij) | set(partneri_web)   # id, na která smí ukazovat vzpomínky
+    for o in ns.get("OSLOVENI", []):   # slovo jednoho diváka pro jednoho příbuzného
+        d, c = o.get("divak"), o.get("koho")
+        if not ((isinstance(d, int) and d in P) or d in zij) or not ((isinstance(c, int) and c in P) or c in lide) or not o.get("cs"):
+            err.append(f"OSLOVENI {o!r}: divák musí být v P nebo ZIJICI, koho v P, ZIJICI nebo PARTNERI, a chybí-li cs, doplň ho")
+    # Vzpomínky rodiny (data/vzpominky.json, sekce „Vzpomínky“ na stránce osoby)
+    zaj_md = os.path.join(DATA, "zajimavosti.md")
+    zaj_ids = set()
+    if os.path.exists(zaj_md):
+        for blok in re.split(r"(?m)^## ", re.sub(r"<!--.*?-->\n?", "", open(zaj_md, encoding="utf-8").read(), flags=re.S))[1:]:
+            t = unicodedata.normalize("NFKD", blok.partition("\n")[0].strip()).encode("ascii", "ignore").decode().lower()
+            zaj_ids.add(re.sub(r"[^a-z0-9]+", "-", t).strip("-")[:60].rstrip("-"))   # jako id v export_struktura.py
+    vzpominky, vz_ids = jload("vzpominky.json", {}).get("vzpominky", []), set()
+    for v in vzpominky:
+        vid = v.get("id", "")
+        kde = f"vzpomínka {vid or '?'}"
+        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", vid):
+            err.append(f"{kde}: id musí být malá písmena bez diakritiky, číslice a pomlčky")
+        elif vid in vz_ids:
+            err.append(f"{kde}: id je dvakrát")
+        vz_ids.add(vid)
+        if not str(v.get("text", "")).strip():
+            err.append(f"{kde}: chybí text")
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(v.get("kdy", ""))):
+            err.append(f"{kde}: kdy musí být datum RRRR-MM-DD")
+        if not v.get("osoby"):
+            err.append(f"{kde}: chybí osoby (o kom vzpomínka je)")
+        for o in v.get("osoby", []):
+            if (isinstance(o, int) and (o not in P or o in SAME)) or (isinstance(o, str) and o not in lide) or not isinstance(o, (int, str)):
+                err.append(f"{kde}: osoba {o!r} není v P, ZIJICI ani PARTNERI (osoby.py)")
+        if v.get("zajimavost") and v["zajimavost"] not in zaj_ids:
+            err.append(f"{kde}: zajímavost '{v['zajimavost']}' v zajimavosti.md není (id = nadpis bez diakritiky)")
+        t = v.get("vypravi")
+        if t is None or t == "":
+            err.append(f"{kde}: chybí vypravi (kdo ji vyprávěl: číslo předka nebo id žijícího)")
+        elif (isinstance(t, int) and (t not in P or t in SAME)) or (isinstance(t, str) and t not in lide):
+            warn.append(f"{kde}: vypravěč {t!r} není v P, ZIJICI ani PARTNERI – web ukáže jméno bez odkazu")
+    # vzpomínka nebo fotka u domu (pole „domy“ = id z domy.json): ukáže se i na kartě domu na stránce obce
+    dum_ids = {h.get("id") for h in jload("domy.json", {}).get("domy", [])}
+    for kde, domy in [(f"vzpomínka {v.get('id')}", v.get("domy", [])) for v in vzpominky] \
+            + [(f"dokument {d.get('img')}", d.get("domy", [])) for d in jload("dokumenty.json", [])]:
+        for d in domy:
+            if d not in dum_ids:
+                err.append(f"{kde}: dům {d!r} v domy.json není")
     for a, c in SAME.items():
         if isinstance(a, int) and isinstance(c, int) and (je_predek(a, c) or je_predek(c, a)):
             err.append(f"SAME: {a} -> {c}, ale jedno číslo je předkem druhého – osoba by byla svým vlastním předkem")
@@ -232,6 +370,8 @@ def main():
         if k not in cited:
             warn.append(f"zápis {k}: necituje ho žádná osoba (doplnit do 'r' u osoby nebo bočního příbuzného)")
 
+    warn += znacky_na_snimcich(keys, prep)
+
     znamy = [k for k in range(8, 16) if P.get(k, {}).get("st") in ("doc", "prob")]
     chybi = [f"{k} ({P[k].get('n', '?')})" for k in znamy if k not in LINES]
     if chybi:   # bez LINES web neukáže rody ani barvy ve vějíři
@@ -246,7 +386,7 @@ def main():
         except re.error:   # špatný výraz hlásí kontrola míst níž
             pass
     muz = lambda k, p: p.get("sex", "M") == "M" if k == 1 else k % 2 == 0   # noqa: E731
-    fary = jload("web.json", {}).get("mapa_fary") is True   # stejná volba jako v export_web.py
+    fary = jload("web.json", {}).get("mapa_fary") is not False   # stejná volba jako v export_web.py
     schvaleno = jload("web.json", {}).get("mapa_bez_obce_schvaleno") or []   # obec v zápisu nejistá
     if not isinstance(schvaleno, list):
         err.append("web.json: mapa_bez_obce_schvaleno má být seznam čísel osob, např. [370, 586]")
@@ -431,8 +571,8 @@ def main():
         warn.append("web.json: jsou v něm ještě ukázkové texty (Novákovi) – nastav název, příběh a kontakt")
 
     # Citlivé věci, které jdou na web: ISSUES („Co hledáme“), poznámky a fakta osob, boční příbuzní, texty.
-    citlive = re.compile(r"sebevra|vzal[a]? si život|oběsil|zastřelil[a]? se|utopil[a]? se|alkohol|vězen|kriminál|"
-                         r"rozvod|rozvedl|psychiatr|léčebn|duševn|rakovin|nemanželsk|cizoložst|dluh|exekuc|interrupc|potrat|"
+    citlive = re.compile(r"sebevra|vzal[a]? si život|oběsil|zastřelil[a]? se|utopil[a]? se|alkohol|uvěz|vězn|vězen|vězeň|kriminál|"
+                         r"rozvod|rozved|nemoc(?!ni)|onemocn|psychiatr|léčebn|duševn|rakovin|nemanželsk|cizoložst|dluh|(?<!pro)dluž|exekuc|interrupc|potrat|"
                          r"příčina:", re.I)   # „† 1990 Praha, příčina: …“ – zdravotní údaj
 
     hranice = datetime.date.today().year - 100   # posledních ~100 let; staré matriční údaje (nemanželské dítě v 18. stol.) nevadí
@@ -461,38 +601,21 @@ def main():
         text = " ".join(p.get("f", [])) + " " + p.get("note", "")
         roky = [int(y) for y in re.findall(r"\b1[5-9]\d\d|20\d\d\b", p.get("y", "") + " " + text)]
         texty.append((f"osoba {k}", text + (f" {hranice}" if roky and min(roky) >= 1870 or k < 8 else "")))
-    texty += [(f"boční příbuzný {s.get('n')}", s.get("n", "") + " " + s.get("t", "")) for s in SIDE]
-    for f in ("zajimavosti.md", "pribeh.md"):
+    for s in SIDE:   # jako u přímých předků: kdo se narodil po roce 1870, má stejné pravidlo „posledních 100 let“
+        text = s.get("n", "") + " " + s.get("t", "")
+        roky = [int(y) for y in re.findall(r"\b1[5-9]\d\d|20\d\d\b", text)]
+        texty.append((f"boční příbuzný {s.get('n')}", text + (f" {hranice}" if roky and min(roky) >= 1870 else "")))
+    texty += [(f"vzpomínka {v.get('id')}", f"{v.get('text', '')} {hranice}") for v in vzpominky]   # vždy nedávné
+    texty += [(f"PARTNERI {i}", f"{z.get('n', '')} {z.get('t', '')} {hranice}") for i, z in partneri_web.items()]
+    pribehy = sorted(f for f in os.listdir(DATA) if re.fullmatch(r"(pribeh(_[a-z0-9-]+)?|jak_se_zilo_[a-z0-9-]+)\.md", f))
+    for f in ["zajimavosti.md"] + pribehy:
         if os.path.exists(os.path.join(DATA, f)):
             obsah = open(os.path.join(DATA, f), encoding="utf-8-sig").read()
             texty += [(f, odst) for odst in re.split(r"\n\s*\n|\n(?=#)", obsah)]   # odstavce i oddíly „## …“
-    # na web jdou i hypotézy (stránky rodů) a deník
-    for h in ns.get("HYPOTEZY", []):   # web ukazuje nadpis, text i položky „jméno – text“ (chybnou položku hlásí kontrola výš)
-        if isinstance(h, dict):
-            polozky = " ".join(f"{x[0]} {x[1]}" for x in h.get("polozky", [])
-                               if isinstance(x, (tuple, list)) and len(x) == 2 and all(isinstance(y, str) for y in x))
-            texty.append((f"hypotéza {h.get('nadpis', '')}", f"{h.get('nadpis', '')} {h.get('text', '')} {polozky}"))
-    log = os.path.join(DATA, "research_log.md")
-    if os.path.exists(log):   # na web jde celý soubor; v řádku tabulky bez sloupců č. a datum (datum hledání není rok události)
-        for n, l in enumerate(open(log, encoding="utf-8-sig"), 1):
-            m = re.match(r"^\|\s*(\d+)\s*\|[^|]*\|(.*)$", l)
-            texty.append((f"deník ř. {m.group(1)}" if m else f"deník (řádek {n} souboru)", m.group(2) if m else l))
-    for i in ns.get("ISSUES", []):   # „Co hledáme“ bere štítek stavu z textu před dvojtečkou
-        if isinstance(i, str):
-            nazev, t = i, i
-        elif isinstance(i, (tuple, list)) and len(i) == 2 and all(isinstance(y, str) for y in i):
-            nazev, t = i
-        else:
-            continue   # chybný záznam už hlásí kontrola výš
-        if t and not re.match(r"(Otevřené|Částečně vyřešeno|Vyřešeno|Hypotéza)(\s*\([^)]*\))?:", t):
-            warn.append(f"ISSUES: „{nazev[:60]}“ – text nezačíná stavem (Otevřené: / "
-                        "Částečně vyřešeno: / Vyřešeno: / Hypotéza:), na webu bude bez štítku")
     for kde, text in texty:
-        denik = kde.startswith("deník")   # řádek deníku míchá roky z různých století – rozhoduje jen okolí nálezu
-        if not denik and not recent(text):
+        if not recent(text):
             continue
-        m = next((m for m in citlive.finditer(text) if not schvalene(text, m) and not popreno(text, m)
-                  and (not denik or recent(text[max(0, m.start() - 80):m.end() + 80]))), None)
+        m = next((m for m in citlive.finditer(text) if not schvalene(text, m) and not popreno(text, m)), None)
         if m:
             warn.append(f"CITLIVÉ ({kde}): „…{text[max(0, m.start() - 40):m.end() + 40].strip()}…“ – jde na web; "
                         f"zeptej se uživatele, jestli to tam smí být (reference/soukromi.md); když ano, "
@@ -509,17 +632,42 @@ def main():
             warn.append(f"rod {jmeno} má už {n} generací – je čas napsat příběh rodu "
                         f"(data/pribeh.md, reference/pribehy.md); koncept nejdřív ukaž uživateli v chatu")
 
-    rows, duplicity_deniku = research_log_stats(os.path.join(DATA, "research_log.md"))
+    log = os.path.join(DATA, "research_log.md")
+    rows, duplicity_deniku = research_log_stats(log)
     if duplicity_deniku:
         warn.append(f"deník obsahuje opakovaná čísla řádků: {', '.join(duplicity_deniku)} – při slučování deníků "
                     f"zachovej původní ID nebo je přečísluj, ať je v celém deníku jedinečné")
     print(f"{len(P)} osob, {len(zaz)} zápisů, {len(svazky)} svazků, {rows} řádků deníku")
+    nahoru = []   # o čtení a deníku: musí projít i omezením výpisu na 15 řádků
+    stav = os.path.join(DATA, "STAV.md")
+    if os.path.exists(stav):
+        b = os.path.getsize(stav)
+        radku = len(open(stav, encoding="utf-8-sig").read().splitlines())
+        if radku > 300 or b > 40000:
+            nahoru.append(f"data/STAV.md má {b // 1024} KB / {radku} řádků – při načtení se může useknout; starší odrážky "
+                        "přesuň do data/STAV_archiv.md (reference/provoz.md → STAV.md drž krátký)")
+    if os.path.exists(log):
+        if os.path.getsize(log) > 150000:
+            nahoru.append(f"data/research_log.md má {os.path.getsize(log) // 1024} KB – čti jen jeho konec (tail) "
+                        "a zbytek prohledávej přes grep nebo tools/precteno.py")
+        bez = []
+        for l in open(log, encoding="utf-8-sig"):
+            c = [x.strip() for x in l.split("|")]
+            den = re.sub(r"^(\d+)\.\s*(\d+)\.\s*(\d{4})$", lambda m: f"{m[3]}-{int(m[2]):02}-{int(m[1]):02}", c[2]) if len(c) > 2 else ""
+            if len(c) >= 7 and c[1].isdigit() and den >= STITKY_OD and re.search(r"(?i)nenalezeno(?!-DOKLAD|-ORIENT)", c[6]):
+                bez.append(c[1])
+        if bez:
+            nahoru.append(f"deník: NENALEZENO bez štítku -DOKLAD nebo -ORIENT v řádcích {', '.join(bez[:5])}"
+                        + (f" a dalších {len(bez) - 5}" if len(bez) > 5 else ""))
+    warn[:0] = nahoru
+    vse = "--vse" in sys.argv[1:]
     for e in err:
         print("CHYBA:", e)
-    for w in warn:
-        print("upozornění:", w)
-    for i in info:
-        print("informace:", i)
+    for stitek, radky in (("upozornění", warn), ("informace", info)):
+        for r in radky if vse else radky[:MAX_VYPIS]:
+            print(f"{stitek}:", r)
+        if not vse and len(radky) > MAX_VYPIS:
+            print(f"… a {len(radky) - MAX_VYPIS} dalších (--vse)")
     if not err and not warn:
         print("Vše v pořádku.")
     sys.exit(1 if err else 0)

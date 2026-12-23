@@ -1,0 +1,34 @@
+---
+// The scan of an entry (scripts/scan-viewer.ts). With marked fields: click a phrase in the text, or a place on the
+// scan, and the camera flies there with the red pencil. Without them: a magnifier over the whole scan.
+import { cleanImg } from '../../lib/links';
+import { caption, type Field } from '../../lib/spots';
+import type { RecordEntry } from '../../lib/site';
+import { useT, type Lang } from '../../i18n';
+
+interface Props { entry: RecordEntry; w: number; h: number; fields: Field[]; lang: Lang }
+const { entry, w, h, fields, lang } = Astro.props;
+const t = useT(lang);
+const plain = !fields.length;
+const hint = t(plain ? 'rec.zoom_hint' : 'rec.pick');
+// The entry's own box, unless it is the whole crop: on a page of entries it shows which one is ours.
+const own = entry.boxes.filter(([x0, y0, x1, y1]) => (x1 - x0) * (y1 - y0) < (plain ? 0.97 : 0.7));
+const data = { w, h, own, hint, unsure: t('rec.unsure'), fields: fields.map((f, i) => ({ id: f.id, label: f.label, boxes: f.boxes, ...caption(entry.orig ?? '', fields, i) })) };
+const [less, more] = plain ? [{ 'data-zoom': '0.625' }, { 'data-zoom': '1.6' }] : [{ 'data-step': '-1' }, { 'data-step': '1' }];
+---
+<div class="sv" data-scan={JSON.stringify(data)}>
+  <div class="sv-stage" role="group" aria-label={t('rec.scan')} tabindex="0">
+    <img src={cleanImg(entry.key)} width={w} height={h} style={`width:${w}px;height:${h}px`} alt={t('rec.crop_alt', { title: entry.title })} draggable="false" />
+    <svg class="sv-over" aria-hidden="true"></svg>
+  </div>
+  <div class:list={['sv-bar', plain && 'is-plain']} data-pagefind-ignore>
+    <button type="button" class="x-btn" {...less} aria-label={t(plain ? 'rec.zoom_out' : 'rec.prev')}>{plain ? '−' : '‹'}</button>
+    {plain && <button type="button" class="x-btn" {...more} aria-label={t('rec.zoom_in')}>+</button>}
+    <p class="sv-cap" aria-live="polite">{hint}</p>
+    {!plain && <button type="button" class="x-btn" {...more} aria-label={t('rec.next')}>›</button>}
+    <span class="seg" role="group" aria-label={t('rec.view')}>
+      {plain && <button type="button" data-detail aria-pressed="false">{t('rec.detail')}</button>}
+      <button type="button" data-whole aria-pressed="true">{t('rec.whole')}</button>
+    </span>
+  </div>
+</div>

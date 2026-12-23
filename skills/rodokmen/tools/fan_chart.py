@@ -146,11 +146,22 @@ for k in slots:
     if not p:
         continue
     name, yrs, st = p["n"], years(p.get("y")), p.get("st")
+    STRED = WEBCFG.get("vejir", {})   # optional shared centre, e.g. three siblings instead of person 1
     if k in HREFS:
         shape = (f'<circle cx="{CX}" cy="{CY}" r="{r1}"/>' if g == 0 else f'<path d="{sector(r0, r1, a0, a1)}"/>')
-        links.append(f'<a href="{HREFS[k]}"><title>{html.escape(name)} {html.escape(yrs)}</title>{shape}</a>')
+        if g == 0 and STRED.get("stred"):
+            links.append(f'<a href="{STRED.get("stred_odkaz", HREFS[k])}"><title>{html.escape(STRED.get("stred_titulek", ""))}</title>{shape}</a>')
+        else:
+            links.append(f'<a href="{HREFS[k]}"><title>{html.escape(name)} {html.escape(yrs)}</title>{shape}</a>')
     unknown = st == "unk"
     style = 'font-style="italic" fill="#8A8278"' if unknown else ('font-style="italic" fill="#2B2620"' if st in ("prob", "mh") else 'fill="#1F1A15"')
+    if g == 0 and STRED.get("stred"):
+        rows = STRED["stred"]
+        y0 = CY - 30 - 25 * (len(rows) - 1)
+        for i, row in enumerate(rows):
+            texts.append(f'<text x="{CX}" y="{y0 + 50 * i}" text-anchor="middle" font-size="42" font-weight="700" fill="#FFF8EE">{html.escape(row)}</text>')
+        texts.append(f'<text x="{CX}" y="{y0 + 50 * len(rows) + 14}" text-anchor="middle" font-size="28" fill="#F1E3CF">{html.escape(STRED.get("stred_pod", ""))}</text>')
+        continue
     if g == 0:
         texts.append(f'<text x="{CX}" y="{CY - 8}" text-anchor="middle" font-size="44" font-weight="700" fill="#FFF8EE">{html.escape(name)}</text>')
         texts.append(f'<text x="{CX}" y="{CY + 46}" text-anchor="middle" font-size="34" fill="#F1E3CF">{html.escape(yrs)}</text>')
@@ -255,7 +266,7 @@ legend.append(f'<rect x="{lx}" y="{sy - 34}" width="44" height="44" rx="6" fill=
               f'<text x="{lx + 584}" y="{sy}" font-size="36" font-style="italic" fill="#3B2E22">pravděpodobné</text>'
               f'<rect x="{lx + 1000}" y="{sy - 34}" width="44" height="44" rx="6" fill="{EMPTY}"/>'
               f'<text x="{lx + 1064}" y="{sy}" font-size="36" fill="#3B2E22">zatím neznámé</text>'
-              f'<text x="{lx + 1500}" y="{sy}" font-size="36" fill="#5E5245">uprostřed {html.escape(P[1]["n"].split()[0])}, každý prstenec = o generaci starší; vlevo otcova, vpravo matčina strana</text>')
+              f'<text x="{lx + 1500}" y="{sy}" font-size="36" fill="#5E5245">uprostřed {html.escape(WEBCFG.get("vejir", {}).get("stred_titulek") or P[1]["n"].split()[0])}, každý prstenec = o generaci starší; vlevo otcova, vpravo matčina strana</text>')
 footer = (f'<text x="{W / 2}" y="{H - 50}" text-anchor="middle" font-size="36" fill="#7A6B5B">'
           f'{html.escape(WEBCFG.get("zapati", ""))}</text>')
 

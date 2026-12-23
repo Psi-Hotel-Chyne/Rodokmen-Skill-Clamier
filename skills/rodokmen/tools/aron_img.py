@@ -58,6 +58,12 @@ def volume(apu_id):
     path = os.path.join(CACHE, apu_id + ".json")
     if not os.path.exists(path):
         data = get(f"{API}/apu/{apu_id}")
+        try:
+            vol = json.loads(data)
+        except ValueError:
+            sys.exit(f"ARON nevrátil údaje svazku {apu_id}: {data[:200]!r}")
+        if not (isinstance(vol, dict) and vol.get("digitalObjects")):
+            return {**vol, "digitalObjects": []} if isinstance(vol, dict) else {}   # bez snímků nebo chybová odpověď: neukládat, svazek by pak nešel otevřít nikdy
         tmp = f"{path}.{os.getpid()}.tmp"
         with open(tmp, "w", encoding="utf-8", newline="\n") as f:
             f.write(data)
@@ -203,10 +209,11 @@ def soubor_snimku(dao, n):
 
 
 def oprav_odkazy(opravit):
-    """Odkazy na snímek v data/*.json a data/*.md, jejichž id souboru není to, které dnes dává `link` (u svazků
+    """Odkazy na snímek v data/*.json, data/*.md a data/osoby.py, jejichž id souboru není to, které dnes dává `link` (u svazků
     s dlaždicemi TILE), otevřou knihu na jiném snímku. Nahradí id v těchto odkazech; zbytek souborů zůstane beze změny.
     Odkaz, který dnes dává `link` (i PUBLISHED nebo THUMBNAIL u svazků bez dlaždic), je správný."""
-    soubory = sorted(glob.glob(os.path.join(ROOT, "data", "*.json")) + glob.glob(os.path.join(ROOT, "data", "*.md")))
+    soubory = sorted(glob.glob(os.path.join(ROOT, "data", "*.json")) + glob.glob(os.path.join(ROOT, "data", "*.md"))
+                     + glob.glob(os.path.join(ROOT, "data", "osoby.py")))
     texty = {}
     for p in soubory:
         with open(p, encoding="utf-8", newline="") as f:   # newline="": konce řádků zůstanou, jak jsou

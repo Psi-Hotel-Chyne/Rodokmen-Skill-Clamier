@@ -1,0 +1,32 @@
+{
+ "zdroj": "ČÚZK, 2026",
+ "domy": {
+  "holice-112": {
+   "img": "/domy/dnes/holice_112.jpg",
+   "w": 800,
+   "h": 560,
+   "dum": [
+    0.5,
+    0.5
+   ]
+  },
+  "dolni-roven-7": {
+   "img": "/domy/dnes/dolni_roven_7.jpg",
+   "w": 800,
+   "h": 560,
+   "dum": [
+    0.5,
+    0.5
+   ]
+  },
+  "holice-41": {
+   "img": "/domy/dnes/holice_41.jpg",
+   "w": 800,
+   "h": 560,
+   "dum": [
+    0.5,
+    0.5
+   ]
+  }
+ }
+}

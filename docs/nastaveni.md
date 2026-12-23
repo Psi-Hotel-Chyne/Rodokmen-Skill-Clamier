@@ -24,8 +24,8 @@ Příklad (pokud soubor už obsahuje jiná nastavení, přidejte `"env"` vedle n
   }
 }
 ```
-Změna platí po restartu Claude Code. Velikost mezipaměti ověříte příkazem `python3 -I tools/cache.py stav`
-ve složce projektu, vypíše např. „… MB z 10 GB“. Po přesunu `RODOKMEN_SNIMKY` začíná mezipaměť nanovo (starou
+Změna platí po restartu Claude Code. Kolik je z mezipaměti plné, vám řekne Claude (v samostatném terminálu
+by `cache.py stav` tohle nastavení neviděl). Po přesunu `RODOKMEN_SNIMKY` začíná mezipaměť nanovo (starou
 složku můžete smazat nebo přesunout ručně). Po přesunu `SLUSNE_STAV` brzda zapomene probíhající pauzy, proto ho
 neměňte hned po zablokování archivem.
 

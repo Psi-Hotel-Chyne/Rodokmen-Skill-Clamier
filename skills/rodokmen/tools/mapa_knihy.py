@@ -4,7 +4,7 @@ Knihy řazené po vsích).
 
 Použití (z kořene projektu):
   mapa_knihy.py <archiv> <kniha> <od> <do> [krok] [volby]
-    archiv  = aron (kniha = apu_id), pf (Porta fontium, kniha jako u portafontium.py), ahmp (kniha = XID)
+    archiv  = aron (kniha = apu_id), pf (Porta fontium, kniha jako u portafontium.py)
     od, do  = rozsah snímků, krok = každý kolikátý snímek (výchozí 10)
   mapa_knihy.py soubory <obrázek> [<obrázek> …] [volby]   -> totéž ze snímků, které už máš (i snímky obrazovky)
 
@@ -69,10 +69,8 @@ def stahni(archiv, kniha, n, vyrez, ostre, out):
         cmd = ["aron_img.py", kniha, str(n), "0" if ostre else "2", out, v]
     elif archiv == "pf":
         cmd = ["portafontium.py", "snimek", kniha, str(n), out, v] + ([] if ostre else ["nahled"])
-    elif archiv == "ahmp":
-        cmd = ["ahmp_scan.py", kniha, str(n), out, "1" if ostre else "2", v]
     else:
-        sys.exit(f"neznámý archiv „{archiv}“ – aron, pf, ahmp nebo soubory")
+        sys.exit(f"neznámý archiv „{archiv}“ – aron, pf nebo soubory")
     r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(TOOLS, cmd[0]), *cmd[1:]],
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode == 3:   # brzda: archiv nás zastavil – nic dalšího nestahovat

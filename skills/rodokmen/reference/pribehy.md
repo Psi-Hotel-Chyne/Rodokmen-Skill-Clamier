@@ -60,6 +60,8 @@ jde později doplnit. `kontrola.py` na to upozorní. Uživateli to nabídni, i k
    ```
 4. Nastav `web.json` → `"pribeh": {"menu": "Příběh Novákových", "rod": 8, "tlacitko": "Přečíst příběh Novákových"}`
    a úvod (`uvod.nadpis`, 2–3 odstavce lákadla, fotka). Bez úvodu se na úvodní stránce ukáže aspoň název a `lead` příběhu.
+   Obrázek na kartě Příběhy: volitelně `obrazek:` v hlavičce (klíč obrázku z `doby.json` nebo cesta jako
+   `/domy/holice_112.jpg`). Bez něj karta vezme obrázek kapitoly, starou mapu domu rodu nebo obrázek z Dob.
 
 **Jak má vypadat** (osvědčený tvar, asi 800–1500 slov):
 - Kapitoly po generacích, od nejstaršího předka k dnešku. Nadpis = člověk nebo jeho role + roky
@@ -72,3 +74,92 @@ jde později doplnit. `kontrola.py` na to upozorní. Uživateli to nabídni, i k
 - Poctivě: co nevíme, napiš jako otázku nebo domněnku („nejspíš“, „podle rodiny“). Nic nevymýšlej kvůli plynulosti.
 - Na konci kapitola o dnešku: jen jména a vztahy žijících, bez podrobností.
 - Ostatní rody dostanou svůj prostor na stránkách rodů (popis v `LINES`, `HYPOTEZY`) a v zajímavostech.
+
+## Jak se žilo (témata napříč jednou generací)
+Doby říkají, co se dělo v období. **Jak se žilo** vypráví, jak se žila jedna stránka života (práce a mzdy, nemoc,
+škola, cesty) za jedné generace, na lidech z rodokmenu. Jedno téma = jedna stránka, tvarem jako rodový příběh.
+
+**Kdy nabídnout:** až je kostra hotová a je kontext (časová osa, noviny, kroniky) a když dva rody mají doložené lidi
+ve stejné generaci. Nevnucuj, nabídni jednou.
+
+**Volba tématu** (bez sítě, z dat, která už máš): pro každé téma a období spočítej fakta s pramenem v časové ose,
+`kontext.json`, poznámkách osob a zajímavostech. Vezmi téma, které má aspoň dvě fakta ve třech až čtyřech obdobích;
+tenká témata (často peníze, hudba) nech být. Zeptej se uživatele, které ho láká.
+
+**Tvar, který se osvědčil:**
+- **Jedna generace, 30–60 let kolem zlomu** (válka, krize, nový zákon, dráha). Staletí na jedné stránce zabijí
+  pointy a stránka vypadá jako databáze.
+- **Jmenovaní příbuzní, ideálně dva rody z různých krajů** (hutě a pole, město a vesnice). Jejich osudy nesou text,
+  dějiny jsou kulisa. Stránka graduje k pointě, která dopadne (srovnání, odhalení „to jsou naše babičky“).
+- Tři až pět kapitol po 300–400 slovech, nadpis je chvíle s roky („Každý pytel do knihy (1914–1918)“). Kapitolu
+  „Na co se ještě ptáme“ sem nedávej, nejistotu napiš jednou větou v textu.
+- Přechod do druhého kraje začni odstavcem s tučným úvodem (`**V Chrudimi** zemřel…`); web z něj udělá stejný úvod
+  kapitálkami jako na začátku kapitoly.
+- Platí pravidla hlasu níže. Koncept nejdřív do chatu ke schválení.
+
+**Ceny přes mzdu, ne přes inflaci.** Přepočet na dnešní koruny čtenáři nic neřekne a sedí jen napůl. Srovnej cenu se
+mzdou člověka z příběhu nebo z jeho kraje a co nejbližšího roku: „pytel mouky se pod rukou prodával za padesát dní
+otcovy mzdy“. Výpočet zapiš do souboru faktů (vstupy, mezikroky), zaokrouhli dolů a v textu řekni, čí mzda to je.
+
+**Výzkum a soubor faktů.** Než píšeš, založ `pracovni/jak_se_zilo/<téma>_fakta.md`: tabulka faktů s ID podle zdroje
+(M matriky a data projektu, každý kraj zvlášť, R zákony, V výpočty), u každého citát z originálu, pramen a jestli je
+ověřený na obrázku stránky (OCR plete čísla a jména, pomocník taky). Každá věta konceptu má ID v hranatých závorkách;
+do `data/` jdou věty bez nich. Na konci souboru sekce „Co v příběhu není a proč“ (nenalezeno, nečitelné, nelze citovat
+kvůli licenci). Noviny: `kramerius.py`, `anno.py`, kroniky a regionální knihy; pomocníci podle `pomocnici.md`, síť jen
+přes `tools/slusne.py`.
+
+**Obrázky a odkazy.**
+- Výstřižek z novin (volné dílo, výřez z IIIF v plném rozlišení, pár řádků k věci) ulož do `web/public/osa/` a vlož
+  do kapitoly samostatným řádkem `![Národní listy, 3. prosince 1915: ceny mouky.](/osa/noviny_1915_mouka.jpg "Kramerius
+  Národní knihovny, volné dílo")`. Popisek = noviny, datum a o čem výstřižek je, v uvozovkách zdroj a licence. Jen
+  soubory webu, žádné odkazy na cizí obrázky.
+- Obrázek do záhlaví a na kartu: `obrazek:` = klíč z `doby.json` (tam je i autor a licence).
+- Film nebo zvuk jen odkazem v textu na přehrávač instituce (ČT edu, NFA); web vlastní přehrávač nemá.
+
+**Soubor a web.** `data/jak_se_zilo_<slug>.md`, slug je adresa stránky (`mouka-na-listky`):
+```markdown
+---
+title: Mouka na lístky
+lead: Kdo a kde, o čem téma je, kam vede (jedna až dvě věty).
+karta: Kratší věta na kartu v Příbězích.
+roky: 1912–1925
+rody: 13, 12
+obrazek: klic_z_doby_json
+---
+
+## Pytel za čtyři dny (1912–1914)
+… [Josef Kučera](/osoba/josef-kucera-1866/) …
+
+![Popisek výstřižku.](/osa/soubor.jpg "zdroj, licence")
+
+**V Chrudimi** pracoval …
+
+## Prameny
+- …
+```
+Web ukáže kartu na `/pribehy/jak-se-zilo/` a stránku `/pribehy/jak-se-zilo/<slug>/`: rody jako štítky v záhlaví,
+lidé z odkazů jako štítky u kapitol, Kam dál na rodové příběhy obou rodů. Segment „Jak se žilo“ v Příbězích se objeví
+s prvním souborem; téma bez souboru na webu není, takže nevznikají prázdné karty. Stránky osob a dob na témata
+neodkazují. Ukázka: `--ukazka` obsahuje téma „Mouka na lístky“.
+
+## Hlas a pravidla psaní (příběhy, zajímavosti, texty webu)
+Naučeno na velkém projektu po několika revizích; první verze byly „cítit Claudem“.
+- **Hlas uživatele, ne výzkumný deník.** Příběh vypráví uživatel („já“, „můj pradědeček“), střídmě a vřele. Žádné
+  vyznávání citů a dojemné tečky na konci odstavců; ptej se, jak moc citově chce psát. „Nevíme“ osmnáctkrát za sebou
+  nepiš: nejistota patří do poznámky nebo do „Co hledáme“, v textu stačí jednou a krátce.
+- **Každý fakt jednou.** Co říká karta časové osy, neopakuje úvod obce; co je v příběhu jednoho rodu, nevysvětluj znovu
+  u druhého.
+- **Nejistota tak, jak je v datech.** Roky a data piš, jak jsou uložená („asi 1845“, „mezi 1881 a 1907“, „(?)“), nikdy
+  z nich nedělej falešné rozpětí („1838–1907“). Na webu je nejisté slovo podtržené tečkami s vysvětlením.
+- **Označení odpovídá dokladu.** „Doloženo matrikou“ jen tam, kde matrika opravdu je; údaj od rodiny označ jako od rodiny.
+- **Generace kontroluj proti číslům předků** (prapradědeček × praprapradědeček se snadno spletou) a jedno jméno piš
+  všude stejně (Rozálie × Rosalie).
+- **Čeština podle pádů.** Šablona, která vloží jméno v 1. pádě do věty („zápis o smrti Josef Novák“), čtenáře urazí.
+  Přeformuluj tak, aby jméno stálo v 1. pádě, nebo jméno skloňuj.
+- **Typografie:** bez dlouhých pomlček (větná pomlčka → čárka nebo tečka, krátká pomlčka jen v rozsazích 1850–1910),
+  nezlomitelná mezera po jednopísmenných předložkách, v datech a po „čp.“, české uvozovky. „čp.“ vysvětli jednou.
+- **Angličtina jen jako záloha**, když rodina čte česky: koncepty označené „koncept“, revizi nevyžaduj.
+- **Válečné údaje** s pochybným datem („nezvěstný od“ dříve než vyhlášení války) piš i na webu jako „uveden jako
+  nezvěstný, datum nejisté“.
+- Hotový text před ukázáním projdi jednou s ohledem na typické znaky textu z AI (přehnané obraty, trojice, prázdná
+  shrnutí) a po větší úpravě nech uživatele přečíst celý.

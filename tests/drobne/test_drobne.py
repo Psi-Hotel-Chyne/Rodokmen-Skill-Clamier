@@ -1,5 +1,5 @@
 """Testy drobných oprav: roky ve vějíři a na webu (years), brzda po čekání na slot (slusne.pockej),
-CITLIVÉ v hypotézách a deníku a ISSUES bez stavu (kontrola.py).
+deník, hypotézy a otázky bez stavu nehlásí kontrola.py nic (web Matriky je tak neukazuje).
 
 Z kořene repozitáře:
   python3 -I tests/drobne/test_drobne.py
@@ -37,6 +37,8 @@ for modul, slozka in (("export_web", TOOLS), ("fan_chart", os.path.join(vejir, "
     years = nacti(modul, slozka).years
     for y, cekam in (("1889 – před 1936", "1889–před 1936"), ("1849 – 1901 (?)", "1849–1901?"),
                      ("1820 – po 1852", "1820–po 1852"), ("asi 1795 – asi 1850", "≈1795–≈1850"), ("1820 – 1890", "1820–1890")):
+        if modul == "export_web":   # Matrika na webu píše údaj tak, jak je v datech; bez mezer jen dva holé roky
+            cekam = "1820–1890" if y == "1820 – 1890" else y
         ok(f"{modul}.years({y!r})", years(y) == cekam, f"vyšlo {years(y)!r}, čekal jsem {cekam!r}")
 
 # 2) brzda: dotaz čeká na slot, mezitím jiné vlákno web zastaví → dotaz neodejde
@@ -95,7 +97,7 @@ finally:
     sl.os.replace = puvodni
 ok("brzda: zápis stavu zopakuje obsazený soubor", sl._nacti(cesta) == {"a": 1} and len(pokusy) == 3, pokusy)
 
-# 3) kontrola: citlivé slovo v hypotéze a v deníku, ISSUES bez stavu
+# 3) kontrola: otázka bez stavu ani citlivé slovo v hypotéze a v deníku se nehlásí
 d = tempfile.mkdtemp(prefix="drobne_kontrola_")
 try:
     os.makedirs(os.path.join(d, "data"))
@@ -105,7 +107,7 @@ try:
     P = {1: dict(n="Petr Novák", st="doc", f=["* 1990"])}
     with open(os.path.join(d, "data", "osoby.py"), "w", encoding="utf-8") as f:
         f.write(f"P = {P!r}\n"
-                "ISSUES = [('Kde se narodil Jan?', 'Hledáme křest v Hořicích.'), ('Otec Anny', 'Otevřené: nevíme.'), ('Matka Anny', 'Otevřené (12. 11. 2026): nevíme.')]\n"
+                "ISSUES = [('Kde se narodil Jan?', 'Hledáme křest v Hořicích.'), ('Otec Anny', 'Otevřené: nevíme.'), ('Matka Anny', 'Otevřené (12. 11. 2026): nevíme.'), ('Děd', 'Vyřešeno 13. 11. 2026: ano.')]\n"
                 "HYPOTEZY = [dict(nadpis='Rozvod 1975', text='Anna se v roce 1975 rozvedla a odstěhovala.')]\n")
     with open(os.path.join(d, "data", "research_log.md"), "w", encoding="utf-8") as f:
         f.write("| # | datum | zdroj | rozsah | hledáno | výsledek | citace |\n|---|---|---|---|---|---|---|\n"
@@ -114,11 +116,8 @@ try:
     r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(d, "tools", "kontrola.py")],
                        capture_output=True, text=True, encoding="utf-8")
     out = r.stdout + r.stderr
-    ok("kontrola: CITLIVÉ v hypotéze", "CITLIVÉ (hypotéza Rozvod 1975)" in out, out)
-    ok("kontrola: CITLIVÉ v deníku u nedávného roku", "CITLIVÉ (deník ř. 2)" in out, out)
-    ok("kontrola: deník – starý zápis citlivý není", "CITLIVÉ (deník ř. 1)" not in out, out)
-    ok("kontrola: ISSUES bez stavu", "ISSUES: „Kde se narodil Jan?“" in out and "„Otec Anny“" not in out, out)
-    ok("kontrola: ISSUES se stavem a datem v závorce je v pořádku", "„Matka Anny“" not in out, out)
+    ok("kontrola: deník ani hypotézy na web Matriky nejdou, CITLIVÉ se nehlásí", "CITLIVÉ" not in out and "Traceback" not in out, out)
+    ok("kontrola: ISSUES bez stavu se nehlásí, Matrika štítek neukazuje", "ISSUES" not in out, out)
     # chybné záznamy nesmí kontrolu shodit; citlivé slovo v položce hypotézy a v těsně zapsaném řádku deníku se zachytí
     with open(os.path.join(d, "data", "osoby.py"), "w", encoding="utf-8") as f:
         f.write(f"P = {P!r}\n"
@@ -131,9 +130,6 @@ try:
     out = r.stdout + r.stderr
     ok("kontrola: chybné ISSUES, položky hypotézy a řádky deníku ji neshodí, chybné ISSUES hlásí", "Traceback" not in out
        and "CHYBA: ISSUES[0]" in out and "CHYBA: ISSUES[1]" in out and "CHYBA: ISSUES[2]" in out, out)
-    ok("kontrola: ISSUES bez stavu mezi chybnými se pořád hlásí", "ISSUES: „Bez stavu“" in out, out)
-    ok("kontrola: CITLIVÉ v položce hypotézy", "CITLIVÉ (hypotéza Rod)" in out and "rozvod 1975" in out, out)
-    ok("kontrola: CITLIVÉ v řádku deníku zapsaném bez mezer", "CITLIVÉ (deník ř. 3)" in out, out)
 finally:
     shutil.rmtree(d, ignore_errors=True)
 
