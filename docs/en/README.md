@@ -12,6 +12,22 @@ A skill for Claude Code (experimentally Codex): you know the family, the AI read
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/Python-3.13-3776AB?logo=python&amp;logoColor=white" alt="Python 3.13">
+  <img src="https://img.shields.io/badge/Node.js-22%20%2F%2024-339933?logo=nodedotjs&amp;logoColor=white" alt="Node.js 22 / 24">
+  <img src="https://img.shields.io/badge/Language-CZ%20%2F%20EN-blue" alt="Website languages: Czech / English">
+  <img src="https://img.shields.io/badge/Self--hosted-supported-brightgreen?logo=linux&amp;logoColor=white" alt="Self-hosted supported">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Claude%20Code-supported-D97757?logo=claude&amp;logoColor=white" alt="Claude Code supported">
+  <img src="https://img.shields.io/badge/Codex-supported-10A37F" alt="Codex supported (experimental)">
+  <img src="https://img.shields.io/badge/Gemini-supported-4285F4?logo=googlegemini&amp;logoColor=white" alt="Gemini supports the skill format; full compatibility untested">
+  <a href="https://skills.sh/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier"><img src="https://skills.sh/b/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier" alt="Skills.sh installs"></a>
+</p>
+
+<p align="center"><sub>Codex: experimental support. Gemini CLI: supports the SKILL.md format; full compatibility with this skill has not yet been verified.</sub></p>
+
+<p align="center">
   <img src="../clamier/tmavy.png" width="880" alt="The ancestor fan in the dark theme, from the sample with the invented Novák family">
 </p>
 
