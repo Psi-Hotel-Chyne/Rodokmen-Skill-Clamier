@@ -25,6 +25,7 @@ import { ERAS, dobyImage } from '../lib/eras';
 import { T_PEOPLE } from '../lib/time-data';
 import { factIn } from '../lib/facts';
 import TrNote from '../components/TrNote.astro';
+import NewsSince from '../components/NewsSince.astro';
 import { mdInline, story } from '../lib/stories';
 import { STORY_KEYS } from '../lib/story-keys';
 import { mapData } from '../lib/map-data';
@@ -216,6 +217,7 @@ const relJson = JSON.stringify(addMemRel(relationMap([...lines.map((l) => l.p.sl
             {r.h.n > 0 && <p class="h-trust"><Badge kind="doc" lang={lang} /><span>{t('home.trust', { d: t.num(r.h.documented), n: t.num(r.h.n) })}</span></p>}
           </div>
         ))}
+        <NewsSince lang={lang} />
         <p class="h-cold"><span>{t('home.cold')}</span> <button class="btn ghost" type="button" data-pick>{t('viewer.none')}</button></p>
       </div>
       {postcard && (
