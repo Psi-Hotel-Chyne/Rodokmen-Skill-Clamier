@@ -74,7 +74,7 @@ Náhled spouštěj na pozadí a uživateli pošli odkaz. Vzhled si ověř sám (
 - `mapa`: dva kraje pro přepínač na mapě (B = hlavní, D = druhý; ostatní obce „Další místa“), u obcí kraj, posun popisku
   v pixelech a krátký název. Bez `mapa` je jedna mapa všech obcí a úvod neříká kraj. Reliéf pod mapou: jednou
   `python3 -I tools/slusne.py web/tools/build_relief.py` (potřebuje `numpy` a `Pillow`; meze v souboru nastav kolem obcí
-  z `mista.json`). Bez něj je pod mapou prázdná plocha a `npm run data` na to upozorní.
+  z `mista.json`; nástroj je sám rozšíří, aby reliéf vyplnil celou mapu). Bez něj je pod mapou prázdná plocha a `npm run data` na to upozorní, stejně jako na starší, malý reliéf.
 - **Doby** (`web/src/data/doby.json`): obecná sada dob českých zemí. Doplň texty o svých obcích, obrázky (Wikimedia
   Commons s licencí) a případně vlastní doby; začátek doby je `od` (den zlomu) nebo první rok v `roky`.
 - `pribeh`: `menu` a `tlacitko` pojmenuj podle hlavního rodu („Příběh Novákových“), `rod` = číslo rodu (8–15).
