@@ -8,11 +8,12 @@ příbuzné, kteří web neotevřou, a jako dárek, který zůstane v rodině. P
 Kniha vypráví, data jsou až vzadu. Čtyři části, každou otevírá tmavě modrý předěl s vějířem, ve kterém je zlatě
 vyplněné to, o čem část je (I rodiče a prarodiče, II rody se jmény v polích, III všichni známí předkové, IV jen čtenář).
 
-1. **Obálka** (tmavě modrá; bez fotky ji zdobí zlatá kresba vějíře předků čtenáře), titulní strana, tiráž
-   s věnováním, obsah na jednu stranu.
-2. **Část I. Tvoji nejbližší**: úvod (`kniha/texty/uvod.md`, jinak krátký text pro čtenáře), rodiče (rámeček na fotku
-   a jméno) a dvojice prarodičů jako lidé: vztah ke čtenáři, roky a místa, řemeslo jako věta („Byl zámečník…“),
-   svatba („Vzali se v roce 1948 v Holicích.“), vzpomínky z `data/vzpominky.json`. Pak vějíř předků do 6. pokolení.
+1. **Obálka** (tmavě modrá; bez fotky ji zdobí zlatá kresba vějíře předků čtenáře), krémová předsádka
+   s vějířem, titulní strana, tiráž s věnováním, obsah na jednu stranu.
+2. **Část I. Tvoji nejbližší**: úvod (`kniha/texty/uvod.md`, jinak krátký text pro čtenáře), rodiče a dvojice prarodičů
+   jako lidé: fotka (viz Fotky), vztah ke čtenáři, roky a místa, řemeslo jako věta („Byl zámečník…“),
+   svatba („Vzali se v roce 1948 v Holicích.“), vzpomínky z `data/vzpominky.json`. Pak vějíř předků: celý kruh do
+   6. pokolení, u malého stromu jen o jeden prázdný kruh dál, než sahají známí předkové.
 3. **Část II. Rody**: předěl s větou „Neseš v sobě osm rodů. Byli mezi nimi…“ a kapitola na každý rod z `LINES`
    (bez `LINES` čtyři prarodiče), v pořadí:
    - *otvírák* na celou stranu: stará mapa domovské obce rodu (II. vojenské mapování) v horních 55 % strany, bez
@@ -20,7 +21,7 @@ vyplněné to, o čem část je (I rodiče a prarodiče, II rody se jmény v pol
      („Novákovi“: tvar „-ové“ z `LINES` se mění na rodinné „-ovi“); věta o tom, čí je to rod („Tohle je rod tvého
      pradědečka Jana, tatínka tvého dědečka Františka. Nejstarší, koho po otcích známe, je…“); jeden hlas rodiny:
      vzpomínka s podpisem „Vyprávěl tvůj táta Josef, 2026“, jinak řádek zápisu z matriky;
-   - *linie* od čtenáře k rodu a dál po otcích (ty → táta Josef → děda František → praděda Jan → … → Jakub);
+   - *linie* od čtenáře k rodu a dál po otcích jako řada pokolení s roky (ty, táta Josef, děda František, …, Jakub);
    - *úvodní věta* (popis z `LINES`, jinak `lead` příběhu) a *příběh* (`data/pribeh*.md` s `rod:` v hlavičce, nebo
      `kniha/texty/rody/<číslo>.md`); bez příběhu jeden odstavec po mužské linii a jeden lidský detail ze `SIDE`;
    - *dům* z `data/domy.json` (lidé z rodu v `lidi`): text a majitelé jako věta, vedle nich výřez staré mapy se
@@ -28,6 +29,7 @@ vyplněné to, o čem část je (I rodiče a prarodiče, II rody se jmény v pol
    - jeden *zápis z matriky* jako doklad (výřez z `vyrezy/`, zlatá svorka u řádku, shrnutí jako čtení);
    - jak se rod dostal ke čtenáři („Jan Novák a Josefa Pokorná se vzali v roce 1919. Jejich syn František je tvůj
      dědeček.“). Žádné tabulky ani počty předků.
+   Rod bez mapy, domu, zápisu, příběhu a vlastního textu nemá otvírák ani vlastní stranu: takové rody jdou za sebou.
    Příběhy bez `rod:` a vzpomínky, které nepatří žádnému rodu, jdou na konec části.
 4. **Část III. Kraj a doba**: mapa na celou stranu (světlý reliéf, řeky se jmény, okolní města, obce rodu velké
    podle počtu pokolení, barvy rodů, čáry mezi obcemi ženicha a nevěsty, popisky s odkazovou čarou, kde se nevejdou),
@@ -117,6 +119,7 @@ nenahrávej ani nezveřejňuj**, předej ho uživateli.
   kniha pro otce má `ego` 2 (bez matčiny strany).
 - `rod`: `m` nebo `z` pro tvary v závěrečné kapitole („chtěl“ / „chtěla“); bez něj podle `sex` osoby `ego`,
   jinak „chtěl(a)“.
+- `jmeno`, `genitiv`: prázdné doplní kniha z dat (2. pád odhadne) a řekne o tom; tvar zkontroluj.
 - `kraj`: dovětek věty na předělu Rody („…a hrnčíři, všichni na Pardubicku a Chrudimsku.“);
   `rody_uvod` ji nahradí celou.
 - `obalka`: obrázek bez přípony (`kniha/obrazky/`, `dokumenty/`, `zdroje/`); prázdné = kresba vějíře.
@@ -124,6 +127,14 @@ nenahrávej ani nezveřejňuj**, předej ho uživateli.
 - `kapitoly_vpravo`: `true` = každá kapitola začne na pravé straně (přidá prázdné strany). Výchozí je bez prázdných stran.
 - `jazyk` knihy `cs` nebo `sk`. Když se liší od `jazyk_dat`, fakty se překládají z `kniha/preklady_<jazyk>.json`;
   chybějící překlady vypíše běh do `kniha/vystup/chybejici_preklady_<jazyk>.json` (přelož, doplň, spusť znovu).
+
+## Fotky
+
+Na strany rodičů a prarodičů jde snímek z `data/dokumenty.json` (`data.md`), jehož název začíná `foto` nebo obsahuje
+`portret` a `osoby` jsou právě ti dva (společná fotka), jinak právě ten jeden. Víc možností: portrét má přednost, pak
+pořadí v souboru. Snímky hrobů, domů a dokladů (podle názvu a popisku) kniha přeskočí. Kdo fotku nemá, žije
+nebo nemá v datech jediný rok (mohl by žít), má rámeček na vlepení. Které fotky, údaje a mapy chybí, vypíše běh hned
+na začátku: projdi to s uživatelem před tiskem.
 
 ## Vlastní texty: `kniha/texty/`
 
@@ -164,6 +175,7 @@ Každá kapitola, rod, příběh, pokolení a osoba má neviditelnou značku `QQ
 
 - **Značky musí zůstat i ve finálním PDF**, jinak se sazba posune o stranu.
 - Značka uvnitř `overflow: hidden` je pro `pdftotext` neviditelná.
+- Značka nesmí ležet na textu: smazala by ho s sebou (běh pak hlásí „se značkami stran zmizel i kus textu“).
 - „POZOR: čísla stran ve finálním PDF nesedí“: spusť znovu.
 - Těsné řádkování nadpisů s velkými písmeny s diakritikou (Č, Š) umí na konci strany nechat háček na předchozí
   straně. Řádkování nadpisů proto nesnižuj pod ~1,2.
@@ -171,9 +183,10 @@ Každá kapitola, rod, příběh, pokolení a osoba má neviditelnou značku `QQ
 ## Vzhled
 
 Styl je uvnitř `kniha.py` (proměnná `CSS`), úpravy pro jeden projekt patří do `kniha/styl.css` (připojí se za něj).
-Barvy: tmavě modrá `#16233F`, zlatá `#B0893C` jako jemný akcent (drobné zlaté písmo `#8C6A2A`), bílý papír; každý
-rod má svou barvu (číslo kapitoly, mapa). Písma: Newsreader (text, nadpisy, display váha 300), Hanken Grotesk (popisky,
-štítky). Sazba: text 11/15,5 pt na 115 mm, úvodní věty 13/18 pt, zrcadlové okraje 25 vnitřní / 20 vnější / 22 nahoře /
+Staré mapy kniha tónuje do krémové a čistí od teček ze služby (`TON_MAPY`; bez ImageMagick zůstanou v původních barvách).
+V zápatí je číslo strany a název části nebo rodu (`pata`). Barvy: tmavě modrá `#16233F`, zlatá `#B0893C` jako jemný
+akcent (drobné zlaté písmo `#8C6A2A`), bílý papír; každý rod má svou barvu (číslo kapitoly, iniciála, bod v linii, mapa).
+Písma: Newsreader (text, nadpisy, display váha 300), Hanken Grotesk (popisky, štítky). Sazba: text 11/15,5 pt na 115 mm, úvodní věty 13/18 pt, zrcadlové okraje 25 vnitřní / 20 vnější / 22 nahoře /
 30 dole mm, na celostránkových stranách do 15 mm od vazby nic důležitého. Žádný řádek nesmí být širší než strana:
 Chrome by jinak zmenšil celé PDF (kontrola: velikost písma textu v PDF má být 11 pt).
 

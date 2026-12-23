@@ -44,6 +44,36 @@ jmena = ["Řehoř", "Rada", "Šimek", "Sedlák", "Chalupa", "Hora", "Cibulka", "
 ok("české řazení (č, ch, ř, š, ž)", sorted(jmena, key=kniha_mod.sazba_klic) ==
    ["Ábel", "Cibulka", "Čech", "Hora", "Chalupa", "Rada", "Řehoř", "Sedlák", "Šimek", "Zeman", "Žák"])
 ok("písmeno rejstříku Ch", kniha_mod.pismeno_abecedy("Chalupa") == "Ch" and kniha_mod.pismeno_abecedy("Ábel") == "A")
+K_ = kniha_mod
+
+
+class Kn:   # malá náhrada za Kniha: jen to, co čtou testované funkce
+    def __init__(self, dok, zijici=()):
+        self.d = {"P": {n: {"n": f"Osoba {n}", "y": "* 1990" if n in zijici else "1890–1950", "f": []} for n in (4, 5, 6, 7)}, "DOK": dok}
+        self.mnoz = set(self.d["P"])
+
+    def kanon(self, n):
+        return n
+
+
+puvodni, K_.zdroj_obrazku = K_.zdroj_obrazku, lambda m: None if "chybi" in m else m
+DOK = [{"img": "foto_hrob_novakovi", "osoby": [4, 5]}, {"img": "foto_oslava", "osoby": [4, 5, 6]}, {"img": "foto_svatba", "osoby": [5, 4]},
+       {"img": "foto_v_dilne", "osoby": [4]}, {"img": "Portrét_dedy", "osoby": [4]}, {"img": "krestni_list", "osoby": [4]},
+       {"img": "foto_chybi", "osoby": [6]}, {"img": "foto_x", "popis": "Dům čp. 5", "osoby": [6]}]
+img = lambda kn, os_: [x["img"] for x in K_.podoby(kn, os_)]
+ok("společná fotka: právě ti dva, bez hrobu", img(Kn(DOK), [4, 5]) == ["foto_svatba"], img(Kn(DOK), [4, 5]))
+ok("portrét má přednost, doklad není podoba", img(Kn(DOK), [4]) == ["Portrét_dedy", "foto_v_dilne"], img(Kn(DOK), [4]))
+jina = [{"img": "foto_marie_domeckova", "popis": "Marie před domem. Rodinný doklad, archiv rodiny", "osoby": [4]},
+        {"img": "foto_hřbitov", "osoby": [4]}, {"img": "foto_domu", "osoby": [4]}, {"img": "foto_y", "popis": "Hrob dědy", "osoby": [4]}, {}]
+ok("příjmení a slovo v popisku fotku nevyřadí, hřbitov a dům ano", img(Kn(jina), [4]) == ["foto_marie_domeckova"], img(Kn(jina), [4]))
+bez_dat = Kn(DOK)
+bez_dat.d["P"][4]["y"] = ""
+ok("osoba bez jediného data může žít: bez fotky", img(bez_dat, [4]) == [])
+ok("jméno jen „?“", K_.krestni("?") == "")
+ok("chybějící soubor a snímek domu se nepoužijí", img(Kn(DOK), [6]) == [])
+ok("žijící bez fotky", img(Kn(DOK, zijici=(5,)), [4, 5]) == [] and img(Kn(DOK, zijici=(4,)), [4]) == [])
+K_.zdroj_obrazku = puvodni
+ok("iniciála jen u prvního odstavce", K_.iniciala("<h3>A</h3><p>Jan</p><p>Eva</p>") == '<h3>A</h3><p class="prvni inic">Jan</p><p>Eva</p>')
 ok("otevřený rozsah = žije", kniha_mod.zije({"y": "1960–"}) and not kniha_mod.zije({"y": "1890–1944"}))
 
 tmp = tempfile.mkdtemp(prefix="kniha_test_")
@@ -86,6 +116,15 @@ try:
     ok("statická písma z kniha/pisma (ne variabilní: Type3 v PDF)", "Newsreader-Regular.ttf" in h and "font-variation-settings" not in h)
     ok("zápis z kapitoly rodu se v rodinných listech neopakuje", len(re.findall(r"img/z_ukazka_krest_jan_novak_1890[\w-]*\.jpg", h)) == 1)
     ok("prameny po archivech", h.count('class="pr-arch"') >= 1 and h.count("SOA Zámrsk") == 1)
+    ok("číslo předka není pod značkou strany", ".rl-hl .kotva { right: 0;" in h)
+    ok("společná fotka prarodičů místo rámečku", 'class="par-foto"' in nejbl and "foto_ukazka_svatba" in nejbl
+       and nejbl.count('class="ram-foto"') == 3, nejbl.count('class="ram-foto"'))
+    vejir = h[h.index('<svg class="vejir"'):]
+    vejir = vejir[:vejir.index("</svg>")]
+    velikosti = [float(x) / 0.3528 for x in re.findall(r'<text transform[^>]*style="font-size:([\d.]+)px"', vejir)]
+    ok("vějíř: jména předků aspoň 5,5 b.", len(velikosti) > 80 and min(velikosti) >= 5.5, velikosti and min(velikosti))
+    ok("zápatí s názvem rodu", re.search(r'@page pata\d+ \{ @bottom-right \{ content: "Novákovi"', h) and "page:pata" in rod8)
+    ok("dlouhé rody mají otvírák", "rod-kratky" not in h[h.index("<body>"):])
     ok("obálka bez fotky má kresbu vějíře", 'class="ob-kresba"' in h)
     nevime = h[h.index("QQx-nevimeQQ"):h.index("QQx-otazkyQQ")]
     ok("co ještě nevíme: nejvýš tři otázky", 1 <= nevime.count('class="otazka') <= 3, nevime.count('class="otazka'))
@@ -110,6 +149,38 @@ try:
                        errors="replace", cwd=proj)
     hs = open(os.path.join(proj, "kniha", "vystup", "sk", "kniha.html"), encoding="utf-8").read()
     ok("slovenská varianta", r.returncode == 0 and "Teraz je rad na tebe" in hs and "Otázky pre rodinu" in hs, r.stderr[-400:])
+
+    # malý strom bez nastavení, příběhů a map
+    maly = os.path.join(tmp, "maly")
+    subprocess.run([sys.executable, "-I", os.path.join(SKILL, "tools", "novy_projekt.py"), maly], capture_output=True)
+    lide = {1: ("Petra Malá", "* 1990"), 2: ("Jan Malý", "* 1960"), 3: ("Eva Tichá", "* 1962"), 4: ("Josef Malý", "1930–1999"),
+            5: ("Marie Dlouhá", "1933–2005"), 6: ("Karel Tichý", "1935–2001"), 7: ("Anna Krátká", "1938–2010")}
+    osoby = {n: dict(n=j, y=y, st="fam", f=["vojenská služba: útvar 21"] if n == 4 else [], r=[], note="", sex="FM"[n % 2 == 0])
+             for n, (j, y) in lide.items()}
+    open(os.path.join(maly, "data", "osoby.py"), "w", encoding="utf-8").write(
+        f"P = {osoby!r}\nSAME = {{}}\nLINES = {{}}\nSIDE = []\nISSUES = []\n")
+    kniha = [sys.executable, "-I", "-X", "utf8", os.path.join(maly, "tools", "kniha.py")]
+    subprocess.run(kniha + ["init"], capture_output=True, cwd=maly)
+    r = subprocess.run(kniha + ["vse", "--bez-pdf"], capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=maly)
+    hm = open(os.path.join(maly, "kniha", "vystup", "hlavni", "kniha.html"), encoding="utf-8").read()
+    hm = hm[hm.index("<body>"):]
+    ok("malý strom: krátké rody za sebou v jedné sekci",
+       hm.count('class="rod-kratky"') == 4 and hm.count("rody-kratke") == 1 and 'class="strana otv' not in hm)
+    ok("bez nastavení: 2. pád z dat na obálce", "Předkové Petry" in hm)
+    ok("bez nastavení: běh řekne, co chybí", all(x in r.stdout for x in ("jmeno:", "genitiv:", "Marie Dlouhá", "kniha_podklady.py")), r.stdout)
+    ok("popis s dvojtečkou není řemeslo", "Vojenská služba: útvar" in hm.replace(NBSP, " ") and "Byl vojenská" not in hm.replace(NBSP, " "))
+    vejir = hm[hm.index('<svg class="vejir"'):]
+    # předek dvakrát (alias mimo P), fotka bez popisku, otec bez fotky a bez poznámky
+    osoby[2].update(y="1960–2015")
+    del osoby[6]
+    open(os.path.join(maly, "data", "osoby.py"), "w", encoding="utf-8").write(
+        f"P = {osoby!r}\nSAME = {{6: 4}}\nLINES = {{}}\nSIDE = []\nISSUES = []\n")
+    shutil.copyfile(os.path.join(SKILL, "template", "ukazka_vyrezy", "foto_ukazka_svatba.jpg"), os.path.join(maly, "vyrezy", "foto_a.jpg"))
+    json.dump([{"img": "foto_a", "popis": None, "osoby": [4, 5]}], open(os.path.join(maly, "data", "dokumenty.json"), "w", encoding="utf-8"))
+    r = subprocess.run(kniha + ["vse", "--bez-pdf"], capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=maly)
+    ok("alias ve vějíři a fotka bez popisku", r.returncode == 0, r.stderr[-300:])
+    ok("zemřelý rodič bez fotky je ve výpisu", "Jan Malý" in r.stdout, r.stdout)
+    ok("malý strom: vějíř jen o kruh dál", vejir[:vejir.index("</svg>")].count("<path") == 2 + 4 + 8)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
