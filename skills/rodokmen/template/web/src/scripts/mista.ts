@@ -2,7 +2,7 @@
 // Zoom between the whole strip and one landscape, the decade scrubber with play, the village panel (side panel on
 // desktop, bottom sheet on phones), "show this person's places and moves". Geometry comes from map-core.ts, the
 // code the build used, so nothing jumps when the island starts. Motion follows the tokens.
-import { closed, opened } from './back';
+import { closed, opened, restored } from './back';
 import { openPageHtml } from '../lib/open-page';
 import { moveLabel } from '../lib/map-view';
 import { FIT, KX, KY, clampView, fit, geometry, lineColor, placeState, placesOf, radii, routeState, type Cluster, type Geom, type MapData, type MapPlace, type View } from '../lib/map-core';
@@ -328,7 +328,7 @@ function start(root: HTMLElement, d: MapData) {
 
   function openPlace(i: number, fromList = false, asked = true) {
     const first = st.place == null;
-    if (first && asked) opened(closePlace);
+    if (first && asked) opened(closePlace, true);
     st.place = i;
     const p = d.places[i];
     if (sheetMode.matches) {
@@ -406,5 +406,5 @@ function start(root: HTMLElement, d: MapData) {
   paint();
   const ask = new URLSearchParams(location.search).get('obec');
   const at = ask ? d.places.findIndex((p) => p.slug === ask) : -1;
-  if (at >= 0) openPlace(at, false, false);
+  if (at >= 0) { openPlace(at, false, false); restored(closePlace); }
 }

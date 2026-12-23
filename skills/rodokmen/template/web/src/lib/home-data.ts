@@ -110,10 +110,10 @@ const houseCrop = (h: House) => {
   return { src: h.mapa!.obrazek!, pos: dum ? `${(dum[0] * 100).toFixed(0)}% ${(dum[1] * 100).toFixed(0)}%` : undefined };
 };
 
-/** A story card's picture: its chapter picture, its own, or the map of the house where its line outnumbers every
+/** A story card's picture: its own, its chapter picture, or the map of the house where its line outnumbers every
  *  other line (one in-law does not make a house theirs). null: the card draws the line's villages. */
 export function storyPicture(s: StoryKey): { src: string; pos?: string } | null {
-  const given = chapterPicture(s) ?? ownPicture(s);
+  const given = ownPicture(s) ?? chapterPicture(s);
   if (given || !s.rod) return given;
   const rods = [8, 9, 10, 11, 12, 13, 14, 15].filter((k) => k !== s.rod);
   const house = houseCrops().map((h) => ({ h, n: residents(h, s.rod) }))

@@ -138,6 +138,7 @@ def pridej(site, slugs, root, today=None):
         if os.path.exists(demo):   # ukázka nemá historii v gitu, dny má zapsané
             with open(demo, encoding="utf-8") as f:
                 h = dict({k: {} for k in KINDS}, changes=[], **json.load(f))
+            print("„Co přibylo“ má dny z ukázky (data/ukazka_pridano.json); u vlastní rodiny ten soubor smaž.")
         else:
             h = history(root, today)
     except Exception as e:   # noqa: BLE001 – web bez dat přidání je pořád web

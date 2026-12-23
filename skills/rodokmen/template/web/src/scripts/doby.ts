@@ -195,7 +195,7 @@ function start(root: HTMLElement, D: Data) {
   let openId: string | null = null, opener: HTMLElement | null = null, drawerTimer = 0;
   function openEra(id: string, evN: number | null, from?: HTMLElement) {
     clearTimeout(drawerTimer);
-    if (!openId) opener = from ?? (document.activeElement as HTMLElement);
+    if (!openId) { opener = from ?? (document.activeElement as HTMLElement); if (from) opened(closeEra); }
     openId = id;
     const i = D.eras.findIndex((e) => e.id === id), era = D.eras[i];
     const src = root.querySelector(`#era-${id}`)!.cloneNode(true) as HTMLElement;
@@ -226,6 +226,7 @@ function start(root: HTMLElement, D: Data) {
     main.querySelectorAll('.lm.on').forEach((b) => b.classList.remove('on'));
     drawerTimer = window.setTimeout(() => { drawer.hidden = true; }, css('--dur-fade', 200) + 40);
     if (opener?.isConnected) opener.focus({ preventScroll: true });
+    closed(closeEra);
   }
   drawer.addEventListener('click', (ev) => {
     const t0 = ev.target as Element;

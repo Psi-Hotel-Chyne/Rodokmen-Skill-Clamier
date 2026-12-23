@@ -19,13 +19,14 @@ export function oneEdit(a: string, b: string): boolean {
 
 /** The query with each word that starts no surname swapped for the most common surname one edit away, or null.
  *  Words under four letters stay (one edit turns them into almost anything), and so do words the site itself uses:
- *  "kovář" is a smith, not a mistyped Kolář. */
+ *  "kovář" is a smith, not a mistyped Kolář, and "kovárn" is on its way to "kovárna". */
 export function nearQuery(query: string, surnames: Record<string, number>, used = new Set<string>()): string | null {
+  const known = [...used];
   const all = Object.entries(surnames).sort((a, b) => b[1] - a[1]).map(([name]) => ({ name, bare: fold(name) }));
   let swapped = false;
   const out = query.trim().split(/\s+/).map((typed) => {
     const w = fold(typed);
-    if (w.length < 4 || used.has(w) || all.some((s) => s.bare.startsWith(w))) return typed;
+    if (w.length < 4 || known.some((u) => u.startsWith(w)) || all.some((s) => s.bare.startsWith(w))) return typed;
     const hit = all.find((s) => oneEdit(w, s.bare));
     swapped ||= !!hit;
     return hit?.name ?? typed;

@@ -77,6 +77,8 @@
 .mem-fact { margin: var(--sp-5) 0 0; font: 400 var(--fs-meta)/1.5 var(--font-sans); }
 .mem-fact + .mem-fact { margin-top: var(--sp-1); }
 .mem-k { font-weight: 600; letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--ink-3); margin-right: var(--sp-2); }
+.mem-add { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); margin: var(--sp-5) 0 0;
+  color: var(--ink-2); font: 400 var(--fs-body, 1rem)/1.4 var(--font-serif); }
 .mem-cz { margin-top: var(--sp-2); font: 400 var(--fs-meta)/1.5 var(--font-sans); color: var(--ink-3); }
 .mem-cz > summary { cursor: pointer; width: fit-content; min-height: var(--target); display: flex; align-items: center; }
 .mem-cz p { margin: var(--sp-1) 0 0; font: italic 400 1rem/1.55 var(--font-serif); color: var(--ink-2); }
