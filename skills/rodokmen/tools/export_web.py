@@ -726,7 +726,7 @@ def main():
                   for h in ns["HYPOTEZY"] if isinstance(h, dict)]   # jiný zápis hlásí kontrola.py
 
     has_story = os.path.exists(os.path.join(DATA, "pribeh.md"))
-    public_cfg = {k: v for k, v in cfg.items() if k != "prihlaseni"}
+    public_cfg = {k: v for k, v in cfg.items() if k not in ("prihlaseni", "server")}   # server: jen pro nasazení
     public_cfg["maPribeh"] = has_story
     site = dict(config=public_cfg, places=places, root=slugs[1], aliases={a: slugs[a] for a in SAME}, people=people,
                 families=families, records=records, lines=lines,

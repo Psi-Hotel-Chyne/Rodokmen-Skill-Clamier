@@ -281,8 +281,9 @@ Code spusť krok s PDF mimo sandbox.
 
 ## Fáze 5 – Zveřejnění (volitelné, jen se souhlasem)
 Výchozí je **Cloudflare** (zdarma, bez limitu nasazení): `npx -y wrangler@4 login`, název adresy do `web.json`
-(`cloudflare.nazev`) a `npm run nasadit-cloudflare` – postup v `reference/web.md`. Jen na Cloudflare funguje schránka Doplnit
-a odkaz pro rodinu; nasazení samo založí úložiště a nastaví bránu z `web.json`. Nasazuj jen na výslovné slovo uživatele
+(`cloudflare.nazev`) a `npm run nasadit-cloudflare` – postup v `reference/web.md`. Schránka Doplnit a odkaz pro
+rodinu fungují tady a na vlastním serveru s Node.js (`"hosting": "node"`, `npm run nasadit-server`), jinde ne; nasazení samo
+založí úložiště a nastaví bránu z `web.json`. Nasazuj jen na výslovné slovo uživatele
 v tomto sezení. Kdo už má web na Netlify, pokračuje
 `npm run nasadit`. Nic nezveřejňuj bez výslovného souhlasu uživatele. Na vlastní hosting s Apache (FTP, NAS) jen
 přes `npm run pripravit-apache` (brána `.htaccess`) a po nahrání vždy `npm run overit -- --url …` – jinak může být web

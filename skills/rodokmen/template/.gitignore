@@ -11,6 +11,7 @@ desktop.ini
 # web – závislosti, build a vše, co generuje `npm run data`
 web/node_modules/
 web/dist/
+web/na-server/
 web/.astro/
 web/.netlify/
 web/src/data/site.json

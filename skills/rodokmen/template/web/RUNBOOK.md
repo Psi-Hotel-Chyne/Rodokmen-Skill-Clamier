@@ -148,10 +148,11 @@ mají anglické verze v `preklady/`, psané jako návrh, který si majitel pře�
 ## Hosting
 Kde web běží, říká `data/web.json` → `"hosting"`. **cloudflare** (výchozí): brána popsaná níže (`brana/worker.js`) s rodinnou
 otázkou, rodinným odkazem a schránkou Doplnit; `npm run nasadit-cloudflare` založí úložiště KV a nastaví tajné hodnoty
-z `web.json` → `prihlaseni`. **netlify**, **server** (Docker/CapRover) a **apache**: starší brána s cookie, kterou vyrábí
+z `web.json` → `prihlaseni`. **node**: tatáž brána na vlastním
+serveru s Node.js, schránka je složka na něm („Vlastní server s Doplnit“ níže). **netlify**, **server** (Docker/CapRover) a **apache**: starší brána s cookie, kterou vyrábí
 `tools/export_web.py` (`public/prihlaseni.html`, `netlify/edge-functions/brana.js`, `nginx.conf`, `apache.htaccess`);
 příkazy `npm run nasadit`, `npm run deploy-caprover`, `npm run pripravit-apache`, pak `npm run overit -- --url …`. Mimo
-Cloudflare není schránka Doplnit ani rodinný odkaz, tlačítko (+) je proto skryté.
+`cloudflare` a `node` není schránka Doplnit ani rodinný odkaz, tlačítko (+) je proto skryté.
 
 ## Rodinné přihlášení
 
@@ -206,6 +207,41 @@ rodinný odkaz správný, špatný i vyměněný, podvržená cookie, cizí pře
 Skutečnou bránu si na počítači vyzkoušíš takto: sestav web, do `web/.dev.vars` (mimo git) napiš vymyšlené čtyři tajné
 hodnoty (`JMENO=hodnota` na řádek, otisk z `npm run brana-otisk`) a spusť `npx wrangler@4 dev --port 4342`.
 
+### Vlastní server s Doplnit
+
+`"hosting": "node"` pustí bránu `brana/worker.js` beze změny na vlastním Linuxu: `brana/server.mjs` (jen Node.js 22 nebo
+novější, žádné balíky) jí dává soubory z `dist/` a schránku Doplnit jako složku (`brana/schranka.mjs`). Poslouchá jen na
+`127.0.0.1`, https před ní dělá nginx (nebo Caddy, Traefik; proxy musí vždy sama nastavit `X-Real-IP`). Bez https se nikdo
+nepřihlásí, cookie je `Secure`. Web musí být v kořeni domény nebo subdomény.
+
+V `data/web.json`: `"hosting": "node"` a `"server": {"adresa": "https://rodokmen.example.cz", "ssh": "rodokmen@example.cz"}`
+(výchozí `"cesta": "/opt/rodokmen"`, `"schranka": "/var/lib/rodokmen"`, `"port": 8080`; na web se tahle část neexportuje).
+Otázka a odpovědi se berou z `prihlaseni`, na server jde jen otisk odpovědí.
+
+**Jednou na serveru** (správce, na příkladu Debianu; ukázky pro službu a nginx vyrobí `npm run pripravit-server` do `na-server/`):
+
+```bash
+sudo useradd --create-home --shell /bin/bash rodokmen       # a jeho ~/.ssh/authorized_keys s klíčem počítače, odkud se nahrává
+sudo install -d -o rodokmen -g rodokmen -m 750 /opt/rodokmen
+sudo install -d -o rodokmen -g rodokmen -m 700 /var/lib/rodokmen
+sudo cp rodokmen.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable rodokmen
+sudo cp nginx.conf /etc/nginx/sites-enabled/rodokmen.conf   # certifikát předem, třeba certbot certonly
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+**Nasazení** (první i každé další): `npm run nasadit-server`. Vyexportuje a sestaví web, nahraje ho přes ssh vedle, celý
+prohodí (předchozí zůstane v `/opt/rodokmen/stary`) a zkontroluje, že bez přihlášení ukáže otázku. Bránu není třeba
+restartovat, pozná to sama do 5 sekund. Po úplně prvním nahrání skončí kontrola chybou, protože
+brána ještě neběží: `sudo systemctl start rodokmen` a pak `npm run overit -- --url https://…`.
+
+- **Klíč cookie** si brána vyrobí při prvním startu: `/var/lib/rodokmen/klic`. Smazat ho a restartovat službu = odhlásit všechny.
+- **Rodinný odkaz:** kód z `npm run brana-odkaz` patří na server do prostředí služby, ne do projektu: `sudo systemctl edit
+  rodokmen`, řádky `[Service]` a `Environment=RODINA_VSTUP=<kód>`, pak `sudo systemctl restart rodokmen`.
+- **Hádání odpovědi:** brána pustí 10 pokusů za minutu z jedné adresy.
+- **Schránka** přijme nejvýš 2 GB (`SCHRANKA_MB`), pak Doplnit píše, že není zapnuté, a důvod je v `journalctl -u rodokmen`.
+  `/var/lib/rodokmen` přidej do záloh serveru.
+- **Vyzkoušet na počítači:** `node na-server/brana/server.mjs` s proměnnou `ADRESA=http://localhost:8080`.
+
 **Hádání odpovědi.** Rodinná otázka je slabý zámek: kdo odpověď zná nebo uhodne, dostane se dovnitř. Vyber odpověď, kterou
 si cizí člověk nikde nenajde. Brána špatné odpovědi zpomaluje, ale nepočítá, proto na Cloudflare přidej omezení počtu
 pokusů pro `POST /prihlaseni` (Security → WAF → Rate limiting rules, zdarma jedno pravidlo), třeba 10 za minutu z jedné IP.
@@ -217,7 +253,7 @@ jinde „O kom nebo o čem“ nabídne všechny osoby a obce, nebo volný text. 
 v „Kdo jsi?“, nebo nikdo; jméno, vztah ani kontakt nikdo nepíše. Formulář má krátkou nápovědu, co napsat (kdo, kdy a kde,
 odkud to víš, co je na fotce), text a až 5 fotek nebo dokumentů (JPG, PNG, HEIC, PDF; každý do 10 MB, dohromady 25 MB).
 Brána ho přijme jen z přihlášeného zařízení a uloží do úložiště Cloudflare KV `doplneni-<název webu>` (vazba `DOPLNENI`
-ve `wrangler.jsonc`). Odesílatel uvidí poděkování.
+ve `wrangler.jsonc`), na vlastním serveru (`"hosting": "node"`) do složky schránky. Odesílatel uvidí poděkování.
 
 „Čeká na zpracování“ pod formulářem ukazuje, co ještě není zpracované, **jen nadpisy**: o kom, od koho, kolik souborů
 a který den. Každé doplnění má malý klíč `cek:<id>`, v jehož metadatech je jen tohle; `/doplnit/cekaji.json` (jen po
@@ -234,10 +270,11 @@ npm run doplneni
 ```
 
 Nová doplnění se uloží do `../dokumenty/<dnes>_doplneni/<id>/`: `zprava.txt` (kdo, o kom, ze které stránky, kdy, text)
-a k ní `foto-1.jpg`, `dokument-2.pdf` a podobně. Na Cloudflare se označí jako stažená, takže příště příkaz řekne „Nic
+a k ní `foto-1.jpg`, `dokument-2.pdf` a podobně. Ve schránce se označí jako stažená, takže příště příkaz řekne „Nic
 nového.“ Na konci vypíše, kolik jich na webu ještě čeká. Zpracované doplnění (zapracované, nebo zamítnuté) odeber ze seznamu:
-`npm run doplneni -- --zpracovano <id>` (víc id, nebo `vse`). `npm run doplneni -- --smazat` smaže z Cloudflare i ta, která
-už jsou v `dokumenty/` (kopie na počítači zůstanou). Každé volání Cloudflare trvá pár sekund.
+`npm run doplneni -- --zpracovano <id>` (víc id, nebo `vse`). `npm run doplneni -- --smazat` smaže ze schránky i ta, která
+už jsou v `dokumenty/` (kopie na počítači zůstanou). Každé volání Cloudflare trvá pár sekund. Na vlastním serveru
+čte příkaz schránku přes ssh (`"server"` → `"ssh"` ve `web.json`), jinak je všechno stejné.
 
 Samo se na web nedostane nic. Zapracuje to až další sezení podle běžných pravidel: vzpomínky doslova do
 `../data/vzpominky.json` (kdo je vyprávěl, kdy, odkud), opravy nejdřív ověřené v zápisech, fotky do `dokumenty/` a před
@@ -266,6 +303,6 @@ zveřejněním zrestaurované.
 | Nasazený web píše „Rodinné přihlášení ještě není nastavené“ | Chybí jedna ze tří tajných hodnot, nebo v `RODINA_OTISK` není platný otisk: `npx wrangler@4 secret list` a nastav ji (viz „Rodinné přihlášení“). |
 | Doplnit píše „Posílání doplnění zatím není zapnuté“ | Ve `wrangler.jsonc` chybí vazba `DOPLNENI`, nebo někdo smazal úložiště: `npx wrangler@4 kv namespace list`, vrať jeho id a nasaď. |
 | „Čeká na zpracování“ píše, že se seznam nenačetl | V `npm run dev` a `npm run preview` je to normální (nemají bránu, viz „Nasazení a kontrola“). Na nasazeném webu chybí vazba `DOPLNENI`, nebo je vyčerpaných 1000 výpisů KV zdarma na den (druhý den to zase jde). |
-| `npm run doplneni` selže | Přihlas se znovu: `npx wrangler@4 login`. Příkaz potřebuje záznam `kv_namespaces` ve `wrangler.jsonc`. |
+| `npm run doplneni` selže | Přihlas se znovu: `npx wrangler@4 login`. Příkaz potřebuje záznam `kv_namespaces` ve `wrangler.jsonc`. Na vlastním serveru: `ssh <"ssh" z web.json>` se musí přihlásit bez dotazu na heslo. |
 | `wrangler dev` skončí s „Incorrect type for map entry“ | Z `brana/worker.js` se vyváží něco, co není funkce; přesuň to do `brana/spolecne.js`. |
 | Přechody mezi stránkami nejsou animované | Ve Firefoxu a na kartě v pozadí je to normální; animuje je Chrome a Safari od verze 18. Omezený pohyb v nastavení systému je schválně zkrátí na prolnutí. |

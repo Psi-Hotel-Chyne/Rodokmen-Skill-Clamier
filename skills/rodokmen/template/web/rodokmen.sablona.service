@@ -1,0 +1,27 @@
+# systemd služba brány na vlastním serveru. Vyplněnou kopii dělá `npm run pripravit-server` (web/na-server/rodokmen.service);
+# postup je v RUNBOOK.md, „Vlastní server s Doplnit“. Služba poslouchá jen na 127.0.0.1, https dělá webový server před ní.
+[Unit]
+Description=Rodinný web rodokmenu (brána a schránka Doplnit)
+After=network.target
+
+[Service]
+User=rodokmen
+Environment=PORT={{PORT}} ZA_PROXY=1 SCHRANKA={{SCHRANKA}}
+ExecStart=/usr/bin/env node {{CESTA}}/brana/server.mjs
+# always: po nasazení se služba sama ukončí a systemd ji spustí s novým webem
+Restart=always
+RestartSec=1
+UMask=0077
+ReadWritePaths={{SCHRANKA}}
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,130 @@
+// The own-server gate (brana/server.mjs, brana/schranka.mjs): a real HTTP server over a small dist/ and a real inbox
+// folder, then the download script over the same folder. Run with `npm test`.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { request as raw } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { _reset } from './worker.js';
+import { answerHash } from './spolecne.js';
+import { address, settings, site } from './server.mjs';
+import { Schranka } from './schranka.mjs';
+
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 1, 2, 255]);
+async function start(t, extra = {}) {
+  _reset();
+  const dir = mkdtempSync(join(tmpdir(), 'brana-'));
+  for (const d of ['dist/osoba/petr', 'dist/_astro']) mkdirSync(join(dir, d), { recursive: true });
+  for (const [f, v] of Object.entries({ 'dist/index.html': '<h1>Domů</h1>', 'dist/osoba/petr/index.html': '<h1>Petr</h1>', 'dist/404.html': 'nenalezeno',
+    'dist/.htaccess': 'otisk', 'dist/_astro/a.css': 'a{}', 'dist/favicon.svg': '<svg/>', 'tajne.txt': 'mimo web' })) writeFileSync(join(dir, f), v);
+  const s = await settings({ ADRESA: 'https://rodokmen.example', WEB: join(dir, 'dist'), SCHRANKA: join(dir, 'schranka'),
+    RODINA_OTAZKA: 'Jak se jmenoval pes?', RODINA_OTISK: await answerHash('Alík'), ...extra }, join(dir, 'neni.json'));
+  const errors = [];
+  const server = site({ ...s, log: { error: (m) => errors.push(m) } });
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  t.after(() => { server.closeAllConnections(); server.close(); rmSync(dir, { recursive: true, force: true }); });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const go = (path, init = {}) => fetch(base + path, { redirect: 'manual', ...init });
+  const login = (answer) => go('/prihlaseni', { method: 'POST', body: new URLSearchParams({ odpoved: answer, zpet: '/' }) });
+  return { dir, base, go, login, inbox: s.inbox, errors, cookie: async () => (await login('alik')).headers.get('set-cookie').split(';')[0] };
+}
+/** A path exactly as written: fetch() would tidy up "..". */
+const literal = (base, path, cookie) => new Promise((ok, fail) => {
+  const u = new URL(base);
+  raw({ host: u.hostname, port: u.port, path, headers: { cookie } }, (r) => { let b = ''; r.on('data', (d) => { b += d; }).on('end', () => ok({ status: r.statusCode, body: b })); }).on('error', fail).end();
+});
+
+test('own server: nothing without the login, the whole site with it, never a file outside dist/ or a hidden one', async (t) => {
+  const w = await start(t);
+  const shut = await w.go('/osoba/petr/');
+  assert.equal(shut.status, 401);
+  assert.doesNotMatch(await shut.text(), /Petr/);
+  assert.equal((await w.go('/favicon.svg')).status, 200);
+  const c = await w.cookie();
+  const page = await w.go('/osoba/petr/', { headers: { cookie: c } });
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /Petr/);
+  assert.match(page.headers.get('cache-control'), /private/);
+  assert.equal((await w.go('/osoba/petr/', { headers: { cookie: c, 'if-none-match': `W/${page.headers.get('etag')}` } })).status, 304);
+  assert.equal((await w.go('/osoba/petr', { headers: { cookie: c } })).headers.get('location'), '/osoba/petr/');
+  const part = await w.go('/_astro/a.css', { headers: { cookie: c, range: 'bytes=1-' } });
+  assert.deepEqual([part.status, await part.text(), part.headers.get('content-range')], [206, '{}', 'bytes 1-2/3']);
+  for (const p of ['/.htaccess', '/../tajne.txt', '/%2e%2e/tajne.txt', '/%2e%2e%2ftajne.txt', '/..%5ctajne.txt', '/%2ehtaccess', '/index.html/']) {
+    const r = await literal(w.base, p, c);
+    assert.deepEqual([p, r.status, r.body], [p, 404, 'nenalezeno']);
+  }
+  assert.equal((await w.go('//cizi.example/x', { headers: { cookie: c } })).status, 404);
+});
+
+test('own server: Doplnit lands in the folder, outlives a restart and npm run doplneni sorts it out', async (t) => {
+  const w = await start(t);
+  const c = await w.cookie();
+  const send = (headers, text = 'Strýc hrál na harmoniku.') => {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries({ stranka: '/osoba/petr/', tyka_se: 'Petr', od: '', text })) fd.append(k, v);
+    fd.append('soubory', new File([PNG], 'fotka.png'));
+    return w.go('/doplnit/', { method: 'POST', body: fd, headers });
+  };
+  assert.equal((await send({})).status, 401);
+  assert.equal((await send({ cookie: c, origin: 'https://cizi.example' })).status, 403);
+  assert.deepEqual((await w.inbox.list()).keys, []);
+  assert.equal((await send({ cookie: c, origin: 'https://rodokmen.example' })).status, 303);
+
+  const again = await new Schranka(w.inbox.folder).open();
+  assert.equal((await again.list({ prefix: 'cek:' })).keys[0].metadata.tyka_se, 'Petr');
+  const waiting = await (await w.go('/doplnit/cekaji.json', { headers: { cookie: c } })).json();
+  assert.deepEqual([waiting.length, waiting[0].tyka_se, waiting[0].soubory], [1, 'Petr', 1]);
+
+  const script = fileURLToPath(new URL('../scripts/doplneni.mjs', import.meta.url));
+  const run = (...a) => spawnSync(process.execPath, [script, '--schranka', w.inbox.folder, '--kam', join(w.dir, 'dokumenty'), ...a], { encoding: 'utf8' });
+  const first = run();
+  assert.match(first.stdout, /Staženo nových doplnění: 1\./, first.stderr);
+  const day = join(w.dir, 'dokumenty', readdirSync(join(w.dir, 'dokumenty'))[0]);
+  const got = join(day, readdirSync(day)[0]);
+  assert.deepEqual([...readFileSync(join(got, 'foto-1.png'))], [...PNG]);
+  assert.match(readFileSync(join(got, 'zprava.txt'), 'utf8'), /Strýc hrál na harmoniku\./);
+  assert.match(run('--zpracovano', 'vse', '--smazat').stdout, /Smazáno ze schránky: 1/);
+  assert.deepEqual((await w.inbox.list()).keys.filter((k) => !k.name.startsWith('limit:')), []);
+});
+
+test('own server: guessing is stopped per address, the inbox has a ceiling, expired keys go, the settings are checked', async (t) => {
+  const w = await start(t, { SCHRANKA_MB: '1', ZA_PROXY: '1' });
+  const c = await w.cookie();
+  const from = (ip) => w.go('/prihlaseni', { method: 'POST', headers: { 'x-real-ip': ip, 'content-type': 'application/x-www-form-urlencoded' }, body: 'odpoved=alik' });
+  for (let i = 0; i < 10; i++) assert.equal((await from('203.0.113.7')).status, 303);
+  assert.equal((await from('203.0.113.7')).status, 429);
+  assert.equal((await from('203.0.113.8')).status, 303);
+  assert.equal(address({ headers: { 'x-real-ip': '1.2.3.4' }, socket: { remoteAddress: '::ffff:10.0.0.1' } }, false), '10.0.0.1');
+  assert.equal(address({ headers: { 'x-real-ip': '2001:db8::1' } }, true), address({ headers: { 'x-real-ip': '2001:db8:0:0:5::9' } }, true));
+
+  const full = await w.go('/doplnit/', { method: 'POST', headers: { cookie: c }, body: new URLSearchParams({ text: 'x' }) });
+  assert.equal(full.status, 503);
+  assert.equal(w.errors.length, 1);
+  await w.inbox.put('limit:a', '1', { expirationTtl: -1 });
+  assert.equal(await w.inbox.get('limit:a'), null);
+  await w.inbox.sweep();
+  assert.deepEqual(readdirSync(w.inbox.kv), []);
+  await assert.rejects(() => w.inbox.get('../klic'), /neplatný/);
+  await assert.rejects(() => settings({ ADRESA: 'http://rodokmen.example' }, 'neni.json'), /https/);
+});
+
+test('own server: the program as deployed keeps running, keeps its cookie key and ends after a new deployment', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'brana-'));
+  for (const d of ['brana', 'dist']) mkdirSync(join(dir, d));
+  for (const f of ['worker.js', 'spolecne.js', 'server.mjs', 'schranka.mjs']) cpSync(fileURLToPath(new URL(f, import.meta.url)), join(dir, 'brana', f));
+  writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
+  writeFileSync(join(dir, 'dist', 'index.html'), '<h1>Domů</h1>');
+  writeFileSync(join(dir, 'brana', 'nastaveni.json'), JSON.stringify({ adresa: 'https://rodokmen.example', otazka: 'Pes?', otisk: await answerHash('Alík') }));
+  const p = spawn(process.execPath, [join(dir, 'brana', 'server.mjs')], { env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'] });
+  t.after(() => { p.kill(); rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); });
+  const ended = new Promise((ok) => p.on('exit', ok));
+  const url = (await new Promise((ok) => p.stdout.once('data', (d) => ok(String(d))))).match(/http:\S+/)[0];
+  await new Promise((ok) => setTimeout(ok, 700));
+  assert.equal((await fetch(url)).status, 401);
+  assert.equal(readFileSync(join(dir, 'schranka', 'klic'), 'utf8').length, 64);
+  writeFileSync(join(dir, 'nasazeno'), 'ted');
+  assert.equal(await ended, 0);
+});

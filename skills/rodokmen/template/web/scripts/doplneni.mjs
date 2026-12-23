@@ -1,15 +1,18 @@
-// Downloads new Doplnit submissions from the private Cloudflare KV namespace (binding DOPLNENI in wrangler.jsonc)
-// into ../dokumenty/<date>_doplneni/<id>/ (zprava.txt + photos) and marks them fetched on Cloudflare.
+// Downloads new Doplnit submissions into ../dokumenty/<date>_doplneni/<id>/ (zprava.txt + photos) and marks them fetched.
+// They wait in the private Cloudflare KV namespace (binding DOPLNENI in wrangler.jsonc), or with "hosting": "node" in the
+// folder of an own server (brana/schranka.mjs), read over ssh ("server" in ../data/web.json: ssh, cesta, schranka).
 // Nothing goes on the site from here: a later session integrates them by hand. RUNBOOK "Schránka Doplnit".
 // A submission stays on the site's waiting list ("Čeká na zpracování", titles only) until it is marked sorted.
 //   npm run doplneni                  new submissions only, then how many still wait to be sorted
 //   npm run doplneni -- --zpracovano <id> …   mark these sorted (off the waiting list); "vse" = all of them
-//   npm run doplneni -- --smazat      then delete from Cloudflare those already downloaded (their folder exists)
+//   npm run doplneni -- --smazat      then delete from the inbox those already downloaded (their folder exists)
 //   npm run doplneni -- --local --persist-to <dir> --kam <dir>   for testing: `wrangler dev`'s local storage, another folder
+//   npm run doplneni -- --schranka <dir>   the inbox folder of an own server is on this computer
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Schranka } from '../brana/schranka.mjs';
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -20,7 +23,10 @@ const ID = /^\d{8}-\d{6}-[0-9a-f]{6}$/;
 const FILE_KEY = /^soubor:\d{8}-\d{6}-[0-9a-f]{6}:\d{1,2}$/;
 const win = process.platform === 'win32';
 
-function kv(cmd, { binary = false } = {}) {
+const webJson = join(WEB, '..', 'data', 'web.json');
+const web = existsSync(webJson) ? JSON.parse(readFileSync(webJson, 'utf8').replace(/^\uFEFF/, '')) : {};
+
+function wrangler(cmd, { binary = false } = {}) {
   const all = ['--yes', 'wrangler@4', 'kv', 'key', ...cmd, '--binding', 'DOPLNENI', ...where];
   // Windows runs npx through cmd: one command line, arguments quoted where cmd would split them.
   const how = { cwd: WEB, maxBuffer: 64 * 1024 * 1024 };
@@ -33,10 +39,44 @@ function kv(cmd, { binary = false } = {}) {
   }
   return binary ? r.stdout : r.stdout.toString('utf8');
 }
-const list = (prefix) => {
-  const out = kv(['list', '--prefix', prefix]);
-  return JSON.parse(out.slice(out.indexOf('['))).map((k) => k.name).filter((n) => n.startsWith(prefix));
+const cloudflare = {
+  name: 'z Cloudflare',
+  list: (prefix) => {
+    const out = wrangler(['list', '--prefix', prefix]);
+    return JSON.parse(out.slice(out.indexOf('[')));
+  },
+  text: (key) => wrangler(['get', key, '--text']),
+  bytes: (key) => wrangler(['get', key], { binary: true }),
+  put: (key, value) => wrangler(['put', key, value]),
+  delete: (key) => wrangler(['delete', key]),
 };
+
+/** The inbox of an own server: brana/schranka.mjs run there over ssh. Keys and values are checked, nothing needs quoting. */
+function overSsh({ ssh, cesta = '/opt/rodokmen', schranka = '/var/lib/rodokmen' } = {}) {
+  if (!/^[A-Za-z0-9_][A-Za-z0-9_.@-]*$/.test(ssh ?? '') || ![cesta, schranka].every((p) => /^\/[A-Za-z0-9_./-]+$/.test(p))) {
+    console.error('CHYBA: v data/web.json chybí "server": {"adresa": "https://…", "ssh": "rodokmen@server", "cesta": "/opt/rodokmen", "schranka": "/var/lib/rodokmen"} (cesty bez mezer).');
+    process.exit(1);
+  }
+  const run = (...cmd) => {
+    if (!cmd.every((a) => /^[A-Za-z0-9:_-]+$/.test(a))) throw new Error('nečekaný znak v klíči schránky');
+    const r = spawnSync('ssh', ['-T', ssh, 'node', `${cesta}/brana/schranka.mjs`, schranka, ...cmd], { maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+    if (r.status !== 0) {
+      console.error(`Schránka na serveru (${ssh}): ${cmd[0]} selhal:\n${r.stderr?.toString() || r.error}`);
+      process.exit(1);
+    }
+    return r.stdout;
+  };
+  return { name: 'ze serveru', list: (prefix) => JSON.parse(run('list', prefix)), text: (key) => run('get', key).toString('utf8'),
+    bytes: (key) => run('get', key), put: (key, value) => run('put', key, value), delete: (key) => run('delete', key) };
+}
+async function inFolder(dir) {
+  const s = await new Schranka(dir).open();
+  return { name: 'ze schránky', list: async (prefix) => (await s.list({ prefix })).keys, text: (key) => s.get(key),
+    bytes: (key) => s.get(key, 'bytes'), put: (key, value) => s.put(key, value), delete: (key) => s.delete(key) };
+}
+const kv = opt('--schranka') ? await inFolder(opt('--schranka'))
+  : web.hosting === 'node' && !args.includes('--local') ? overSsh(web.server) : cloudflare;
+const list = async (prefix) => (await kv.list(prefix)).map((k) => k.name).filter((n) => n.startsWith(prefix));
 
 // The sender is the "Kdo jsi?" viewer id; its first name comes from the export (older submissions typed a name).
 const SITE = join(WEB, 'src', 'data', 'site.json');
@@ -57,11 +97,11 @@ function letter(m, saved) {
   return `Doplnění z rodinného webu\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n---\n\n${m.text}\n`;
 }
 
-const done = new Set(list('stazeno:').map((k) => k.slice('stazeno:'.length)));
-const fresh = list('zprava:').map((k) => k.slice('zprava:'.length)).filter((id) => ID.test(id) && !done.has(id));
+const done = new Set((await list('stazeno:')).map((k) => k.slice('stazeno:'.length)));
+const fresh = (await list('zprava:')).map((k) => k.slice('zprava:'.length)).filter((id) => ID.test(id) && !done.has(id));
 const folder = join(DOKUMENTY, `${day}_doplneni`);
 for (const id of fresh) {
-  const m = JSON.parse(kv(['get', `zprava:${id}`, '--text']));
+  const m = JSON.parse(await kv.text(`zprava:${id}`));
   const out = join(folder, id);
   mkdirSync(out, { recursive: true });
   const saved = [];
@@ -69,26 +109,26 @@ for (const id of fresh) {
     if (!FILE_KEY.test(f.klic)) throw new Error(`neočekávaný klíč souboru: ${f.klic}`);
     const ext = /^(jpg|png|heic|pdf)$/.test(f.pripona) ? f.pripona : 'bin';
     const file = `${ext === 'pdf' ? 'dokument' : 'foto'}-${i + 1}.${ext}`;
-    const bytes = kv(['get', f.klic], { binary: true });
+    const bytes = await kv.bytes(f.klic);
     if (bytes.length !== f.velikost) console.warn(`POZOR: ${id}/${file} má ${bytes.length} B, čekáno ${f.velikost} B`);
     writeFileSync(join(out, file), bytes);
     saved.push({ ...f, file });
   }
   writeFileSync(join(out, 'zprava.txt'), letter(m, saved), 'utf8');
-  kv(['put', `stazeno:${id}`, day]);
+  await kv.put(`stazeno:${id}`, day);
   console.log(`${relative(join(WEB, '..'), out)}  ${sender(m)}: ${m.tyka_se || m.stranka}${saved.length ? `, ${saved.length} soubor(y)` : ''}`);
 }
 console.log(fresh.length ? `Staženo nových doplnění: ${fresh.length}.` : 'Nic nového.');
 
 if (args.includes('--zpracovano')) {
   const asked = args.slice(args.indexOf('--zpracovano') + 1).filter((a) => !a.startsWith('--'));
-  const waiting = list('cek:').map((k) => k.slice('cek:'.length));
+  const waiting = (await list('cek:')).map((k) => k.slice('cek:'.length));
   const ids = asked.includes('vse') ? waiting : asked.filter((id) => ID.test(id) && waiting.includes(id));
   for (const id of asked) if (id !== 'vse' && !ids.includes(id)) console.warn(`POZOR: ${id} na seznamu nečeká.`);
-  for (const id of ids) kv(['delete', `cek:${id}`]);
+  for (const id of ids) await kv.delete(`cek:${id}`);
   console.log(`Označeno jako zpracované: ${ids.length}.`);
 }
-const still = list('cek:').length;
+const still = (await list('cek:')).length;
 console.log(still ? `Na webu čeká na zpracování: ${still} (po zařazení: npm run doplneni -- --zpracovano <číslo>).` : 'Na webu nic nečeká na zpracování.');
 
 if (args.includes('--smazat')) {
@@ -96,7 +136,7 @@ if (args.includes('--smazat')) {
     .flatMap((d) => readdirSync(join(DOKUMENTY, d)).filter((id) => existsSync(join(DOKUMENTY, d, id, 'zprava.txt')))) : []);
   const gone = [...done, ...fresh].filter((id) => ID.test(id) && local.has(id));
   for (const id of gone) {
-    for (const key of [...list(`soubor:${id}:`), `zprava:${id}`, `stazeno:${id}`]) kv(['delete', key]);
+    for (const key of [...await list(`soubor:${id}:`), `zprava:${id}`, `stazeno:${id}`]) await kv.delete(key);
   }
-  console.log(`Smazáno z Cloudflare: ${gone.length} (kopie zůstávají v dokumenty/).`);
+  console.log(`Smazáno ${kv.name}: ${gone.length} (kopie zůstávají v dokumenty/).`);
 }

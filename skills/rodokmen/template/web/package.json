@@ -17,6 +17,8 @@
     "nasadit-cloudflare": "npm run data -- --nasazeni && npm run build && node scripts/nasadit_cloudflare.mjs",
     "nasadit": "npm run data -- --nasazeni && npm run build && npx -y netlify-cli@latest deploy --prod --dir=dist && node scripts/overit.mjs",
     "pripravit-apache": "npm run data -- --nasazeni && npm run build && node scripts/apache.mjs",
+    "pripravit-server": "npm run data -- --nasazeni && npm run build && node scripts/pripravit_server.mjs",
+    "nasadit-server": "npm run data -- --nasazeni && npm run build && node scripts/pripravit_server.mjs --nahrat",
     "overit": "node scripts/overit.mjs",
     "pack": "tar -czf ../rodokmen-web.tar.gz --exclude=node_modules --exclude=dist --exclude=.astro .",
     "deploy-caprover": "npm run data -- --nasazeni && npm run pack && caprover deploy -t ../rodokmen-web.tar.gz"

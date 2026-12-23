@@ -8,7 +8,7 @@ na starých mapách a posuvníkem tehdy/dnes) a **Archiv** (Co přibylo, Co hled
 Zápis: snímek s lupou, vedle překlad a přepis; u označených zápisů klik na slova ukáže jejich místo na snímku.
 Stránka osoby: shrnutí, vzpomínky, co prožila, životní cesta se zdroji, fotky, rodina, „Jak to víme“ se zápisy.
 **Kdo jsi?** (výběr v hlavičce): návštěvník si vybere sebe a příbuzenská slova se přepočítají z jeho pohledu
-(`OSLOVENI` v `data.md`). **Doplnit** (+): rodina pošle vzpomínku, opravu nebo fotky (jen na Cloudflare, `rodina.md`).
+(`OSLOVENI` v `data.md`). **Doplnit** (+): rodina pošle vzpomínku, opravu nebo fotky (jen s hostingem `cloudflare` nebo `node`, `rodina.md`).
 Volitelná data (vzpomínky, domy, časová osa, kořeny, kontext) web ukáže, jakmile jsou; bez nich se části skryjí.
 Vzhled, pravidla a co kde je: `web/RUNBOOK.md`.
 
@@ -26,6 +26,8 @@ Vzhled, pravidla a co kde je: `web/RUNBOOK.md`.
 | `npm run preklady` | přehled anglických textů (koncept / schváleno / zastaralé) |
 | `npm run nasadit-cloudflare` | data + build + nahrání na Cloudflare (výchozí) + kontrola |
 | `npm run nasadit` | data + build + nahrání na Netlify + kontrola |
+| `npm run pripravit-server` | data + build + složka `web/na-server/` pro vlastní server s Node.js (web, brána, ukázka služby systemd a nginx) |
+| `npm run nasadit-server` | totéž a nahrání přes ssh, pak kontrola (`"hosting": "node"`) |
 | `npm run pripravit-apache` | data + build + brána `dist/.htaccess` pro běžný hosting s Apache (nahrání přes FTP dělá uživatel) |
 | `npm run overit` | kontrola nasazeného webu bez přihlášení (rodinná otázka × ochrana týmu Netlify / stránka Cloudflare); jinde `-- --url https://…` |
 
@@ -62,8 +64,9 @@ Náhled spouštěj na pozadí a uživateli pošli odkaz. Vzhled si ověř sám (
 - `uvod`: `nadpis` a `odstavce` ukáže úvodní stránka pod názvem webu. `uvod.foto` = klíč obrázku ve `vyrezy/` (ulož přes
   `vyrez.py`), na úvodu jen tehdy, když není `obrazek_uvod`; `foto_popis` je jeho popisek.
 - `odpoved` může být seznam (víc správných odpovědí, třeba pro různé větve rodiny).
-- `hosting`: `cloudflare` (výchozí), `netlify`, `server` (Docker/CapRover) nebo `apache`. Schránka Doplnit a odkaz pro
-  rodinu potřebují bránu Cloudflare; jinde se tlačítko Doplnit skryje.
+- `hosting`: `cloudflare` (výchozí), `node` (vlastní server s Node.js), `netlify`, `server` (Docker/CapRover) nebo `apache`.
+  Schránka Doplnit a odkaz pro rodinu potřebují bránu `web/brana/worker.js`, tedy `cloudflare` nebo `node`; jinde se
+  tlačítko Doplnit skryje. K `node` patří `"server": {"adresa": "https://…", "ssh": "rodokmen@server"}` (na web se neexportuje).
 - `sourozenci`: když je rodokmen pro víc sourozenců (výchozí osoba 1 a její sourozenci ze `ZIJICI`), web mluví za ně
   („jedna z nás tří“). Bez něj je kořenem jen výchozí osoba.
 - `obrazek_uvod`: klíč obrázku v `web/src/data/doby.json` → `obrazky` (stará pohlednice nebo fotka obce, soubor ve
@@ -149,7 +152,7 @@ Další aktualizace = jen `npm run nasadit-cloudflare`.
 - V cloudovém prostředí (claude.ai), kde se přihlášení přes prohlížeč nevrátí do terminálu, použij Netlify (`login --request`).
 
 ## Zveřejnění na Netlify (druhá možnost)
-Na Netlify, vlastním serveru i hostingu s Apache chrání web starší brána (otisk odpovědi v cookie, přihlašovací stránka
+Na Netlify, v Dockeru/CapRoveru i na hostingu s Apache chrání web starší brána (otisk odpovědi v cookie, přihlašovací stránka
 `prihlaseni.html` z exportu). Schránka Doplnit a odkaz pro rodinu tam nejsou: nastav `"hosting"` ve `web.json`.
 Pro uživatele, kteří už web na Netlify mají. Bezplatný účet vystačí jen na asi 20 nasazení měsíčně (viz kredity níže).
 1. Uživatel si založí účet na netlify.com (stačí přihlášení přes Google/GitHub) – udělá sám.
@@ -188,6 +191,9 @@ zkus v `launch.json` `"runtimeExecutable": "node"` a `"runtimeArgs": ["web/node_
 (Astro 7 má spouštěč `astro.mjs`, ne `astro.js`). Server běží jen na tomto počítači – nepřidávej `--host`.
 
 ## Vlastní server (pokročilé)
+- **Node.js za nginx, se schránkou Doplnit a odkazem pro rodinu** (`"hosting": "node"`): stejná brána jako na Cloudflare, data
+  zůstanou na serveru uživatele. Založení serveru dělá uživatel (nebo ty na jeho výslovný pokyn) podle `web/RUNBOOK.md`,
+  „Vlastní server s Doplnit“; pak každá aktualizace = `npm run nasadit-server`. Ostatní možnosti níže Doplnit nemají.
 - **Běžný hosting s Apache** (webhosting přes FTP/SFTP, NAS Synology Web Station): `cd web && npm run pripravit-apache`
   sestaví web a do `dist/` přidá bránu `.htaccess` (rodinná otázka jako na Cloudflare). Uživatel nahraje **celý obsah
   `dist/` i se skrytým `.htaccess`** do kořene domény nebo subdomény (ne do podsložky); v některých FTP programech je
