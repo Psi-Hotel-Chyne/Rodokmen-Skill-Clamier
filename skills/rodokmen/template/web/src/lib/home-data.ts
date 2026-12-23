@@ -1,5 +1,5 @@
 // Facts the home page picks from the export. Pure functions of site.json, no authored text.
-import { site, type Person, type RecordEntry } from './site';
+import { isLifeRecord, site, type Person, type RecordEntry } from './site';
 import { who } from './people';
 import { STORY_KEYS } from './story-keys';
 import { mapData } from './map-data';
@@ -20,7 +20,7 @@ export const lineCount = (k: number) => ancestors().filter((p) => p.line === k).
 /** Register entries with a full day and month: candidates for "Dnes před N lety". */
 export const dated = (): (RecordEntry & { when: { y: number; m: number; d: number } })[] =>
   site.records.filter((r): r is RecordEntry & { when: { y: number; m: number; d: number } } =>
-    !!(r.when && r.when.q === 'exact' && r.when.d && r.when.m && r.img && r.kind !== 'G') && r.people.some((s) => who(s)));
+    !!(r.when && r.when.q === 'exact' && r.when.d && r.when.m && r.img && isLifeRecord(r.kind)) && r.people.some((s) => who(s)));
 
 /** Distance in days from a day of the year to a record's day, preferring today and the days to come. */
 export function annivScore(m: number, d: number, today: Date): number {

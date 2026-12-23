@@ -7,7 +7,7 @@ import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
 import SubNav from '../components/SubNav.astro';
 import '../styles/archiv.css';
-import { site } from '../lib/site';
+import { RECORD_KINDS, isLifeRecord, site } from '../lib/site';
 import { REC_ROWS, yearStrip } from '../lib/archive';
 import { lineOf, who } from '../lib/people';
 import { placeName } from '../lib/places';
@@ -26,7 +26,7 @@ const lines = [...new Set(rows.flatMap((r) => r.lines))].sort().map((k) => lineO
 const places = [...new Set(rows.map((r) => r.r.place).filter((p): p is string => !!p))].map((s) => ({ s, name: placeName(s) || s })).sort((a, b) => a.name.localeCompare(b.name, 'cs'));
 const people = [...new Set(rows.flatMap((r) => r.people))].map((s) => who(s)!).sort((a, b) => a.name.localeCompare(b.name, 'cs'));
 const centuries = [...new Set(rows.map((r) => r.century).filter((c): c is number => !!c))].sort();
-const KINDS = (['N', 'O', 'Z', 'G'] as const).filter((k) => site.records.some((r) => r.kind === k));
+const KINDS = RECORD_KINDS.filter((k) => site.records.some((r) => r.kind === k));
 const archives = [...new Set(site.records.map((r) => r.source?.archive).filter((a): a is string => !!a))];
 // "z digitalizovaných matrik Zemského archivu v Opavě a …": archive names in the genitive (Czech only)
 const genitive = (a: string) => a.replace(/^((?:\S+[ýí] )*)([Aa])rchiv(?= |$)/, (_, adj: string, x: string) =>
@@ -54,7 +54,7 @@ const updated = dateWords({ y: now.getFullYear(), m: now.getMonth() + 1, d: now.
         <div class="ys-brush" hidden></div>
       </div>
       <figcaption>
-        <span class="ys-leg"><i class="k-N"></i>{t('rec.kind_N')} <i class="k-O"></i>{t('rec.kind_O')} <i class="k-Z"></i>{t('rec.kind_Z')}{KINDS.includes('G') && <Fragment> <i class="k-G"></i>{t('rec.kind_G')}</Fragment>}</span>
+        <span class="ys-leg"><i class="k-N"></i>{t('rec.kind_N')} <i class="k-O"></i>{t('rec.kind_O')} <i class="k-Z"></i>{t('rec.kind_Z')}{KINDS.filter((k) => !isLifeRecord(k)).map((k) => <Fragment> <i class={`k-${k}`}></i>{t(`rec.kind_${k}` as Key)}</Fragment>)}</span>
         <span class="ys-hint">{t('records.strip_hint')}</span>
         <button type="button" class="btn quiet ys-clear" hidden>{t('records.strip_clear')}</button>
       </figcaption>

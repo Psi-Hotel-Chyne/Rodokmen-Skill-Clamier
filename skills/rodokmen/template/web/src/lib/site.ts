@@ -99,9 +99,15 @@ export interface Living {
   eras?: false;                 // lived away from the tree's villages: no "Žil v době" and no history rows
 }
 
+/** Baptism, marriage, death, land book, census, index, other source (KINDS in tools/export_web.py). */
+export const RECORD_KINDS = ['N', 'O', 'Z', 'G', 'S', 'I', 'J'] as const;
+export type RecordKind = (typeof RECORD_KINDS)[number];
+/** Only baptisms, marriages and deaths are events of a life; the rest only mentions a person. */
+export const isLifeRecord = (kind: string) => kind === 'N' || kind === 'O' || kind === 'Z';
+
 export interface RecordEntry {
   key: string;
-  kind: 'N' | 'O' | 'Z' | 'G';     // G = land book (gruntovní kniha), source.folio and source.read
+  kind: RecordKind;     // G = land book (gruntovní kniha), source.folio and source.read
   title: string;
   summary?: string;
   cs?: string;

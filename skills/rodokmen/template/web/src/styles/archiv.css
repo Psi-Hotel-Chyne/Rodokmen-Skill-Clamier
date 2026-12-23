@@ -65,6 +65,8 @@
 .ys-plot .m.k-O { border-radius: 0; rotate: 45deg; width: 6px; height: 6px; margin-left: -3px; }
 .ys-plot .m.k-Z { border-radius: 0; background: none; box-shadow: inset 0 0 0 1.6px var(--c); }
 .ys-plot .m.k-G { border-radius: 0; width: 9px; height: 4px; margin-left: -4.5px; }   /* land book: a flat bar */
+.ys-plot .m.k-S { border-radius: 0; }   /* census: a full square */
+.ys-plot .m:is(.k-I, .k-J) { border-radius: 0; width: 3px; margin-left: -1.5px; }   /* index, other source: a thin bar */
 .ys-plot .m.off { opacity: .14; }
 .ys-plot .tk { position: absolute; bottom: 0; translate: -50% 0; font: 600 var(--fs-meta)/1 var(--font-sans); color: var(--ink-3); padding-top: 6px; border-top: 1px solid var(--rule-strong); }
 .ys-plot::after { content: ""; position: absolute; left: 0; right: 0; bottom: 17px; border-top: 1px solid var(--rule); }
@@ -75,6 +77,7 @@
 .ys-leg i:first-child { margin-left: 0; }
 .ys-leg .k-N { border-radius: 50%; } .ys-leg .k-O { rotate: 45deg; } .ys-leg .k-Z { background: none; box-shadow: inset 0 0 0 1.6px var(--ink-3); }
 .ys-leg .k-G { width: 11px; height: 5px; vertical-align: 2px; }
+.ys-leg :is(.k-I, .k-J) { width: 4px; }
 .ys-clear { margin-left: auto; min-height: 32px; }
 .ys-clear[hidden] { display: none; }
 @media (max-width: 767.98px) { .ys-hint { display: none; } .ys-plot .m { width: 5px; height: 5px; margin-left: -2.5px; bottom: calc(22px + var(--lv) * 6px); } .ys-plot { height: calc(var(--rows, 8) * 6px + 26px); } }
