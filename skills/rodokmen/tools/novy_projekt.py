@@ -382,6 +382,19 @@ def python_bez_uvozovek():
     return f'"{cesta}"' if " " in cesta else cesta
 
 
+def bez_hlidace(skupiny):
+    """Skupiny hooků bez našeho hlídače; cizí hook ve stejné skupině zůstane."""
+    out = []
+    for h in skupiny or []:
+        if "hlidac_site.py" in json.dumps(h):
+            zbytek = [x for x in h.get("hooks") or [] if "hlidac_site.py" not in json.dumps(x)]
+            if not zbytek:
+                continue
+            h = {**h, "hooks": zbytek}
+        out.append(h)
+    return out
+
+
 def hlidac_jinde(dst):
     """Zapíše hlídač pro Antigravity a Codex, ostatní obsah souborů nechá. Vždy: zákaz curl z .claude/settings.json tam neplatí."""
     py = python_bez_uvozovek() + " -I -X utf8"
@@ -398,7 +411,7 @@ def hlidac_jinde(dst):
     path, data = nacti_json(dst, ".codex/hooks.json")
     if data is not None:
         hooky = data.get("hooks") or {}
-        cizi = [h for h in hooky.get("PreToolUse") or [] if "hlidac_site.py" not in json.dumps(h)]
+        cizi = bez_hlidace(hooky.get("PreToolUse"))
         zapis_json(path, data, {**data, "hooks": {**hooky, "PreToolUse": cizi + [pravidlo("Bash", f'{py} -c "{KOD_CODEX}"')]}})
 
 
@@ -416,14 +429,10 @@ def nastaveni(dst, hlidac):
     deny = data.setdefault("permissions", {}).setdefault("deny", [])
     deny += [r for r in SIT_ZAKAZ if r not in deny]
     pre = data.setdefault("hooks", {}).setdefault("PreToolUse", [])
-    nase = [h for h in pre if "hlidac_site.py" in json.dumps(h)]
-    for h in nase:   # aktualizace projektu: hook obnovit (cesta k Pythonu i tvar se mohly změnit)
-        h["matcher"] = MATCHER
-        h["hooks"] = [hook_hlidace()]
-    if hlidac is True and not nase:
+    nase = any("hlidac_site.py" in json.dumps(h) for h in pre)
+    pre[:] = bez_hlidace(pre)
+    if hlidac is True or (hlidac is None and nase):   # aktualizace projektu: hook obnovit (cesta k Pythonu i tvar se mohly změnit)
         pre.append({"matcher": MATCHER, "hooks": [hook_hlidace()]})
-    elif hlidac is False:
-        pre[:] = [h for h in pre if h not in nase]
     if not pre:
         del data["hooks"]["PreToolUse"]
     if not data["hooks"]:

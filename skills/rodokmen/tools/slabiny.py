@@ -13,6 +13,7 @@ import datetime
 import os
 import re
 import sys
+import unicodedata
 
 for _s in (sys.stdout, sys.stderr):
     if hasattr(_s, "reconfigure"):
@@ -74,7 +75,10 @@ except FileNotFoundError:
 P = {k: v for k, v in ns.get("P", {}).items() if isinstance(k, int)}
 SAME = {k: v for k, v in (ns.get("SAME") or {}).items() if isinstance(k, int) and isinstance(v, int)}
 
-RE_DEN = re.compile(r"\d{1,2}\. ?\d{1,2}\. ?\d{4}")
+MESICE = "led|únor|břez|dub|květ|červ|srp|září|říj|list|pros"
+RE_DEN = re.compile(rf"\d{{1,2}}\. ?(?:\d{{1,2}}\.|[IVX]{{1,4}}\.|(?:{MESICE})\w*) ?\d{{4}}")
+RE_ZACATEK = re.compile(r"\*?\s*(?:(?:asi|kolem|okolo|cca|ca|nejspíš|snad|před|po|mezi|od|pokř\w*)\.?\s+|[~≈]\s*)*(?:\d{1,2}\.\s*){0,2}(\d{4})")
+RE_MEZ = r"\b%s\s+(?:r\.\s*|roce\s+|rokem\s+)?(?:[\d.]+\s*){0,2}?(\d{4})"
 RE_ROK = re.compile(r"\d{4}")
 ROK = datetime.date.today().year
 HRANICE = ROK - 100
@@ -118,6 +122,27 @@ for _u in U:
     while _a >= 1:
         rod.setdefault(_a, []).append(_u)
         _a //= 2
+
+
+def meze(text):
+    """„před 1895“ → (None, 1895); „po 1807 a před 1822“ → (1807, 1822); přesný rok → (None, None)."""
+    od, do = re.search(RE_MEZ % "po", text), re.search(RE_MEZ % "před", text)
+    return int(od[1]) if od else None, int(do[1]) if do else None
+
+
+def slozit(s):
+    return "".join(c for c in unicodedata.normalize("NFD", s.lower()) if not unicodedata.combining(c))
+
+
+def snatky(d, partner):
+    """Fakta × osoby; když jich má víc, jen to, které jmenuje partnera (vdovec se ženil dvakrát)."""
+    vse = [f for f in fakty(d) if f.startswith("×")]
+    jmeno = [slozit(x) for x in re.findall(r"[^\W\d_]+", str(partner or "").split("(")[0])]
+    if len(vse) < 2 or len(jmeno) < 2:
+        return vse
+    kmeny = [x[:max(3, len(x) - 2)] for x in (jmeno[0], jmeno[-1])]
+    jmenuji = [f for f in vse if all(any(w.startswith(k) for w in re.findall(r"[^\W\d_]+", slozit(f))) for k in kmeny)]
+    return jmenuji or vse
 
 
 def visi(k):
@@ -168,7 +193,11 @@ def fakty(d):
 
 def ma_den(d, znak):
     # Den jen před první čárkou: „× Marie Malá, děti od 1. 2. 1790“ den svatby neříká.
-    return any(f.startswith(znak) and RE_DEN.search(f.split(",")[0]) for f in fakty(d))
+    return any(f.startswith(znak) and den_pred_carkou(f) for f in fakty(d))
+
+
+def den_pred_carkou(fakt):
+    return bool(RE_DEN.search(fakt.split(",")[0]))
 
 
 def birth_years(k):
@@ -183,32 +212,30 @@ def birth_years(k):
                 out.append(int(m.group()))
     yv = d.get("y")
     if yv is not None:
-        ys = str(yv).strip()
-        if ys[:1] == "*" or ys[:1].isdigit():
-            m = RE_ROK.search(ys)
-            if m:
-                out.append(int(m.group()))
+        m = RE_ZACATEK.match(re.split(r"[–-]", str(yv).strip(), maxsplit=1)[0])   # „* ? – po 1750“ narození neříká
+        if m:
+            out.append(int(m[1]))
     return out
 
 
-def rok_smrti(d):
-    """Rok úmrtí z faktu † nebo z rozsahu let („1826–1895“); 0 = zemřel, rok neznáme; None = o úmrtí nic."""
+def text_smrti(d):
+    """Text s rokem úmrtí: fakt †, část y za †, konec rozsahu let („1826–1895“, „* ? – po 1750“); jinak ""."""
     y = str(d.get("y") or "")
-    for f in [f for f in fakty(d) if f.startswith("†")] + [y[y.find("†"):] if "†" in y else ""]:
-        m = RE_ROK.search(f)
-        if m:
-            return int(m.group())
-    casti = re.split(r"[–-]", y, maxsplit=1)
-    if len(casti) == 2 and casti[1].strip(" ?") and "*" not in y:
-        m = re.search(r"\d{4}", casti[1])
-        if m:
-            return int(m.group())
-    return 0 if "†" in y or any(f.startswith("†") for f in fakty(d)) else None
+    for f in [f.split(",")[0] for f in fakty(d) if f.startswith("†")] + [y[y.find("†"):] if "†" in y else ""]:
+        if RE_ROK.search(f):
+            return f
+    casti = re.split(r"[–-]", y, maxsplit=1)   # „* 1950–1955“ je narození mezi roky, ne úmrtí
+    if len(casti) == 2 and RE_ROK.search(casti[1]) and ("*" not in y or re.match(r"\s*(před|po)\b", casti[1])):
+        return casti[1]
+    return ""
 
 
-def smrt_jen_mez(d):
-    """„† před 1895“ nebo „1826 – před 1895“ je mez, ne rok."""
-    return bool(re.search(r"(†|[–-])\s*(\?\s*)?(před|po)\b", " ".join(fakty(d)) + " " + str(d.get("y") or "")))
+def rok_smrti(d):
+    """Rok úmrtí; 0 = zemřel, rok neznáme; None = o úmrtí nic."""
+    m = RE_ROK.search(text_smrti(d))
+    if m:
+        return int(m.group())
+    return 0 if "†" in str(d.get("y") or "") or any(f.startswith("†") for f in fakty(d)) else None
 
 
 def ma_smrt(d):
@@ -217,6 +244,8 @@ def ma_smrt(d):
 
 def muze_zit(k):
     d = P[k]
+    if re.search(r"Žij[íú]c", f"{d.get('note') or ''} {d.get('y') or ''}"):
+        return True
     roky = birth_years(k)
     if not roky or ma_smrt(d):
         return False
@@ -232,15 +261,19 @@ def okno(lo, hi):
 
 
 def okno_narozeni(k):
-    roky = birth_years(k)
+    roky, deti, d = birth_years(k), birth_years(k // 2), P[k]
+    podle_deti = (min(deti) - 50, min(deti) - 16) if deti else None
     if roky:
-        b = roky[0]
-        return okno(b - 2, b + 2)
-    deti = birth_years(k // 2)
-    if deti:
-        c = min(deti)
-        return okno(c - 50, c - 16)
-    return "roky neznámé"
+        zacatek = [f.split(",")[0] for f in fakty(d) if f.startswith("*") and RE_ROK.search(f)] + [re.split(r"[–-]", str(d.get("y") or ""))[0]]
+        lo, hi = meze(zacatek[0])
+        if lo is None and hi is None:
+            return okno(roky[0] - 2, roky[0] + 2)
+        if lo is None:
+            lo = podle_deti[0] if podle_deti and podle_deti[0] < hi else hi - 20
+        if hi is None:
+            hi = podle_deti[1] if podle_deti and podle_deti[1] > lo else lo + 20
+        return okno(lo, hi)
+    return okno(*podle_deti) if podle_deti else "roky neznámé"
 
 
 def okno_snatek(k):
@@ -253,25 +286,26 @@ def okno_snatek(k):
 
 def okno_smrti(k):
     smrt = rok_smrti(P[k])
-    if smrt and not smrt_jen_mez(P[k]):
+    od, do = meze(text_smrti(P[k]))
+    if smrt and od is None and do is None:
         return okno(smrt - 2, smrt + 2)
-    deti = birth_years(k // 2)
-    if not deti:
+    deti, moje = birth_years(k // 2), birth_years(k)
+    lo = deti[0] if deti else moje[0] if moje else do - 50 if do else None
+    hi = moje[0] + 100 if moje else deti[0] + 85 if deti else od + 50 if od else None
+    if od is not None:
+        lo, hi = od, hi if hi and hi > od else od + 20
+    if do is not None:
+        lo, hi = lo if lo < do else do - 20, do
+    if not deti and od is None and do is None:
         return "roky neznámé"
-    c = deti[0]
-    moje = birth_years(k)
-    if moje:
-        hi = moje[0] + 100
-    else:
-        hi = c + 85
-    return okno(c, hi)
+    return okno(lo, hi)
 
 
 def chybi_snatek(k):
     c = k // 2
     for p in (2 * c, 2 * c + 1):
         d = P.get(resolve(p))
-        if d and ma_den(d, "×"):
+        if d and any(den_pred_carkou(f) for f in snatky(d, (P.get(resolve(p ^ 1)) or {}).get("n"))):
             return False
     return True
 
@@ -289,9 +323,9 @@ def je_reprezentant(k, lidi):
 # Section 1
 slabe = []
 for k in P:
-    if k <= 1 or k in SAME or not znamy_reseny(k):
+    if k <= 1 or not znamy_reseny(k):   # i druhé místo téhož předka (SAME): vazba na dítě je tam jiná
         continue
-    if not v_rozsahu(k):
+    if (VYBER is not None and resolve(k) not in VYBER) or (DO is not None and gen(k) > DO):
         continue
     if P[k].get("st") not in ("prob", "mh"):
         continue

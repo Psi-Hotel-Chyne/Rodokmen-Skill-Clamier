@@ -56,7 +56,9 @@ DATE_TOKEN = re.compile(r"^(?:asi|≈\S*|cca|kolem|před|po|mezi|od|a|do|[\d./�
 NOT_OCCU = ("dcera", "syn ", "vdova", "vdovec", "bratr", "sestra", "manžel", "nemanžel", "provd", "roz.", "žil",
             "bydl", "zemřel", "narozen", "pohřben", "křtěn", "táž osoba", "poddan", "otec", "matka", "děti", "kmotr",
             "z ", "ze ", "v ", "ve ", "na ", "u ", "čp.")   # „z Lhoty“, „poddaný panství …“ je poznámka, ne povolání
-VIRA = re.compile(r"(?i)(?:římsko|řecko)?-?\s?katol\w*|evangel\w*|židovsk\w*|bez vyzn\w*|(?:církev|víra|náboženství)\b.*|pravoslavn\w*|helvet\w*|augsbur\w*")
+_VIRA = (r"(?:(?:římsko|řecko)?-?\s?katol\w*|evangel\w*|židovsk\w*|žid(?:ovka)?|izraelit\w*|bez vyzn\w*|pravoslavn\w*|helv[eé]t\w*|augsbur\w*"
+         r"|českobratrsk\w*|husitsk\w*|vyznání|vír[ay]|církev|církve|náboženství|[ah]\.\s?[vk]\.)")
+VIRA = re.compile(rf"(?i){_VIRA}(?:[\s,]+{_VIRA})*|(?:církev|víra|náboženství)\b.*")   # celý fakt; „evangelický farář“ je povolání
 PROTECT_DEATH_YEARS = 30    # nedávno zemřelí (stejná lhůta jako u archivu pro úmrtí)
 LIVING_BIRTH_YEARS = 100    # bez úmrtí a narozen v posledních 100 letech = žijící
 RECENT_YEARS = 100          # poznámky a příčiny úmrtí jen u lidí starších než ~100 let
@@ -807,14 +809,14 @@ class Export:
             for r in by_event.get(id(e), []):
                 L += self.citation(2, r, st)
         if inf["doplnit_umrti"]:
-            konec = re.sub(r"[†?()]", "", (p.get("y") or "").replace(" - ", "–").partition("–")[2]).strip()
+            konec = re.sub(r"\s+\?", "?", re.sub(r"[†()]", "", (p.get("y") or "").replace(" - ", "–").partition("–")[2])).strip()
             if (p.get("y") or "").startswith("†"):
                 konec = p["y"][1:].strip()
             datum, prevedeno = ged_date(konec) if year(konec) and inf["died"] else ("", False)
             L += ["1 DEAT", f"2 DATE {datum}"] if prevedeno and datum else ["1 DEAT Y"]
         for f in free_out:
             low = f.lower()
-            if len(f) <= 40 and not re.search(r"\d", f) and VIRA.match(f):
+            if len(f) <= 40 and not re.search(r"\d", f) and VIRA.fullmatch(f):
                 L += gtext(1, "RELI", f)
             elif len(f) <= 60 and not re.search(r"\d", f) and not low.startswith(NOT_OCCU):
                 L += gtext(1, "OCCU", f)

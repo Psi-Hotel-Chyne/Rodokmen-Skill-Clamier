@@ -361,7 +361,7 @@ def cti_md(path):
 
 def nacti(konf):
     ns = {}
-    exec(open(os.path.join(ROOT, "data", "osoby.py"), encoding="utf-8").read(), ns)
+    exec(open(os.path.join(ROOT, "data", "osoby.py"), encoding="utf-8-sig").read(), ns)
     j = lambda n, dflt: jload(os.path.join(ROOT, "data", n), dflt)
     d = dict(P=ns["P"], SIDE=ns.get("SIDE", []), LINES=ns.get("LINES", {}), SAME=ns.get("SAME", {}),
              ISSUES=ns.get("ISSUES", []), Z={z["klic"]: z for z in j("zaznamy.json", [])}, SVAZKY=j("svazky.json", {}),
@@ -415,7 +415,8 @@ def zije(p):
     otevreny = re.search(r"\d{4}\s*[–-]\s*$", y)   # „1960–“: konec neznámý, může žít
     if not otevreny and (not rozmezi and ("–" in y or "-" in y.strip("* ")) or any(str(f).lstrip().startswith("†") for f in p.get("f", []))):
         return False
-    m = re.search(r"\b(1[5-9]\d\d|20\d\d)\b", y)
+    narozen = next((str(f) for f in p.get("f", []) if str(f).lstrip().startswith("*")), "")
+    m = re.search(r"\b(1[5-9]\d\d|20\d\d)\b", y) or re.search(r"\b(1[5-9]\d\d|20\d\d)\b", narozen)
     return bool(m) and int(m.group(1)) > datetime.date.today().year - 100
 
 
@@ -446,8 +447,10 @@ def rok_nar(p):
 
 def rok_umr(p):
     y = p.get("y", "")
-    if "–" not in y:
-        return None
+    if "–" not in y:   # „† 1940“, nebo jen fakt „† 3. 4. 1912 Holice“
+        umrti = [y[y.find("†"):]] if "†" in y else [str(f).split(",")[0] for f in p.get("f", []) if str(f).lstrip().startswith("†")]
+        ys = re.findall(r"\b(1[5-9]\d\d|20\d\d)\b", " ".join(umrti))
+        return int(ys[0]) if ys else None
     ys = re.findall(r"(1[5-9]\d\d|20\d\d)", y.split("–", 1)[1])
     return int(ys[-1]) if ys else None
 
@@ -519,13 +522,36 @@ class Jazyk:
 
 
 # ───────────────────────── model knihy ─────────────────────────
+def vetev_do_stromu(P, alias, ego):
+    """Předek dvakrát, jehož hlavní číslo leží mimo strom knihy (kniha jen pro jednoho rodiče): jeho větev dostane
+    čísla druhého místa, jinak by v knize byl „otec neznámý“. Vrací nové (P, SAME)."""
+    P2, alias2, presun = dict(P), dict(alias), {}
+    for a, c in alias.items():
+        if not v_strome(a, ego) or v_strome(c, ego) or c not in P:
+            continue
+        if c in presun:
+            alias2[a] = presun[c]
+            continue
+        del alias2[a]
+        for n in [x for x in {**P, **alias} if v_strome(x, c)]:
+            o = gen(n) - gen(c)
+            presun[n] = (a << o) + n - (c << o)
+            if n in P:
+                P2[presun[n]] = P[n]
+                alias2[n] = presun[n]
+            else:
+                alias2[presun[n]] = alias[n]
+    return P2, {a: presun.get(c, c) if a not in presun else c for a, c in alias2.items()}
+
+
 class Kniha:
     def __init__(self, vid, d, jazyk):
         self.vid, self.d, self.L = vid, d, jazyk
         self.t = jazyk.t
         self.v = dict(d["KONF"]["varianty"][vid])
         self.ego = self.v["ego"]
-        P, alias = d["P"], d["SAME"]
+        P, alias = vetev_do_stromu(d["P"], d["SAME"], self.ego)
+        self.d = {**d, "P": P, "SAME": alias}
         self.osoby = sorted(n for n in P if n != self.ego and v_strome(n, self.ego) and n not in alias)
         for a, c in alias.items():   # předek dvakrát: alias ve stromu, kanonické číslo mimo → přidej kanonické
             if v_strome(a, self.ego) and c not in self.osoby and c in P and v_strome(c, self.ego):
@@ -796,7 +822,7 @@ def obalka(kn):
     src = zdroj_obrazku(v["obalka"]) if v.get("obalka") else None
     foto = ""
     if src:
-        rel = priprav(kn, src, "obalka.jpg", sirka=2400)
+        rel = priprav(kn, src, "obalka_" + re.sub(r"[^\w.-]", "_", v["obalka"]) + ".jpg", sirka=2400)   # jiná fotka = jiný soubor
         kn.obrazky.append((v["obalka"], next((x.get("popis", "") for x in kn.d["DOK"] if x.get("img") == v["obalka"]),
                                               v["obalka"])))
         foto = f'<div class="ob-foto"><img src="{rel}" alt=""></div>'
@@ -924,9 +950,19 @@ def v_obci(kn, obec):
     return m.get("v") if isinstance(m, dict) and m.get("v") else None
 
 
-def svatba(kn, n):
-    """(rok, obec) sňatku z faktu „× 20. 6. 1919 Holice, Josefa Pokorná“."""
-    for f in kn.d["P"][n].get("f", []):
+def snatky(p, partner):
+    """Fakta × osoby, první ta, která jmenují partnera (vdovec se ženil dvakrát)."""
+    import unicodedata
+    slova = lambda t: re.findall(r"[a-z]+", "".join(c for c in unicodedata.normalize("NFD", t.lower()) if not unicodedata.combining(c)))
+    vse = [f for f in p.get("f", []) if f.startswith("×")]
+    jm = slova(str(partner.get("n", "")).split("(")[0])
+    kmeny = [x[:max(3, len(x) - 2)] for x in jm[:1] + jm[-1:]]
+    return sorted(vse, key=lambda f: not all(any(w.startswith(k) for w in slova(f)) for k in kmeny))
+
+
+def svatba(kn, n, partner):
+    """(rok, obec) sňatku dvou předků z faktu „× 20. 6. 1919 Holice, Josefa Pokorná“."""
+    for f in snatky(kn.d["P"][n], kn.d["P"].get(partner, {})):
         m = re.match(r"^×\s*(?:asi\s+)?((?:\d{1,2}\.\s*){0,2}(1[5-9]\d\d|20\d\d))\s*([^,;(]*)", f)
         if m:
             obec = m.group(3).strip()
@@ -1022,7 +1058,7 @@ def neni_podoba(img, popis):
 def zemrel(p):
     """Fotka jen u toho, kdo prokazatelně nežije: osoba bez jediného data by jinak platila za zemřelou."""
     rok = rok_nar(p)
-    return not zije(p) and bool(rok_umr(p) or any("†" in f for f in p.get("f", [])) or rok and rok < datetime.date.today().year - 100)
+    return not zije(p) and bool(rok_umr(p) or "†" in p.get("y", "") or any(str(f).lstrip().startswith("†") for f in p.get("f", [])) or rok and rok < datetime.date.today().year - 100)
 
 
 def podoby(kn, osoby):
@@ -1158,7 +1194,7 @@ def body_mapy(kn):
     M, body = kn.d["MISTA"], {}
     hlavy = {kn.kanon(k): k for k in rody(kn)}
     for n in kn.osoby:
-        if stav(kn.d["P"][n]) == "unk":
+        if stav(kn.d["P"][n]) == "unk" or zije(kn.d["P"][n]):   # žijící má v knize jen jméno
             continue
         rod = next((hlavy[h] for h in hlavy if n == h or v_strome(n, h)), None)
         for m in obce_osoby(kn, n):
@@ -1330,7 +1366,7 @@ def kapitola_nejblizsi(kn):
             continue
         jm = t["a"].join(krestni(P[x]["n"]) for x in par)
         kick = t["rodice_koho"].format(koho=f"{vztah_tvuj(kn, dite, 2)} {genitiv(krestni(P[dite]['n']), not muz_osoba(kn, dite))}")
-        rok, obec = svatba(kn, o) if o in kn.mnoz else (None, None)
+        rok, obec = svatba(kn, o, m) if o in kn.mnoz else (None, None)
         sv = ""
         if rok and len(par) == 2 and not zije(P[o]) and not zije(P[m]):
             kde = v_obci(kn, obec) if obec else None
@@ -1705,7 +1741,7 @@ def jak_k_tobe(kn, h, text=""):
         return ""
     vety = []
     if o in kn.mnoz and m in kn.mnoz and not zije(P[o]) and not zije(P[m]):
-        rok, _ = svatba(kn, o)
+        rok, _ = svatba(kn, o, m)
         if rok and str(rok) not in text:   # svatbu už vypráví příběh: nepsat ji podruhé
             vety.append(t["vzali_se_par"].format(a=P[o]["n"], b=P[m]["n"], rok=rok))
     dd = t["syn"] if muz_osoba(kn, dite) else t["dcera"]
@@ -1716,7 +1752,10 @@ def jak_k_tobe(kn, h, text=""):
 
 def iniciala(telo):
     """První odstavec příběhu začíná iniciálou v barvě rodu."""
-    return re.sub(r'<p( class="prvni")?>(?=\w)', '<p class="prvni inic">', telo, count=1)
+    m = re.search(r'<p( class="prvni")?>', telo)
+    if not m or not re.match(r"\w", telo[m.end():]):   # začíná uvozovkou nebo tučně: iniciála nepřeskočí na další odstavec
+        return telo
+    return telo[:m.start()] + '<p class="prvni inic">' + telo[m.end():]
 
 
 def rod_kapitola(kn, k, i, pouzite_z):
@@ -1857,7 +1896,7 @@ def mapa_strana(kn):
     # sňatky mezi obcemi
     car = set()
     for n in kn.osoby:
-        if n % 2 or kn.kanon(n + 1) not in kn.mnoz:
+        if n % 2 or kn.kanon(n + 1) not in kn.mnoz or zije(kn.d["P"][n]) or zije(kn.d["P"][kn.kanon(n + 1)]):
             continue
         a, b = misto_nar(kn.d["P"][n]), misto_nar(kn.d["P"][kn.kanon(n + 1)])
         if a in body and b in body and a != b:
@@ -2231,7 +2270,7 @@ def otazky_rodina(kn):
         o, m = kn.kanon(2 * dite), kn.kanon(2 * dite + 1)
         if o not in kn.mnoz or m not in kn.mnoz or zije(P[o]) or zije(P[m]):
             continue
-        sv = next((f for f in P[o].get("f", []) if f.startswith("×")), None)
+        sv = next(iter(snatky(P[o], P[m])), None)
         if not sv:
             continue
         kdy_kde = re.sub(r"^×\s*", "", sv).split(",")[0].strip()
@@ -2315,7 +2354,7 @@ def pribeh_otazky(kn):
     top_r = [x for x, _ in sorted(rem.items(), key=lambda y: -y[1])[:3]]
     obce = {}
     for n in kn.osoby:
-        for m in obce_osoby(kn, n):
+        for m in () if zije(P[n]) else obce_osoby(kn, n):
             obce[m] = obce.get(m, 0) + 1
     top_o = [m for m, _ in sorted(obce.items(), key=lambda y: -y[1])[:3]]
     a = " a " if cs else " a "

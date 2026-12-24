@@ -677,7 +677,8 @@ def main():
 
     def recent(text):   # datum v závorce („Dovětek (3. 11. 2026)“) je datum zápisu poznámky, ne události
         text = re.sub(r"\(\s*\d{1,2}\.\s*\d{1,2}\.\s*\d{4}\s*\)", "", text)
-        text = re.sub(r"\(\s*\d{1,2}\.\s*\d{1,2}\.\s*20(?:2[5-9]|[3-9]\d)\b[^)]*\)", "", text)   # „(15. 11. 2026, deník 50)“
+        text = re.sub(r"\(\s*\d{1,2}\.\s*\d{1,2}\.\s*20(?:2[5-9]|[3-9]\d)\b[^)]*\)",   # „(15. 11. 2026, deník 50)“, ne „(12. 3. 2026, rozvod)“
+                      lambda m: m[0] if citlive.search(m[0]) else "", text)
         return any(int(y) >= hranice for y in re.findall(r"\b(19\d\d|20\d\d)\b", text))
 
     def popreno(text, m):   # „nejsou dluhy“, „bez dluhů“, „nebyl rozveden“ – slovo je popřené

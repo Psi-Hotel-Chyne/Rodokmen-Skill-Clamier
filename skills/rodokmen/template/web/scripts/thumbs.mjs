@@ -67,7 +67,7 @@ export function makeThumbs() {
   }
   const project = new URL('../', pathToFileURL(WEB));
   const { records = [] } = JSON.parse(readFileSync(join(WEB, 'src/data/site.json'), 'utf8'));
-  let crops = 0;
+  let crops = 0, told = false;
   for (const rec of records.filter((x) => x.img)) {
     const name = `r/${rec.key}`, file = join(out, 'r', `${rec.key}.webp`);
     const from = scanOf(project, `${rec.key}.jpg`);
@@ -75,7 +75,11 @@ export function makeThumbs() {
     const at = cropRegion(rec.boxes?.[0] ?? [0, 0, 1, 1], ...from.size);
     keep.add(relative(out, file));
     if (old[name]?.at !== at || !existsSync(file) || statSync(file).mtimeMs < statSync(from.file).mtimeMs) {
-      if (!bin) { console.warn('thumbs: ImageMagick 7 (magick) not found, the record list keeps the word instead of crops'); break; }
+      if (!bin) {   // go on: crops made earlier stay in `keep` and in the list
+        if (!told) console.warn('thumbs: ImageMagick 7 (magick) not found, new records keep the word instead of crops');
+        told = true;
+        continue;
+      }
       mkdirSync(dirname(file), { recursive: true });
       const args = [fileURLToPath(from.file), '-auto-orient', '-crop', at, '+repage', '-resize', `${CROP}x>`, '-strip', '-quality', '65', file];
       if (spawnSync(bin, args, { stdio: 'inherit' }).status !== 0) { console.warn(`thumbs: ${name} failed`); continue; }

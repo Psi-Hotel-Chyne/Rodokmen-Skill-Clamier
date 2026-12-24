@@ -20,7 +20,9 @@ if any(a in ("-h", "--help") for a in sys.argv[1:]):
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZACATEK = "Je to stopa, kde hledat, ne doklad."
 ZKRATKY = {"čp", "roz", "č", "sv", "tzv"}
-KONCOVKY = ("ovych", "ovou", "eho", "emu", "ovi", "ova", "ove", "em", "ou", "a", "y", "u", "e", "i")
+KONCOVKY = ("ovych", "ovou", "eho", "emu", "iho", "imu", "ovi", "ova", "ove", "em", "ou", "a", "y", "u", "e", "i")
+KONCOVKY_OBCE = ("eho", "emu", "iho", "imu", "ich", "ach", "ech", "ych", "ami", "emi", "im", "ym", "em", "am", "um", "ou",
+                 "a", "e", "i", "o", "u", "y")
 TITULY = {"otec", "matka", "manžel", "manželka", "manželé", "syn", "dcera", "bratr", "sestra", "vdova", "vdovec",
           "pan", "paní", "kněz", "farář", "děd", "dědeček", "babička", "strýc", "teta", "rodiče"}
 PREDLOZKY = {"z", "ze", "v", "ve", "na", "do", "u"}   # za nimi stojí obec, ne člověk
@@ -74,7 +76,12 @@ def ocisti_koncovku(s):
             break
     if s.endswith("ov"):
         s = s[:-2]
-    return s
+    return bez_pohybneho_e(s)
+
+
+def bez_pohybneho_e(s):
+    """Dušek – Dušková, Karel – Karlem, Hradec – Hradci."""
+    return re.sub(r"([^aeiouy])e([klcs])$", r"\1\2", s)
 
 
 def pismena(s):
@@ -86,8 +93,8 @@ def klic_prijmeni(s):
 
 
 def klic_jmena(s):
-    # The same ending strip also covers inflected first names (Jan, Janem).
-    return ocisti_koncovku(pismena(s))[:4]
+    # The same ending strip also covers inflected first names (Jan, Janem); the whole stem, Jaroslav is not Jaromír.
+    return ocisti_koncovku(pismena(s))
 
 
 def klic_osoby(prvni, prijmeni):
@@ -262,6 +269,12 @@ def role_pro_jmeno(role_seznam, start):
     return vybrany or role_seznam[0][1]
 
 
+def role_uvadi_jmeno(veta, idx, jmena):
+    """„kmotr Václav Hora“ ano; „Václav Hora, kmotr, a Anna Malá“ ne (za rolí je hned čárka)."""
+    konec = list(RE_SLOVO.finditer(veta))[idx].end()
+    return any(j[0] > idx for j in jmena) and not veta[konec:].lstrip().startswith(",")
+
+
 def najdi_osoby():
     osoby = {}
     for r in ZAZNAMY:
@@ -275,7 +288,10 @@ def najdi_osoby():
                     role_seznam.append((idx, role))
             if not role_seznam:
                 continue
-            for pos, prvni, prijmeni, display in vytahni_jmena(veta):
+            jmena = vytahni_jmena(veta)
+            if role_uvadi_jmeno(veta, role_seznam[0][0], jmena):   # „syn Jana Nováka, kmotr Václav Hora“: otec není kmotr
+                jmena = [j for j in jmena if j[0] > role_seznam[0][0]]
+            for pos, prvni, prijmeni, display in jmena:
                 role = role_pro_jmeno(role_seznam, pos)
                 key = klic_osoby(prvni, prijmeni)
                 z = osoby.get(key)
@@ -355,7 +371,11 @@ def klic_obce(slova):
     klic = []
     for s in slova:
         p = pismena(s)
-        klic.append(p[:3] if len(p) <= 4 else p[:5].rstrip("aeiouy"))
+        for k in KONCOVKY_OBCE:   # jen pádová koncovka: Hradec není Hradiště, Holice nejsou Holičky
+            if p.endswith(k) and len(p) - len(k) >= 2:
+                p = p[:-len(k)]
+                break
+        klic.append(bez_pohybneho_e(p))
     return tuple(klic)
 
 
@@ -382,12 +402,32 @@ def obec_pred(text, pozice):
         t = m.group(0)
         if len(t) <= 1 or not t[0].isupper():
             break
-        if t.lower() in ZKRATKY or role_slova(t):
+        if t.lower() in ZKRATKY or t.lower() in PREDLOZKY or role_slova(t):
             break
         vybrane.append(t)
         konec = m.start()
     vybrane.reverse()
     return vybrane
+
+
+def zminena_obec(text):
+    """Obec zmíněná v textu jako poslední: „od 1869 v Ostřetíně, čp. 16“, nebo název z mapy míst."""
+    nalezy = []
+    for m in re.finditer(r"\b(?:[VvZz]e?|[Dd]o|[Nn]a)\s+", text):
+        slova = []
+        for s in re.finditer(r"([^\W\d_]+)(\s*)", text[m.end():]):
+            if s.start() != sum(len(x) for x in slova) or not s.group(1)[0].isupper() or len(slova) == 3:
+                break
+            slova.append(s.group(0))
+            if not s.group(2):
+                break
+        if slova:
+            nalezy.append((m.end(), "".join(slova).split()))
+    for nazev, vyraz in MISTA:
+        for m in vyraz.finditer(text):
+            if m.group(0)[:1].isupper():
+                nalezy.append((m.start(), nazev.split()))
+    return max(nalezy, key=lambda x: x[0])[1] if nalezy else None
 
 
 def klic_cisla(cislo):
@@ -418,9 +458,11 @@ def posbirej_domy():
             z["odvozena"] = False
 
     def zpracuj(text, zdroj_id, zdroj_text):
-        posledni = None
+        posledni, konec = None, 0
         for m in RE_CP.finditer(text):
             slova = obec_pred(text, m.start())
+            posledni = zminena_obec(text[konec:m.start()]) or posledni
+            konec = m.end()
             if slova:
                 posledni = slova
                 odvozena = False

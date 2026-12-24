@@ -140,7 +140,7 @@ def test_rok_smrti_z_rozsahu_a_den_jen_pred_carkou(tmp_path):
              for l in out.splitlines() if l.startswith("g")}
     assert radky[("2", "úmrtí")] == f"{rok - 12}-{rok - 8}"
     assert ("2", "sňatek") in radky
-    assert radky[("4", "úmrtí")] == f"{rok - 90}-1926"
+    assert radky[("4", "úmrtí")] == "1875-1895"   # „před 1895“ je horní konec okna
 
 
 def test_vse_ukaze_vsechny_radky(tmp_path):

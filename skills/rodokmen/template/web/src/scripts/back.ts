@@ -8,6 +8,7 @@ const open: Panel[] = [];
 let returning = false;   // our own history.back() is on its way
 
 function push() {
+  history.replaceState({ ...history.state, y: scrollY }, '');   // a link followed from the panel: Back loads this page anew
   history.scrollRestoration = 'manual';   // for the entry we come back to: the page stays where the reader is
   history.pushState({ ...history.state, panel: true }, '');
   history.scrollRestoration = 'auto';
@@ -34,7 +35,22 @@ export function closed(close: () => void) {
 addEventListener('popstate', () => {
   history.scrollRestoration = 'auto';
   if (returning) { returning = false; if (open.length) push(); return; }
-  open.pop()?.close();
+  if (open.length) open.pop()!.close(); else stepOver();
+});
+
+/** An entry of a panel that is not open (a reload, Forward): step over it, or the next Back would do nothing. */
+function stepOver() {
+  if (!history.state?.panel || open.length) return;
+  returning = true;
+  history.back();
+}
+
+addEventListener('load', () => {
+  if (history.scrollRestoration === 'manual') {
+    history.scrollRestoration = 'auto';
+    if (!location.hash && typeof history.state?.y === 'number') scrollTo({ top: history.state.y, behavior: 'instant' });
+  }
+  stepOver();
 });
 
 // on window: whoever handles the click itself has called preventDefault by now

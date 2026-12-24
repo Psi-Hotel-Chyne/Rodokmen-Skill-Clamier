@@ -50,9 +50,16 @@ PAPER = np.array([246, 242, 233], float)    # tokens.css --paper
 def villages():
     try:
         with open(os.path.join(HERE, "..", "..", "data", "mista.json"), encoding="utf8") as f:
-            return [(v["lon"], v["lat"]) for v in json.load(f).values() if isinstance(v, dict) and "lat" in v and "lon" in v]
+            places = json.load(f).values()
     except (OSError, ValueError):
         return []
+    out = []
+    for v in places:
+        try:   # coordinates may be typed by hand: "50.1" as text, or null
+            out.append((float(v["lon"]), float(v["lat"])))
+        except (KeyError, TypeError, ValueError):
+            pass
+    return out
 
 
 def coverage(user, places):

@@ -67,7 +67,7 @@ def read(path):
         if not m:
             continue
         lvl, xref, tag, val = int(m.group(1)), (m.group(2) or "").strip(), m.group(3), m.group(4)
-        val = html.unescape(val).replace("\n", " ")   # „Nov&aacute;k“ z MyHeritage
+        val = re.sub(r"&#?\w+;", lambda m: html.unescape(m[0]), val).replace("\n", " ")   # „Nov&aacute;k“ z MyHeritage; „&section=2“ v adrese ne
         if lvl == 0:
             cur = {"_id": xref, "_type": tag, "_sub": [], "val": val} if xref else None   # val: text sdílené poznámky
             if cur:

@@ -18,7 +18,9 @@ a web sestav znovu.
 - **Nejdřív se zeptá.** Než Claude otevře knihy archivu, který nástroje odmítá, řekne, co archiv dnes píše, a vyberete si,
   kdo bude číst.
 - **Po odmítnutí čeká déle.** Dodrží pauzu, o kterou archiv sám požádá, a po druhém odmítnutí ten den končí.
-- Geneteka dostane nejvýš jeden dotaz za 2 minuty.
+- Geneteka dostane nejvýš jeden dotaz za 2 minuty. Porta fontium a Slovakiana čekají 10 s i mezi stránkou a snímkem.
+- **Brzda hlídá víc cest.** `slusne.py` nově pohlídá i Python ve skriptu pro bash a odmítne `wget`, `curl -K`,
+  `curl` v `os.system` a knihovny, které neuhlídá (`httpx`, `aiohttp`, `pycurl`).
 
 **Nové na webu**
 - Rukopis hned v seznamu zápisů a v záhlaví člověka.
@@ -39,8 +41,11 @@ a web sestav znovu.
 - Kontrola: předkovi, který je ve stromu dvakrát, stačí jedna pevná cesta k výchozí osobě.
 - Mapa: obec kmotra v závorce a jeho bydliště se osobě nepočítá.
 - GEDCOM: pohřeb s celou adresou nezapíše místo úmrtí a u sňatku zůstane text před středníkem i za ním.
-- Kniha: na Windows se dělí slova, z rejstříku nemizí čísla předků.
-- GEDCOM ven: „* (pokř.) 26. 9. 1850“ je křest s datem, „z Lhoty“ ani „poddaný“ není povolání, víra má vlastní pole
+- Kniha: na Windows se dělí slova, z rejstříku nemizí čísla předků. U předka, který se ženil dvakrát, uvede svatbu
+  s vaší prababičkou, ne tu první. Nová fotka na obálce se opravdu vymění. V knize pro jednoho rodiče nezmizí předek,
+  který je ve stromu dvakrát, a mapa neukáže obce žijících.
+- Aktualizace projektu nechá vaše vlastní hooky, i když jsou ve stejné skupině jako hlídač sítě.
+- GEDCOM ven: „* (pokř.) 26. 9. 1850“ je křest s datem, „z Lhoty“ ani „poddaný“ není povolání, víra má vlastní pole, nejisté úmrtí „1760?“ zůstane přibližné
   a předek bez známého úmrtí se na MyHeritage neukáže jako žijící (#266, #324).
 - GEDCOM dovnitř: české datum z Family Tree Builderu („Odhadovaný: 23. úno, 1907“), znaky jako `&aacute;` a e-mail
   v poznámce, který se dál nevypisuje (#25, #143).

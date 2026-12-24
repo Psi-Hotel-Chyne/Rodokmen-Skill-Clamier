@@ -287,7 +287,7 @@ def pockej(url_nebo_host, obrazek=None):
         return
     if obrazek is None:
         obrazek = je_obrazek(url_nebo_host)
-    klic = "dalsi_obrazek" if obrazek else "dalsi_dotaz"
+    klic = "dalsi_obrazek" if obrazek and lim[0] != lim[1] else "dalsi_dotaz"   # stejná pauza „i snímky“ = jedna fronta
     path = _cesta(skupina)
     while True:
         with _Zamek(path + ".lock"):
@@ -568,12 +568,25 @@ def _zapni():
 _primo = threading.local()   # volání skutečného curl a bash z této brzdy se nepřepisuje
 
 
+_SHELL_SIT = re.compile(r"(?:^|[\s;&|(\"'/\\])(?:curl|wget)(?:\.exe)?\s", re.I)
+
+
+def _hlidej_shell(prikaz):
+    """os.system a shell=True: curl a wget v textu příkazu by šly mimo brzdu."""
+    text = " ".join(map(str, prikaz)) if isinstance(prikaz, (list, tuple)) else os.fsdecode(prikaz) if isinstance(prikaz, bytes) else str(prikaz)
+    if _SHELL_SIT.search(text) and "slusne.py" not in text:
+        sys.exit("slusne: curl a wget v příkazu pro shell brzda neuhlídá. Zavolej subprocess.run([\"curl\", …]) se seznamem "
+                 "argumentů, nebo stahuj přes urllib.")
+
+
 def _prepis(argv):
     jm = os.path.basename(str(argv[0])).lower()
     jm = jm[:-4] if jm.endswith(".exe") else jm
     me = [sys.executable, "-I", "-X", "utf8", os.path.abspath(__file__)]
     if jm == "curl":
         return me + ["curl", *argv[1:]]
+    if jm == "wget":
+        return me + ["wget"]
     if jm in ("bash", "sh") and len(argv) > 1:
         return me + ["bash", *argv[1:]]
     if re.fullmatch(r"python[\d.]*|pythonw[\d.]*|py", jm):
@@ -600,11 +613,20 @@ def _hlidej_podprocesy():
     init = P.__init__
 
     def init_(self, args, *a, **k):
-        if isinstance(args, (list, tuple)) and args and not k.get("shell") and not getattr(_primo, "ano", False):
-            args = _prepis(list(args))
+        if not getattr(_primo, "ano", False):
+            if k.get("shell") or isinstance(args, (str, bytes)):
+                _hlidej_shell(args)
+            elif isinstance(args, (list, tuple)) and args:
+                args = _prepis(list(args))
         init(self, args, *a, **k)
 
     P.__init__, P._slusne = init_, True
+    system = os.system
+
+    def system_(prikaz):
+        _hlidej_shell(prikaz)
+        return system(prikaz)
+    os.system = system_
 
 
 def _bez_prepisu(fce, *a, **k):
@@ -699,9 +721,33 @@ def _curl_adresy(args):
     return out
 
 
+def _rozdel_kratke(args):
+    """„-sw FORMÁT“ → „-s -w FORMÁT“, „-sKsoubor“ → „-s -K soubor“: -w a -K musí brzda poznat i ve sloučených přepínačích."""
+    out, hodnota = [], False
+    for a in args:
+        if hodnota or not re.match(r"-[^-]", a):
+            out.append(a)
+            hodnota = not hodnota and a in _CURL_HODNOTA
+            continue
+        for j, c in enumerate(a[1:], 1):
+            if c in _CURL_KRATKE:
+                hodnota = j == len(a) - 1
+                if c in "wK":
+                    out += ([a[:j]] if j > 1 else []) + ["-" + c] + ([] if hodnota else [a[j + 1:]])
+                    break
+                out.append(a)
+                break
+        else:
+            out.append(a)
+    return out
+
+
 def _curl(args):
     real, verze = _najdi_curl()
-    args = [a for a in args if a != "--"]   # přepínače brzdy se přidávají na konec, za „--“ by je curl bral jako adresy
+    args = _rozdel_kratke([a for a in args if a != "--"])   # přepínače brzdy se přidávají na konec, za „--“ by je curl bral jako adresy
+    if any(a in ("-K", "--config") or a.startswith("--config=") for a in args):
+        print("slusne: -K / --config nejde, adresu v souboru brzda nevidí. Napiš ji přímo do příkazu.", file=sys.stderr)
+        return 2
     urls = [u for _, u in _curl_adresy(args)]
     if len(urls) > 1:   # curl by je poslal hned za sebou, brzda by nestihla čekat ani zastavit
         print("slusne: jeden curl = jedna adresa. Víc snímků stahuj postupně (každý zvlášť přes brzdu).", file=sys.stderr)
@@ -763,7 +809,11 @@ def _bash(args):
         with open(os.path.join(shim, "curl"), "w", encoding="utf-8", newline="\n") as f:
             py, me_ = sys.executable.replace("\\", "/"), me.replace("\\", "/")   # Git Bash: lomítka místo zpětných
             f.write(f'#!/bin/sh\nexec "{py}" -I -X utf8 "{me_}" curl "$@"\n')
-        os.chmod(os.path.join(shim, "curl"), 0o755)
+        for jm in ("wget", "python", "python3"):   # wget odmítne, Python spuštěný ze skriptu pustí přes brzdu
+            with open(os.path.join(shim, jm), "w", encoding="utf-8", newline="\n") as f:
+                f.write(f'#!/bin/sh\nexec "{py}" -I -X utf8 "{me_}" {"wget" if jm == "wget" else "--python"} "$@"\n')
+        for jm in ("curl", "wget", "python", "python3"):
+            os.chmod(os.path.join(shim, jm), 0o755)
         # Git\bin\bash.exe (z PowerShellu jiný bash není) si PATH přestaví a skutečný curl by byl před náhradním.
         # BASH_ENV načte každý neinteraktivní bash (i vnořený `bash -c`) až potom, takže náhradní curl vrátí dopředu.
         with open(os.path.join(shim, "env.sh"), "w", encoding="utf-8", newline="\n") as f:
@@ -779,8 +829,19 @@ def _bash(args):
         shutil.rmtree(shim, ignore_errors=True)
 
 
+class _BezBrzdy:
+    """Síťové knihovny, které nejdou přes http.client: brzda by je neviděla, proto je skript nenačte."""
+    JMENA = {"httpx", "aiohttp", "pycurl", "httpcore", "curl_cffi", "tornado"}
+
+    @classmethod
+    def find_spec(cls, jmeno, *_):
+        if jmeno.partition(".")[0] in cls.JMENA:
+            sys.exit(f"slusne: knihovnu {jmeno} brzda neuhlídá. Použij urllib.request nebo requests.")
+
+
 def _skript(args):
     import runpy
+    sys.meta_path.insert(0, _BezBrzdy)
     if args[0] in ("-", "-c"):   # kód ze vstupu (heredoc) nebo z argumentu
         kod = sys.stdin.read() if args[0] == "-" else (args[1] if len(args) > 1 else "")
         sys.argv = [args[0], *args[2 if args[0] == "-c" else 1:]]
@@ -883,6 +944,11 @@ def main(argv):
         zastav(web, "ručně: " + (" ".join(rest[1:]) or "archiv odmítl prohlížeč"), den=den)
     if cmd == "curl":
         return _curl(rest)
+    if cmd == "wget":
+        print("slusne: wget brzda neumí, použij curl -o soubor adresa.", file=sys.stderr)
+        return 2
+    if cmd == "--python":   # náhradní python v PATH skriptu z _bash: „python3 --version“ i „-m“ projdou beze změny
+        return _bez_prepisu(subprocess.run, _prepis([sys.executable, *rest])).returncode
     if cmd in ("bash", "sh"):
         return _bash(rest)
     if re.match(r"(python3?|py)(\.exe)?$", os.path.basename(cmd)):   # „slusne.py python3 x.py“ = „slusne.py x.py“

@@ -67,7 +67,7 @@ export function heroSet(anchors: Anchors): HeroSet {
   for (const p of set) for (const x of [p.birth?.place, p.death?.place, ...p.events.map((e) => e.place)]) if (x) places.add(x);
   let oldest: HeroSet['oldest'] = null;
   for (const p of set) {
-    if (p.st !== 'doc') continue;
+    if (p.st !== 'doc' || p.living) continue;   // of the living the site says only name and year
     const b = p.birth?.date;
     const born = !!b?.y && (b.q === 'exact' || b.q === 'approx');
     const seenY = (p.attested ?? []).reduce((m, a) => Math.min(m, a.y), Infinity);
