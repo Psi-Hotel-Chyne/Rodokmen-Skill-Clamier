@@ -42,11 +42,11 @@ Ověřeno 11/2026. Nevyzkoušený portál ověř a postup zapiš do `poznamky_pr
 | SOA Plzeň, SOkA západních Čech | Porta fontium | `portafontium.py scitani` |
 | MZA Brno (Morava) | `www.mza.cz/scitacioperaty/digisada/search` | prohlížeč |
 | SOA Třeboň (jižní Čechy) | `digi.ceskearchivy.cz` | prohlížeč; **jmenné rejstříky napříč archivem** |
-| SOA Litoměřice (severní Čechy) | `digi.soalitomerice.cz` → **Operáty** | prohlížeč + `soal_zoomify.py` |
+| SOA Litoměřice (severní Čechy) | `digi.soalitomerice.cz` → **Operáty** | jen prohlížeč (`portaly.md` → SOA Litoměřice) |
 | ZA Opava (severní Morava, Slezsko) | `digi.archives.cz/da/` → **Sčítání** | prohlížeč |
 | SOA Praha (střední Čechy) | eBadatelna → Archiválie, typ **Sčítací operáty** | prohlížeč; jen část obcí, hlavně 1869 |
 | SOA Zámrsk (východní Čechy) | ARON má jen katalog **bez snímků** | FamilySearch, jinak dotaz na SOkA |
-| AHMP (Praha) | ve starém katalogu nejsou, v `digi.ahmp.cz` neověřeno | místo nich `policie_prihlasky.py` (1850–1914) |
+| AHMP (Praha) | ve starém katalogu nejsou, v `digi.ahmp.cz` neověřeno | místo nich policejní přihlášky 1850–1914 (`portaly.md`, jen v prohlížeči) |
 
 ### Porta fontium – `tools/portafontium.py`
 1. `scitani` vypíše soudní okresy a roky, `scitani "Neprochovy" "Plánice"` roky obce s počtem domů a id sady (najde
@@ -63,8 +63,8 @@ Ověřeno 11/2026. Nevyzkoušený portál ověř a postup zapiš do `poznamky_pr
 
 ### SOA Litoměřice
 - Obec do pole **Místo / Lokalita** a **Enter v tom poli** (lupa nahoře filtry vymaže). Permalink `…/permalink?xid=<id>`.
-- Snímek 1 je štítek sady. Adresy snímků zjisti úryvkem z `portaly.md`; mají cestu `…/ximage/operaty/zoomify/…` a stáhneš je
-  `soal_zoomify.py "<celá adresa>" 2 pracovni/x.jpg` (2 na orientaci, 0 na čtení).
+- Snímek 1 je štítek sady. Čti v prohlížeči stejně jako matriky (`portaly.md` → SOA Litoměřice): přibliž a ulož snímek
+  obrazovky, skripty archiv nepouští.
 
 ### ZA Opava
 **Nejdřív si přečti `portaly.md` (ZA Opava) a drž se ho celého**, včetně podmínek archivu, o kterých rozhoduje uživatel.

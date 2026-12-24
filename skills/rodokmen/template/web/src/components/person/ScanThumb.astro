@@ -11,8 +11,9 @@ const { entry, lang, strip = false } = Astro.props;
 const t = useT(lang);
 const b = entry.boxes[0] ?? [0, 0, 1, 1];
 const cx = ((b[0] + b[2]) / 2).toFixed(3);
+const cy = ((b[1] + b[3]) / 2).toFixed(3);
 ---
-<button type="button" class:list={[strip ? 'scan-strip' : 'scan-thumb', 'tap']} data-record={entry.key} style={`--cx:${cx}`}
+<button type="button" class:list={[strip ? 'scan-strip scan-fill' : 'scan-thumb', 'tap']} data-record={entry.key} style={`--cx:${cx};--cy:${cy};--bh:${(b[3] - b[1]).toFixed(3)}`}
   aria-label={t('person.show_entry', { title: entry.title })}>
   <span class="st-in"><img src={img(entry.key)} alt="" loading={strip ? 'eager' : 'lazy'} data-ar /><Pencil boxes={entry.boxes} class={strip ? 'thin' : 'thin on-scroll'} /></span>
 </button>

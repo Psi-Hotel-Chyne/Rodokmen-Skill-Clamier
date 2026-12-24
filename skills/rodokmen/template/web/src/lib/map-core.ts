@@ -176,14 +176,17 @@ export function donut(segs: { k: number; n: number }[], r: number): string {
 
 const escA = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-const FEATHER = '<defs><linearGradient id="m-fade-x"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".05" stop-color="#fff"/><stop offset=".95" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="m-feather" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#m-fade-x)"/></mask></defs>';
+// A relief from tools/build_relief.py ("covers") reaches past every view, so only its far sides need a soft end. An
+// older one is smaller than the pane: it dissolves all round instead of showing as a square.
+const FEATHER = (relief as { covers?: boolean }).covers
+  ? '<defs><linearGradient id="m-fade"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".05" stop-color="#fff"/><stop offset=".95" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="m-feather" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#m-fade)"/></mask></defs>'
+  : '<defs><radialGradient id="m-fade"><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="m-feather" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#m-fade)"/></mask></defs>';
 
 export interface SvgOpts extends MarkOpts { interactive: boolean; full?: boolean; sel?: number | null; onlySel?: boolean }
 
 /** Everything inside the <svg>: relief, arcs, marks, labels, note. Elements carry data-i for the island. */
 export function svgInner(d: MapData, g: Geom, r: number[], o: SvgOpts): string {
   const [rx, ry, rw, rh] = g.relief;
-  // Where the view is wider than the relief, its side edges fade into the paper instead of ending in a hard band.
   let out = FEATHER + `<image class="m-relief" href="${RELIEF_SRC}" x="${f1(rx)}" y="${f1(ry)}" width="${f1(rw)}" height="${f1(rh)}" preserveAspectRatio="none" mask="url(#m-feather)"/>`;
   if (o.arcs !== false) {
     out += '<g class="m-arcs">' + d.routes.map((rt, i) => {

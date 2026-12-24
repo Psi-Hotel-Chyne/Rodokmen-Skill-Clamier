@@ -43,7 +43,7 @@ archives. The family website has a Czech and an English version.
 - [**Rodokmen**](https://github.com/sarsonj/rodokmen-skill) by **Jindřich Šaršon**: the method, the archive tools and the
   first version of the website. Merged at version 0.13.1.
 - [**Rodokmen Matrika**](https://github.com/lunashirley/rodokmen-matrika) by **Luna Shirley**, a fork of the skill above:
-  the new website, the printed book, richer data and stricter research rules. Merged at version 1.5.2.
+  the new website, the printed book, richer data and stricter research rules. Merged at version 1.8.0.
 
 This version would not exist without the work of both authors. [NOTICE](../../NOTICE) says who wrote what.
 
@@ -123,10 +123,10 @@ The data format is the same. Switch the old skill off, install this one and open
 the project up first (a git commit is enough). Moving from the original skill replaces the website with the new one; if
 you changed the old one yourself, tell Claude beforehand.
 
-**Current version: 2.0.2 (23 December 2026).** Changes by version are in [CHANGELOG.md](../../CHANGELOG.md) (Czech).
+**Current version: 2.0.3 (24 December 2026).** Changes by version are in [CHANGELOG.md](../../CHANGELOG.md) (Czech).
 
 ## Three versions side by side
-| Area | Original skill 0.13.1 | Matrika 1.5.2 | This version |
+| Area | Original skill 0.13.1 | Matrika 1.8.0 | This version |
 |---|---|---|---|
 | Archives and databases | the widest set | without the news of 0.13 | all of both |
 | Proven ancestor | read on the image, two signs in the method | two independent signs are a condition, the link to the parents is graded too | as Matrika |
@@ -137,7 +137,7 @@ you changed the old one yourself, tell Claude beforehand.
 | Contributions and family link | no | Cloudflare | Cloudflare and your own server with Node.js |
 | Printed book | no | yes | yes |
 | Living people | rules in the guide, protection in the GEDCOM export | also checked by the data check and the website build | as Matrika |
-| Codex | experimental | no | experimental |
+| Codex | experimental | experimental, also Antigravity | experimental, also Antigravity |
 
 ## Where the website can run
 | `hosting` | Where | Contributions and family link |

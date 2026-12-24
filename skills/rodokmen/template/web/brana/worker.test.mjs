@@ -13,12 +13,15 @@ const FILES = {
   '/site.webmanifest': '{"name":"x"}',
   '/presmerovani.json': JSON.stringify({ exact: { '/dnes/': '/strom/', '/rodina/a-b/': '/osoba/a/' }, prefix: [['/dnes/', '/osoba/'], ['/zdroj/', '/zapis/']] }),
 };
+// Cloudflare answers a missing file with the built 404.html ("not_found_handling": "404-page"), picker included.
+const NOT_FOUND = '<h1>404</h1><dialog id="picker"><button data-viewer="petr-novak-1980" data-name="Petr">Petr</button></dialog>';
 const ASSETS = {
   async fetch(req) {
     const path = new URL(req.url).pathname;
+    if (path in FILES && req.headers.get('if-none-match') === '"same"') return new Response(null, { status: 304, headers: { etag: '"same"' } });
     return path in FILES
       ? new Response(FILES[path], { headers: { 'content-type': 'text/html', 'cache-control': 'public, max-age=0, must-revalidate' } })
-      : new Response('404', { status: 404 });
+      : new Response(NOT_FOUND, { status: 404, headers: { 'content-type': 'text/html' } });
   },
 };
 const env = async () => ({ ASSETS, RODINA_OTAZKA: 'Jak se jmenoval pes u dědečka?', RODINA_OTISK: await answerHash('Alík'), RODINA_KLIC: 'k'.repeat(40) });
@@ -419,4 +422,21 @@ test('the login page loads only the open files, which are served without the coo
   }
   const posted = await worker.fetch(new Request('https://rodokmen.example/dvere/pohlednice.webp', { method: 'POST' }), e);
   assert.equal(posted.status, 401);
+});
+
+test('an open file missing from the site says only "Not found" before login, never the built 404 page', async () => {
+  _reset();
+  const e = await env();
+  const missing = [...OPEN_FILES].filter((p) => !(p in FILES));
+  assert.ok(missing.length > 0);
+  for (const p of missing) {
+    const res = await worker.fetch(get(p), e);
+    assert.equal(res.status, 404, p);
+    assert.equal(await res.text(), 'Not found', p);
+    assert.equal(res.headers.get('x-robots-tag'), ROBOTS);
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+  }
+  assert.equal((await worker.fetch(get('/dvere/pohlednice.webp', { 'if-none-match': '"same"' }), e)).status, 304, 'an unchanged file is still 304');
+  const inside = await worker.fetch(get('/neni/', { cookie: await loginCookie(e) }), e);
+  assert.match(await inside.text(), /id="picker"/, 'the family still gets the full 404 page');
 });

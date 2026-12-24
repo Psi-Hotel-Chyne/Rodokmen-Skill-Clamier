@@ -239,9 +239,9 @@ html[data-theme='dark'] .m-relief { filter: invert(1) hue-rotate(180deg) brightn
 .m-legend .mk-hole { fill: var(--paper); }
 .mista .m-listwrap h2.m-listh { font-size: var(--fs-meta); }
 
-/* drag and zoom (scripts/mista.ts interactive()): the desktop map takes every gesture; the phone map leaves
-   vertical swipes to the page, so it never traps the scroll */
-.mista .m-svg[data-map="desk"] { touch-action: none; cursor: grab; }
+/* drag and zoom (scripts/mista.ts interactive()): both maps leave vertical swipes to the page, so they never trap
+   the scroll */
+.mista .m-svg[data-map="desk"] { touch-action: pan-y; cursor: grab; }
 .mista .m-svg[data-map="port"] { touch-action: pan-y; }
 .mista .m-svg.is-dragging { cursor: grabbing; }
 .mista .m-svg.is-dragging .mk { pointer-events: none; }

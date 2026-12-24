@@ -20,6 +20,7 @@ Co přibude v site.json:
 Identita položek: osoba = Kekulé číslo (žijící = id v ZIJICI; zástupná „otec neuveden“ a čísla v SAME se
 nepočítají), zápis = klic, fotka nebo dokument = img, dům = id, karta časové osy = nadpis (karty nemají id, takže
 přejmenovaná karta se tváří jako nová). Přejmenovaný klíč zápisu nebo fotky se taky tváří jako nový.
+Ukázka má místo historie data/ukazka_pridano.json ({druh: {id: den}}); skutečný projekt ho nemá.
 Test: python -I -X utf8 -m pytest tests/export/test_export_pridano.py
 """
 import datetime, json, os, subprocess
@@ -132,8 +133,14 @@ def history(root, today=None):
 
 def pridej(site, slugs, root, today=None):
     """Zapíše dny přidání a opravy do site (viz docstring modulu). slugs: Kekulé → slug, i čísla ze SAME."""
+    demo = os.path.join(root, "data", "ukazka_pridano.json")
     try:
-        h = history(root, today)
+        if os.path.exists(demo):   # ukázka nemá historii v gitu, dny má zapsané
+            with open(demo, encoding="utf-8") as f:
+                h = dict({k: {} for k in KINDS}, changes=[], **json.load(f))
+            print("„Co přibylo“ má dny z ukázky (data/ukazka_pridano.json); u vlastní rodiny ten soubor smaž.")
+        else:
+            h = history(root, today)
     except Exception as e:   # noqa: BLE001 – web bez dat přidání je pořád web
         print(f"POZOR: data „Co přibylo“ z gitu chybí ({type(e).__name__}: {e}); web se postaví bez nich.")
         return

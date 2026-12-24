@@ -64,15 +64,17 @@ const addHref = link.add(lang, path);
     height: var(--header-h); padding-inline: var(--gutter);
     background: var(--surface); border-bottom: 1px solid var(--rule);
   }
-  .wordmark { display: inline-flex; align-items: center; gap: var(--sp-3); flex: none;
+  .wordmark { display: inline-flex; align-items: center; gap: var(--sp-3); flex: 0 1 auto; min-width: 0;
     font: 500 1.375rem/1 var(--font-serif); color: var(--accent); text-decoration: none; letter-spacing: -.005em; }
   .wordmark:hover { color: var(--accent); }
+  /* A long site name shortens with an ellipsis; the navigation and the utilities keep their width */
+  .wm-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
   /* The mark: a small ruled register entry in a box; oxblood, as vermilion stays reserved for evidence on scans */
   .wm-mark { position: relative; width: 22px; height: 16px; border: 2px solid var(--accent); border-radius: 2px; flex: none;
     background: linear-gradient(var(--ink-3), var(--ink-3)) 3px 4px / 12px 1.5px no-repeat,
                 linear-gradient(var(--ink-3), var(--ink-3)) 3px 8.5px / 8px 1.5px no-repeat; }
 
-  .topnav { display: flex; align-items: stretch; gap: var(--sp-1); height: 100%; }
+  .topnav { flex: none; display: flex; align-items: stretch; gap: var(--sp-1); height: 100%; }
   .topnav a { position: relative; display: flex; align-items: center; padding-inline: var(--sp-3);
     font: 500 var(--fs-ui)/1 var(--font-sans); color: var(--ink-2); text-decoration: none; }
   .topnav a:hover { color: var(--ink); }
@@ -82,7 +84,7 @@ const addHref = link.add(lang, path);
   .nav-mark { position: absolute; left: var(--sp-3); right: var(--sp-3); bottom: -1px; height: 2px;
     background: var(--accent); view-transition-name: nav-mark; }
 
-  .utils { margin-left: auto; display: flex; align-items: center; gap: var(--sp-2); }
+  .utils { flex: none; margin-left: auto; display: flex; align-items: center; gap: var(--sp-2); }
   .viewer-chip, .lang, .search-btn, .add-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); height: var(--target);
     padding: 0 var(--sp-3); background: transparent; border: 1px solid var(--rule); border-radius: var(--r-pill);
@@ -119,25 +121,25 @@ const addHref = link.add(lang, path);
     :global(html:not([data-viewer])) .viewer-chip { padding: 0 var(--sp-3) 0 7px; gap: var(--sp-2); }
     :global(html:not([data-viewer])) .vc-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
   }
-  /* 768 to 919 px: the top nav and the buttons need the whole row (it ran 148 px over at 768), so the wordmark shows
-     only its icon; the name stays for screen readers */
-  @media (min-width: 768px) and (max-width: 919.98px) {
+  /* Tablet upright: navigation and utilities fill the row, the wordmark keeps its icon (the name stays for screen readers) */
+  @media (min-width: 768px) and (max-width: 959.98px) {
     .wm-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   }
   @media (max-width: 767.98px) {
     .site-header { gap: var(--sp-3); padding-inline: var(--sp-4); }
     .wordmark { font-size: 1.125rem; gap: var(--sp-2); }
+    .wm-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
     .topnav { display: none; }
     .utils { gap: var(--sp-1); }
   }
   /* Phone: five round buttons (search, +, viewer, language) need the room. The wordmark drops its icon and may
-     shorten with an ellipsis; while nobody is picked, "Kdo jsi?" in words takes the wordmark's place and the
+     take two lines; while nobody is picked, "Kdo jsi?" in words takes the wordmark's place and the
      wordmark shows only its icon (the name stays for screen readers). */
+  @media (max-width: 359.98px) { .site-header { gap: var(--sp-2); padding-inline: var(--sp-3); } }
   @media (max-width: 479.98px) {
     .utils { gap: 2px; }
-    .wordmark { flex: 0 1 auto; min-width: 0; font-size: 1rem; }
+    .wordmark { font-size: 1rem; }
     .wm-mark { display: none; }
-    .wm-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
     :global(html:not([data-viewer])) .viewer-chip { padding-inline: var(--sp-3); gap: 0; }
     :global(html:not([data-viewer])) .viewer-chip .vc-dot { display: none; }
     :global(html:not([data-viewer])) .wm-mark { display: block; }

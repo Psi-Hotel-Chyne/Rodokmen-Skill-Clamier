@@ -3,19 +3,21 @@
 
 Použití: python3 <skill>/tools/novy_projekt.py <cílová složka> [--ukazka] [--hlidac | --bez-hlidace] [--codex]
        python3 <skill>/tools/novy_projekt.py <složka projektu> --jen-nastroje
-  --jen-nastroje  aktualizuje jen tools/ (stejné tříčestné sloučení, vlastní úpravy zůstanou) a .skill_verze; web/ a data
+  --jen-nastroje  aktualizuje jen tools/ (stejné tříčestné sloučení, vlastní úpravy zůstanou), .skill_verze a hlídač
+                  pro Antigravity a Codex (.agents/hooks.json, .codex/hooks.json, AGENTS.md); web/ a data
                   nechá beze změny – pro projekt s vlastním webem, který šablona nemá přepsat; jen pro existující projekt
   --ukazka        nakopíruje i vymyšlená ukázková data (rodina Novákových) s reliéfem a mapami domů, aby šel web
                   hned vyzkoušet bez sítě
   --codex         povolí Codexu v projektu síť a zápis do společných složek (.codex/config.toml)
   --hlidac        zapne hlídač sítě (hook v .claude/settings.json, tools/hlidac_site.py): zamítne příkazy,
-                  které jdou na web archivu mimo brzdu tools/slusne.py; --bez-hlidace ho vypne
+                  které jdou na web archivu mimo brzdu tools/slusne.py; --bez-hlidace ho vypne. Týká se jen
+                  Claude Code; pro Antigravity a Codex se hlídač zapíše vždy (jiný zákaz curl tam není)
        python3 <skill>/tools/novy_projekt.py <složka projektu> --vyreseno <soubor> [--vyreseno <soubor> …]
   --vyreseno      po ručním převzetí změn šablony (soubor „ke kontrole“, např. web/src/pages/index.astro) uloží
                   novou verzi šablony jako základ; soubor v projektu nezmění a další aktualizace ho už nehlásí
 
 Vytvoří: data/ (prázdné kostry nebo ukázka), web/ (Astro web), tools/ (kopie nástrojů),
-vyrezy/, zdroje/, dokumenty/, pracovni/, CLAUDE.md, AGENTS.md (pro Codex odkaz na CLAUDE.md), .gitignore, .gitattributes (konce řádků LF i na Windows)
+vyrezy/, zdroje/, dokumenty/, pracovni/, CLAUDE.md, AGENTS.md (odkaz na CLAUDE.md), .gitignore, .gitattributes (konce řádků LF i na Windows)
 a .claude/launch.json (náhled v Claude desktop). Do .claude/settings.json doplní zákaz přímého curl/wget
 (stahování z archivů jde přes brzdu tools/slusne.py); ostatní nastavení v souboru nechá beze změny.
 Existující data nepřepisuje.
@@ -341,19 +343,75 @@ def hook_hlidace():
     return {"type": "command", "command": HLIDAC, "timeout": 10}
 
 
-def nastaveni(dst, hlidac):
-    """Doplní do .claude/settings.json zákaz curl/wget; hlidac=True/False zapne/vypne hook, None nechá, jak je."""
-    path = os.path.join(dst, ".claude", "settings.json")
+def nacti_json(dst, rel):
+    """Nastavení projektu k doplnění: (cesta, data), nebo (cesta, None) s hláškou, když ho nejde bezpečně zapsat."""
+    path = os.path.join(dst, *rel.split("/"))
     if mimo(dst, path) or kolize(dst, path):   # .claude jako odkaz mimo projekt – nic nezapisovat
-        print("POZOR: .claude/settings.json nejde bezpečně zapsat – nastavení brzdy jsem nedoplnil.")
-        return
-    data = {}
+        print(f"POZOR: {rel} nejde bezpečně zapsat – nastavení brzdy jsem nedoplnil.")
+        return path, None
     if os.path.exists(path) and not os.path.islink(path):   # odkaz na cizí soubor nečíst, zapis() ho nahradí
         try:
-            data = json.load(open(path, encoding="utf-8-sig"))
+            with open(path, encoding="utf-8-sig") as f:
+                data = json.load(f)
+            if not isinstance(data, dict):
+                raise ValueError
+            return path, data
         except ValueError:
             print(f"POZOR: {path} není platný JSON – nastavení brzdy jsem nedoplnil. Oprav ho a spusť znovu.")
-            return
+            return path, None
+    return path, {}
+
+
+# Codex spouští hook ze složky, ve které začal: projekt hledat od ní nahoru.
+KOD_CODEX = ("import pathlib,runpy;d=pathlib.Path.cwd();"
+             "p=next((x for x in (s/'tools'/'hlidac_site.py' for s in (d,*d.parents)) if x.is_file()),None);"
+             "p and runpy.run_path(str(p),run_name='__main__')")
+
+
+def python_bez_uvozovek():
+    """Python pro hooky Antigravity a Codexu. Na Windows je spouští cmd, kde uvozovky v příkazu nemusí projít:
+    cestu s mezerou nebo diakritikou proto zkrátit (C:/Users/JANANO~1/…); nejde-li to, zůstane v uvozovkách."""
+    if os.name != "nt":
+        return "python3"
+    cesta = sys.executable
+    if re.search(r"[^\w:/\\.~-]", cesta, re.A):
+        import ctypes
+        buf = ctypes.create_unicode_buffer(1024)
+        cesta = buf.value if ctypes.windll.kernel32.GetShortPathNameW(cesta, buf, 1024) else cesta
+    cesta = cesta.replace("\\", "/")
+    return f'"{cesta}"' if " " in cesta else cesta
+
+
+def hlidac_jinde(dst):
+    """Zapíše hlídač pro Antigravity a Codex, ostatní obsah souborů nechá. Vždy: zákaz curl z .claude/settings.json tam neplatí."""
+    py = python_bez_uvozovek() + " -I -X utf8"
+    pravidla = os.path.join(dst, "AGENTS.md")
+    if not os.path.lexists(pravidla) and not mimo(dst, pravidla):
+        copy(os.path.join(SKILL, "template", "AGENTS.md"), pravidla)
+
+    def pravidlo(matcher, prikaz):
+        return {"matcher": matcher, "hooks": [{"type": "command", "command": prikaz, "timeout": 10}]}
+    path, data = nacti_json(dst, ".agents/hooks.json")   # Antigravity hook spouští ze složky .agents
+    if data is not None:
+        zapis_json(path, data, {**data, "hlidac-site": {"PreToolUse": [
+            pravidlo("run_command|read_url.*", f"{py} ../tools/hlidac_site.py")]}})
+    path, data = nacti_json(dst, ".codex/hooks.json")
+    if data is not None:
+        hooky = data.get("hooks") or {}
+        cizi = [h for h in hooky.get("PreToolUse") or [] if "hlidac_site.py" not in json.dumps(h)]
+        zapis_json(path, data, {**data, "hooks": {**hooky, "PreToolUse": cizi + [pravidlo("Bash", f'{py} -c "{KOD_CODEX}"')]}})
+
+
+def zapis_json(path, puvodni, data):
+    if data != puvodni or os.path.islink(path):
+        zapis(path, (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+
+
+def nastaveni(dst, hlidac):
+    """Doplní do .claude/settings.json zákaz curl/wget; hlidac=True/False zapne/vypne hook, None nechá, jak je."""
+    path, data = nacti_json(dst, ".claude/settings.json")
+    if data is None:
+        return
     puvodni = json.dumps(data, sort_keys=True)
     deny = data.setdefault("permissions", {}).setdefault("deny", [])
     deny += [r for r in SIT_ZAKAZ if r not in deny]
@@ -521,6 +579,7 @@ def main():
         nastaveni(dst, True if "--hlidac" in sys.argv else False if "--bez-hlidace" in sys.argv else None)
         if "--codex" in sys.argv:
             nastaveni_codex(dst)
+    hlidac_jinde(dst)
     if not kolize(dst, os.path.join(dst, ".skill_verze")):   # SKILL.md podle něj nabídne aktualizaci; odkaz nahradí
         zapis(os.path.join(dst, ".skill_verze"), cti(os.path.join(SKILL, "VERZE")))
     print("Projekt připraven:", dst)

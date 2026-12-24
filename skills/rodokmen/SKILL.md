@@ -20,6 +20,7 @@ Najdeš v ní `tools/` (nástroje), `template/` (šablona projektu a webu) a `re
 `data.md` (formát dat, import a export stromu), `pribehy.md`,
 `web.md`, `kniha.md`, `soukromi.md`, `rodina.md` (rozhovory, vzpomínky, fotky, arch otázek), `pomocnici.md` (zadání a ověření
 pomocníků), `provoz.md` (velký projekt: víc sezení, kola, předávání, validace) a `sprava.md` (poznámky pro správce skillu).
+**Nejsi Claude Code** (Antigravity, Codex, ChatGPT)? Nejdřív přečti `reference/jine_nastroje.md`, hlavně zkoušku hlídače sítě.
 **Velké návody čti po oddílech**, ne celé: `grep -n '^## ' SKILL_DIR/reference/portaly.md` a pak jen rozsah řádků
 oddílu, který potřebuješ (u `portaly.md` jen archiv, se kterým právě pracuješ).
 
@@ -205,9 +206,15 @@ pro každý web pro všechny procesy na počítači.
   Přímé `curl`/`wget` má projekt zakázané (`.claude/settings.json`; v Codexu platí jen toto pravidlo, nic tě nezastaví); i místní náhled webu zkoušej přes `slusne.py curl`.
 - **Hláška „slusne: … je zastavený“ (kód 3)** = archiv dal najevo, že ho zatěžujeme (429/503/403, stránka
   „zablokováno“, spojení odmítnuto). Nezkoušej to znovu, neobcházej to (jiný nástroj, prohlížeč, jiná síť, VPN,
-  mobilní data), řekni to uživateli a dělej jinou práci. Stav: `slusne.py stav`. `slusne.py odblokuj` jen když víš, že šlo o tvou chybu (špatná adresa).
-- **Varování v prohlížeči** („Příliš mnoho požadavků“, „varování 1 z 5“) ber stejně: přestaň, zapiš ho
-  (`slusne.py zastav <web> "…"`), řekni to uživateli a na tom archivu ten den nepokračuj.
+  mobilní data), řekni to uživateli a dělej jinou práci. Stopka trvá 30 minut, po druhém odmítnutí do dalšího dne; žádá-li
+  archiv delší pauzu, platí ta. Stav: `slusne.py stav`. `slusne.py odblokuj` jen když víš, že šlo o tvou chybu (špatná adresa).
+- **Než otevřeš knihy archivu, který nástroje odmítá, zeptej se** (SOA Praha, Třeboň, Litoměřice, AHMP, MZA, ZA Opava,
+  Národní archiv). Otevři jen úvodní stránku, přečti dnešní oznámení a řekni uživateli jednou větou, co v něm stojí
+  a že blokace může dopadnout na celou domácí síť. Pak ať vybere: **čteš ty v prohlížeči, nebo on sám**. Volbu zapiš do
+  `STAV.md`; znovu se ptej, když se oznámení změní. Matriculu čte vždy on.
+- **Když čte uživatel,** je to stejně dobrá cesta. Dej mu kartu: odkaz na knihu, číslo snímku, co hledat (jméno, rok,
+  dům), jak přiblížit a kam obrázek vložit (chat nebo `pracovni/`). Zápis vyfotí nebo uloží snímek obrazovky, ty ho
+  přečteš a zapíšeš jako jindy (`vyrez.py`).
 - **Výpadky** (večer a v noci, údržba, prošlý certifikát): nástroj hlásí „neodpovídá“ a brzda po 3 neúspěšných
   spojeních za sebou web zastaví. Přepni na jiný archiv nebo práci. Kontrolu certifikátu nikdy nevypínej, na prošlý jen počkej.
 - **V prohlížeči brzda neplatí, hlídáš se sám:** mezi načtením dvou stránek nebo snímků archivu (i přiblížení, které
@@ -218,14 +225,15 @@ pro každý web pro všechny procesy na počítači.
   výjimečně. Na jednom archivu jen jeden prohlížeč, žádní pomocníci v prohlížeči, žádné souběžné dotazy
   (`Promise.all`) ani smyčky přes celé svazky.
   Postupná smyčka `fetch` jen pro snímky, které opravdu čteš, a jen tam, kde ji `portaly.md` u archivu uvádí.
-- **Archiv může zablokovat i prohlížeč** (403 po stovkách snímků za den). Když se snímek nenačte nebo stránka hlásí
-  chybu, podívej se do síťových požadavků prohlížeče. Při 403, 429 nebo 503 hned skonči, zapiš to brzdě
-  (`python3 -I tools/slusne.py zastav <web> "HTTP 403 v prohlížeči"` – zastaví i skripty a pomocníky), řekni to
-  uživateli a na tom archivu ten den už nepokračuj (ani z jiné sítě). Blokace je i stránka „Pardon Our Interruption“,
-  CAPTCHA, odpověď s `incidentId`, opakované odhlašování a „obrázek“, který je ve skutečnosti HTML (`file <snímek>`;
-  hodně stejně malých souborů, třeba po 6 kB, jsou blokační stránky). Znovu jen tehdy, když uživatel řekne, že ho
-  stránka zase pustí, a dá ti nový souhlas – nikdy sám od sebe. Když nejde ani prohlížeč, ať uživatel snímek
-  uloží sám do `pracovni/` a pošle adresu stránky (z ní je kniha a číslo snímku pro `odkaz`).
+- **Odmítnutí v prohlížeči:** 403, 429, 503, „Příliš mnoho požadavků“, „Pardon Our Interruption“, odpověď s `incidentId`,
+  opakované odhlašování nebo „obrázek“, který je ve skutečnosti HTML (`file <snímek>`; hodně stejně malých souborů, třeba
+  po 6 kB, jsou blokační stránky). Když se snímek nenačte, podívej se do síťových požadavků. Přišlo-li
+  hned za ověřením, které uživatel právě prošel, otevři stránku jednou znovu. Jinak, nebo když to nepomůže, ho zapiš brzdě
+  (`python3 -I tools/slusne.py zastav <web> "HTTP 403 v prohlížeči"`, zastaví na 30 minut i skripty a pomocníky), řekni
+  to uživateli a dělej jinou práci.
+- **Jeden klidný pokus navíc, pak konec pro ten den.** Až stopka vyprší, zkus jednu stránku. Po druhém odmítnutí, nebo
+  po varování s počítadlem („varování 1 z 5“), zapiš `zastav <web> "…" --den` a ten den na archivu skonči. Uvádí-li archiv nebo `portaly.md` delší pauzu, platí ta.
+  CAPTCHU řeší vždy uživatel; jinou síť ani VPN nezkoušej.
 - **Na jeden archiv nejvýš jeden pomocník.** Víc projektů na jednom počítači má jednu IP adresu.
 - **Mezipaměť obrázků:** co se stáhne přes brzdu, uloží se a příště se vezme z disku (`tools/cache.py`, společná pro
   všechny projekty; `cache.py stav` ukáže úsporu). Snímky eBadatelny ukládej z prohlížeče (`portaly.md`).
@@ -297,8 +305,9 @@ Ve vhodnou chvíli (po zveřejnění webu, na konci velkého kola) nabídni jeji
 v `reference/sprava.md`. **Nic sám neposílej.**
 
 ## Co nikdy
-- Nestahuj hromadně z placených služeb (MyHeritage, Ancestry, Geni…) a neobcházej jejich ochranu –
-  automatické procházení stovek záznamů vede k **zablokování účtu**. Čti jen to, co uživatel otevře, nebo co potřebuješ jednotlivě.
+- **MyHeritage neovládej vůbec**, ani v prohlížeči: nástroje AI zakazuje. Čti jen, co uživatel sám vyexportuje nebo pošle.
+- Nestahuj hromadně z placených služeb (Ancestry, Geni…) a neobcházej jejich ochranu – automatické procházení vede
+  k **zablokování účtu**. Čti jen to, co uživatel otevře, nebo co potřebuješ jednotlivě.
 - Nezadávej za uživatele hesla, platební údaje, neřeš CAPTCHA, nekupuj předplatné.
 - Neobcházej brzdu `tools/slusne.py` ani blokaci archivu.
 - Nedávej na web podrobnosti o žijících lidech bez jejich souhlasu.
@@ -313,9 +322,9 @@ v `reference/sprava.md`. **Nic sám neposílej.**
 a `zdroje/` (výřezy pro web / plné rozlišení), `dokumenty/` (originály od rodiny), `pracovni/` (nejde na web),
 `poznamky_pro_skill.md`, `tools/` (kopie ze skillu – aktualizuje se celý projekt přes `novy_projekt.py`), `web/`.
 
-## Nástroje (`tools/`, z kořene projektu `python3 -I tools/<nástroj>`, skripty `.sh` přes `bash`; přepínače vypíše `--help`)
+## Nástroje (`tools/`, z kořene projektu `python3 -I tools/<nástroj>`; přepínače vypíše `--help`)
 Snímky na čtení stahuj v nejvyšším rozlišení, které portál dá jedním požadavkem (ARON úroveň `0`, Porta fontium bez
-`nahled`, SOA Litoměřice `soal_zoomify.py … 0`), a čti z výřezů (`x0,y0,x1,y1`): celou stránku ti Claude Code stejně zmenší.
+`nahled`), a čti z výřezů (`x0,y0,x1,y1`): celou stránku ti Claude Code stejně zmenší.
 Zmenšené snímky jen na hledání stránky. Portály jen v prohlížeči mají vlastní postup v `reference/portaly.md`; v ZA Opava a MZA
 celou stránku v plném rozlišení neotvírej (jde po dlaždicích, archiv by zablokoval přístup).
 
@@ -326,12 +335,9 @@ celou stránku v plném rozlišení neotvírej (jde po dlaždicích, archiv by z
 | `sdileni.py` | Mapa matrik a index matrik: kde v knize hledat, co už je přečtené; sdílení bodů a zápisů (`reference/sdileni.md`) |
 | `ebadatelna.py` | SOA Praha: trvalý odkaz, náhled a výřez ze snímku uloženého z prohlížeče (stahovat nesmí) |
 | `ahmp_odkaz.py` | převod starých odkazů AHMP (`permalink?xid=…&scan=…`) na nový tvar `permalink/<kniha>/<uuid snímku>` podle mapy |
-| `policie_prihlasky.py` | pražské policejní přihlášky 1850–1914 |
 | `obeti.py`, `arolsen.py`, `mauthausen.py` | oběti 2. světové války (holocaust.cz, Arolsen, Mauthausen); první dva chtějí **souhlas uživatele** (`portaly.md` → Oběti) |
-| `soal_zoomify.py` | snímek SOA Litoměřice (knihu najdi v prohlížeči); ZA Opava jen v prohlížeči (`portaly.md`) |
 | `cintoriny.py` | hroby na slovenských hřbitovech (cintoriny.sk) |
 | `zayt.py` | židovské matriky a familiantské knihy (zayt.org) |
-| `matricula_dl.sh`, `matricula_batch.sh` | snímky z Matriculy (Rakousko, Bavorsko, Polsko…) |
 | `anno.py`, `anno_snap.py`, `kramerius.py` | noviny: ANNO (rakouské, `--ztraty` = seznamy ztrát 1914–1919), Kramerius (české) |
 | `mapa_knihy.py` | mapa knihy po vsích a montáž sloupce jmen (`matriky.md`) |
 | `fary.py`, `knihy.py` | společné přehledy: ves → fara → archiv s dostupnými roky; pomůcky ke knihám (`data.md`) |

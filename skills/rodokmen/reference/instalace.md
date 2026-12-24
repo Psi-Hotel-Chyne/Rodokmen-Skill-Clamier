@@ -40,8 +40,8 @@ Python z python.org po instalaci nemá certifikáty (`CERTIFICATE_VERIFY_FAILED`
   (další pasti při práci: `matriky.md` → Technické pasti (Windows)).
 
 ## Prohlížeč pro Clauda
-Potřebuješ ho pro archivy, které nástroje nepouštějí (SOA Praha, MZA Brno, SOA Třeboň, ZA Opava, AHMP Praha, hledání v SOA
-Litoměřice). Když předci žili tam a nemáš nástroje `mcp__…playwright…`, nabídni doplněk Playwright:
+Potřebuješ ho pro archivy, které nástroje nepouštějí (SOA Praha, MZA Brno, SOA Třeboň, ZA Opava, AHMP Praha, SOA
+Litoměřice, Národní archiv). Když předci žili tam a nemáš nástroje `mcp__…playwright…`, nabídni doplněk Playwright:
 `/plugin install playwright@claude-plugins-official` (dej ho uživateli s `!` jako
 `claude plugin install playwright@claude-plugins-official`), pak restart Claude Code. Jinou možností je Claude in Chrome
 (`/chrome`); postupy v `portaly.md` jsou vyzkoušené hlavně s Playwrightem (snímek obrazovky do souboru), **ZA Opava

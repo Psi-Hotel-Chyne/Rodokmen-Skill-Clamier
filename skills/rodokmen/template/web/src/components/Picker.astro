@@ -14,7 +14,7 @@ import { useT, type Lang } from '../i18n';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = useT(lang);
-const groups = viewerGroups(site.viewers);
+const groups = viewerGroups(site.viewers, lang);
 ---
 <dialog id="picker" class="picker" aria-labelledby="picker-title">
   <form method="dialog" class="sheet">
@@ -34,7 +34,7 @@ const groups = viewerGroups(site.viewers);
         {group.map((v) => (
           <button class="pick" value={v.id} data-viewer={v.id} data-name={v.name} data-initial={v.initial} data-sex={v.sex} aria-pressed="false">
             <span class="pick-i" aria-hidden="true">{v.initial}</span>
-            <span class="pick-n">{v.name}{v.knownAs && <small>{v.knownAs}</small>}</span>
+            <span class="pick-n">{v.name}{v.surname && ` ${v.surname}`}{v.knownAs && <small>{v.knownAs}</small>}{v.born && <small>{v.born}</small>}</span>
           </button>
         ))}
       </div>

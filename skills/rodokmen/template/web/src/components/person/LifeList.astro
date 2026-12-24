@@ -46,7 +46,7 @@ const recSrc = (r: RecordEntry) => [kindWord(r), r.when ? dateWords(r.when, lang
           {r.source?.record && (
             <Fragment>
               <Badge kind={r.source.kind} lang={lang} entry={r.source.record} src={recSrc(r.source.record)} note={r.source.note} />
-              <ScanThumb entry={r.source.record} lang={lang} />
+              {r.source.record.img && <ScanThumb entry={r.source.record} lang={lang} />}
             </Fragment>
           )}
           {r.source && !r.source.record && <Badge kind={r.source.kind} lang={lang} note={r.source.note} />}

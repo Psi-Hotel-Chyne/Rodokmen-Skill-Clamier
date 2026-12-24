@@ -1,6 +1,8 @@
 // "Kdo jsi?" picker: every living relative from site.viewers, by first name, grouped by
 // family branch so brothers, sisters and cousins sit together.
 //
+// Two with the same first name are told apart by surname, or by birth year where that does not do it.
+//
 // Branch = the couple a viewer descends from:
 //   kind "a" (in the ancestor tree, anchor depth 0 at Kekulé k): their parents, 2k and 2k + 1
 //            (k 1 joins the siblings under 2 + 3; k 3 joins her sister under 6 + 7);
@@ -9,18 +11,31 @@
 // Branches and people keep the export's order. Names are never declined, so groups carry no
 // heading; a hairline separates them.
 import type { Viewer } from './site';
+import { who, yearsOf } from './people';
+import type { Lang } from '../i18n';
 
 export interface PickerEntry {
   id: string;
   name: string;      // first word of the given name: "Jana Marie" -> "Jana"
   knownAs?: string;
+  surname?: string;
+  born?: string;
   initial: string;
   sex: 'M' | 'F';
 }
 
 const firstName = (v: Viewer) => v.given.trim().split(/\s+/)[0] || v.id;
 
-export function viewerGroups(viewers: Viewer[]): PickerEntry[][] {
+function tellApart(v: Viewer, viewers: Viewer[], lang: Lang): Pick<PickerEntry, 'surname' | 'born'> {
+  const same = viewers.filter((x) => x.id !== v.id && firstName(x) === firstName(v));
+  if (!same.length) return {};
+  const surname = (x: Viewer) => { const w = who(x.slug); return w?.person?.surname ?? w?.liv?.surname ?? undefined; };
+  const own = surname(v);
+  const w = who(v.slug);
+  return own && !same.some((x) => surname(x) === own) ? { surname: own } : { born: w ? yearsOf(w, lang) : undefined };
+}
+
+export function viewerGroups(viewers: Viewer[], lang: Lang): PickerEntry[][] {
   const byId = new Map(viewers.map((v) => [v.id, v]));
   const branch = (v: Viewer, seen = new Set<string>()): string => {
     if (v.partnerOf && byId.has(v.partnerOf) && !seen.has(v.id)) return branch(byId.get(v.partnerOf)!, seen.add(v.id));
@@ -35,7 +50,7 @@ export function viewerGroups(viewers: Viewer[]): PickerEntry[][] {
     const key = branch(v);
     const name = firstName(v);
     if (!groups.has(key)) groups.set(key, []);
-    groups.get(key)!.push({ id: v.id, name, knownAs: v.knownAs, initial: name.charAt(0).toUpperCase(), sex: v.sex });
+    groups.get(key)!.push({ id: v.id, name, knownAs: v.knownAs, ...tellApart(v, viewers, lang), initial: name.charAt(0).toUpperCase(), sex: v.sex });
   }
   return [...groups.values()];
 }

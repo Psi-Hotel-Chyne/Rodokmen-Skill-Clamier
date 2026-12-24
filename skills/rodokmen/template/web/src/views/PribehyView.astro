@@ -7,16 +7,20 @@ import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
 import SubNav from '../components/SubNav.astro';
 import FactCard from '../components/pribehy/FactCard.astro';
+import '../styles/mista.css';   // .m-svg marks on the story cards
 import '../styles/person.css';
 import '../styles/pribehy.css';
 import { site } from '../lib/site';
-import { STORIES, STORY_IMAGES, story } from '../lib/stories';
-import { dobyImage, erasIn } from '../lib/eras';
+import { STORIES, story } from '../lib/stories';
+import { eraPicture } from '../lib/thumbs';
+import { erasIn } from '../lib/eras';
+import { mapData } from '../lib/map-data';
+import { fit, geometry, radii, svgInner } from '../lib/map-core';
 import { factIn } from '../lib/facts';
 import { localized, pageNote } from '../lib/translations';
 import TrNote from '../components/TrNote.astro';
 import { FACTS } from '../lib/facts';
-import { featuredFact } from '../lib/home-data';
+import { featuredFact, storyPicture } from '../lib/home-data';
 import { lineOf, lineVars, who } from '../lib/people';
 import { link } from '../lib/links';
 import { memoryQuote, plainText } from '../lib/plain';
@@ -26,11 +30,30 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = useT(lang);
 const cz = lang === 'cs' ? undefined : 'cs';
+/* A story without a picture shows the villages of its line on the relief. */
+const MW = 560, MH = 245;
+const md = mapData(lang);
+const lineMap = (rod: number) => {
+  const at = md.places.flatMap((p, i) => (p.segs.some((x) => x.k === rod) ? [i] : []));
+  if (!at.length) return null;
+  const d = {
+    ...md, note: null,
+    places: at.map((i) => { const segs = md.places[i].segs.filter((x) => x.k === rod); return { ...md.places[i], segs, n: segs[0].who.length }; }),
+    routes: md.routes.filter((r) => r.k === rod && at.includes(r.from) && at.includes(r.to)).map((r) => ({ ...r, from: at.indexOf(r.from), to: at.indexOf(r.to) })),
+  };
+  const r = radii(d, 7, 11);
+  return svgInner(d, geometry(d, fit(d.places, MW, MH, 70, 40, 14), MW, MH, r), r, { interactive: false, arcs: true, labels: true, rMin: 7, rMax: 11 });
+};
 const stories = STORIES.map((k) => {
   const s = story(k, lang);
-  const im = dobyImage((STORY_IMAGES[k.key] ?? [])[0]?.[1] ?? '');
-  return { s, im, line: lineOf(s.rod) };
+  const pic = storyPicture(k);
+  return { s, pic, map: pic ? null : lineMap(s.rod), line: lineOf(s.rod) };
 });
+// A remark every lead ends with, "(Ukázka – vymyšlená rodina.)", is said once above the cards.
+const tail = (lead: string) => lead.match(/\s*\(([^()]+)\)\s*$/);
+const first0 = stories.length > 1 ? tail(stories[0].s.lead) : null;
+const shared = first0 && stories.every((x) => tail(x.s.lead)?.[1] === first0[1]) ? first0[1] : null;
+const leadOf = (lead: string) => (shared ? lead.replace(tail(lead)![0], '') : lead);
 // Three zajímavosti: the home page's pick, then two from other centuries.
 const first = featuredFact();
 const picks = [FACTS.find((f) => f.id === first?.id) ?? FACTS[0]].filter(Boolean);
@@ -55,6 +78,7 @@ const notes = pageNote([...memPick.map((x) => x.loc), ...stories.map((x) => x.s)
 <Base lang={lang} path="/pribehy/" nav="stories" title={t('nav.stories')}>
   <div class="wrap">
     <PageHead lang={lang} title={t('nav.stories')}>
+      {shared && <p class="muted" lang={ic(stories[0].s)}>{shared}</p>}
       <TrNote lang={lang} notes={notes} />
     </PageHead>
     <SubNav lang={lang} section="stories" current="lines" />
@@ -62,13 +86,15 @@ const notes = pageNote([...memPick.map((x) => x.loc), ...stories.map((x) => x.s)
     {stories.length > 0 && <section aria-labelledby="h-lines">
       <h2 class="sr" id="h-lines">{t('sub.stories_lines')}</h2>
       <div class="ph-stories">
-        {stories.map(({ s, im, line }) => (
+        {stories.map(({ s, pic, map, line }) => (
           <a class="ph-story tap" href={link.story(lang, s.key)} style={lineVars(s.rod)}>
-            {im ? <img src={`/doby/${im.soubor}`} alt="" loading="lazy" /> : <span></span>}
+            {pic ? <img {...eraPicture(pic.src)} sizes="(max-width: 767px) 92vw, 590px" alt="" loading="lazy" style={pic.pos ? `object-position:${pic.pos}` : undefined} />
+              : map ? <svg class="m-svg is-static ph-map" viewBox={`0 0 ${MW} ${MH}`} aria-hidden="true" set:html={map} />
+                : <span></span>}
             <div class="ph-story-in">
               <p class="eyebrow">{t('story.eyebrow')}{line && <Fragment> · <span lang={cz}>{line.name}</span></Fragment>}</p>
               <h2 lang={ic(s)}>{s.title}</h2>
-              {s.lead && <p lang={ic(s)}>{s.lead}</p>}
+              {s.lead && <p lang={ic(s)}>{leadOf(s.lead)}</p>}
               <ol class="ph-chaps" lang={ic(s)}>{s.chapters.filter((c) => !c.tail).slice(0, 6).map((c) => <li>{c.title}</li>)}</ol>
               <p class="st-meta"><span class="num">{t.n('n.chapters', s.chapters.filter((c) => !c.sources).length)}</span><span class="num">{t('story.minutes', { n: String(Math.max(1, Math.round(s.words / 200))) })}</span></p>
             </div>

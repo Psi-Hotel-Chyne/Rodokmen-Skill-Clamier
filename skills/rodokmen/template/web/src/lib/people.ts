@@ -117,11 +117,14 @@ export const recordsOf = (p: Person) =>
 export function ownRecord(p: Person): RecordEntry | null {
   const recs = recordsOf(p);
   const birthRec = p.birth?.record && records.get(p.birth.record);
-  if (birthRec) return birthRec;
-  return recs.find((r) => r.kind === 'N' && r.people[0] === p.slug)
-    ?? p.events.filter((e) => e.type === 'marriage' && e.record).map((e) => records.get(e.record!)).find(Boolean)
+  if (birthRec && birthRec.img) return birthRec;
+  return recs.find((r) => r.img && r.kind === 'N' && r.people[0] === p.slug)
+    ?? p.events.filter((e) => e.type === 'marriage' && e.record).map((e) => records.get(e.record!)).find((r) => r?.img)
     ?? null;
 }
+
+/** Every known ancestor, living parents included: the one number Domů and Strom give. */
+export const knownAncestors = () => Object.values(site.people).filter((p) => p.k && p.gen >= 1);
 
 /** Close family from the graph, the same way for ancestors and living relatives. */
 export function familyOf(slug: string) {

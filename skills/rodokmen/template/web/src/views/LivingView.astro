@@ -43,6 +43,7 @@ const life = late ? lifeOf(slug) : null;
   <link slot="head" rel="expect" href="#person-head" blocking="render" />
   <div class="wrap p-wrap" data-pagefind-body data-pagefind-meta="typ:person">
     {yearsOf(w, lang) && <span hidden data-pagefind-meta={`yrs:${yearsOf(w, lang)}`}></span>}
+    {(w.person ?? w.liv)?.surname && <span hidden data-pagefind-filter={`prijmeni:${(w.person ?? w.liv)!.surname!.replace(' (?)', '')}`}></span>}
     <LivingHead lang={lang} slug={slug}><PathNav slot="top" slug={slug} lang={lang} /></LivingHead>
 
     {w.person && <LivedThrough lang={lang} slug={slug} />}

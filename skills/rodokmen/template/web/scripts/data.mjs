@@ -6,7 +6,7 @@
 //     record viewer (scripts/scans.mjs).
 // Flag --jen-kopie: skip step 1 and only check (the export is fresh already, e.g. a research round just ran it).
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readSite } from './site-check.mjs';
 import { makeThumbs } from './thumbs.mjs';
@@ -45,6 +45,8 @@ try {
   if (!existsSync(here('../public/mista/relief.webp'))) {
     console.warn('web: mapa míst bude bez reliéfu (chybí public/mista/relief.webp). Vytvoř ho jednou: '
       + 'python3 -I tools/slusne.py web/tools/build_relief.py (potřebuje numpy a Pillow; reference/web.md, mapa).');
+  } else if (!JSON.parse(readFileSync(here('../src/lib/relief.json'), 'utf8')).covers) {
+    console.warn('web: reliéf pod mapou je menší než mapa. Vytvoř ho znovu: python3 -I tools/slusne.py web/tools/build_relief.py (reference/web.md, mapa).');
   }
 } catch (e) {
   console.error(`web: ${e.message}`);

@@ -156,17 +156,18 @@ RODINA = re.compile(rf"\b(?:a|matka)\s+{_JMENO}(?:\s+{_JMENO}){{0,3}}{_Q}(?:\s+r
 NEVESTA = re.compile(rf"(^×[^,;()]*\(ze?\s+[^()]+\)(?=\s+{_JMENO}))|(?<!ženich ){_Z}")
 
 
-# Lidé kolem zápisu nejsou osoba sama: „kmotr Jan Kolář z Lhoty“, „svědci … z Dolan“, „oddal farář z Chlumu“. Vynechá se
-# text do středníku nebo do místa, kde se fakt vrací k osobě („…, později žil v Hořicích“).
-_ZPET = (r",\s*(?:a\s+)?(?:později|potom|pak|poté|nato|sám|sama|od\s+(?:roku|r\.)\s*\d+)\s+(?:\w+\s+){0,2}"
-         r"(?:žil|byd|přiš|odeš|přesídl|přestěh|pracoval|slouž|hospoda|koupil|zemřel)")
-KOLEM_ZAPISU = re.compile(rf"\b(?:kmot[rř]|svěd[eč]|svědk|svědc|oddal|oddáva|(?:po)?křtil)[^;]*?(?={_ZPET}|;|$)")
+# Kmotr, svědek ani oddávající není osoba sama („kmotr Jan Kolář z Lhoty“). Vynechá se text do středníku, do konce závorky,
+# ve které stojí, nebo do místa, kde se údaj vrací k osobě („…, později žil v Hořicích“, „…, zemřel v Lhotě“).
+_ZPET = (r"[,.]\s*(?:a\s+)?(?:(?:později|potom|pak|poté|nato|sám|sama|od\s+(?:roku|r\.)\s*\d+)\s+(?:\w+\s+){0,2})?"
+         r"(?:žil|bydlel|bydlí|přiš|odeš|přesídl|přestěh|pracoval|slouž|hospoda|koupil|zemřel)")
+KOLEM_ZAPISU = re.compile(r"(?i)\b(?:kmot[rř]|svěd(?:ek|k|ci|čil)|oddal(?!i\s+se\b)|oddáva|(?:po)?křtil)"
+                          rf"(?:\([^()]*\)|[^;()])*?(?={_ZPET}|[;)]|$)")
 # Panství není bydliště: „poddaní lhotského panství“, „poddaný z Hořic na panství Chlum“ (Hořice zůstanou).
 PANSTVI = re.compile(rf"(\bpoddan\w*\s[^;]*?)(?:\bna\s+)?(?:\w+(?:sk|ck)\w+\s+)?panství(?:\s+{_JMENO})*")
 
 
 def vlastni_text(fakty, muz):
-    """Údaje osoby bez rodných obcí matky (a u muže bez obce nevěsty ve sňatku) – z toho se hledají obce na mapu."""
+    """Údaje osoby bez obcí kmotrů a svědků, bez rodných obcí matky (a u muže bez obce nevěsty ve sňatku) – z toho se hledají obce na mapu."""
     out = []
     for f in fakty:
         f = PANSTVI.sub(r"\1", KOLEM_ZAPISU.sub("", RODINA.sub("", f)))

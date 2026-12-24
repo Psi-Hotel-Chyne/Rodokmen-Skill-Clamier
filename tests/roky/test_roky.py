@@ -64,8 +64,9 @@ for modul in ("export_web", "fan_chart"):
 import export_struktura   # životní data na webu: úmrtí z tvaru „* … – † …“ se nesmí ztratit
 nar, um = export_struktura.parse_years_field("* asi 1633 – † 1716")
 ok = (nar["y"], nar["q"], um["y"]) == (1633, "approx", 1716) and export_struktura.parse_years_field("* asi 1652–1657")[1] is None
-nez = export_struktura.parse_years_field("* ? – po 1750")
-ok = ok and nez[0] is None and (nez[1]["y"], nez[1]["q"]) == (1750, "after")
+for vstup, q in (("* ? – po 1750", "after"), ("* ? – † 1750", "exact")):   # narození neznámé, druhý rok je úmrtí
+    n2, u2 = export_struktura.parse_years_field(vstup)
+    ok = ok and n2 is None and u2 is not None and (u2["y"], u2["q"]) == (1750, q)
 chyby += not ok
 nez = export_struktura.parse_years_field("* ? – † 1750")
 ok = ok and nez[0] is None and nez[1] is not None and (nez[1]["y"], nez[1]["q"]) == (1750, "exact")

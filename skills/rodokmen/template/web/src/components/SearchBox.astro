@@ -9,7 +9,7 @@ const t = useT(lang);
 ---
 <form class="sx" role="search" action={lang === 'en' ? '/en/hledat/' : '/hledat/'} method="get" data-search
   data-g-person={t('search.g_person')} data-g-story={t('search.g_story')} data-g-place={t('search.g_place')} data-g-record={t('search.g_record')} data-g-question={t('search.g_question')}
-  data-none={t('search.none')} data-dev={t('search.dev')}>
+  data-none={t('search.none')} data-near={t('search.near')} data-all={t('search.all')} data-cut={t('search.cut')} data-dev={t('search.dev')}>
   <label class="sr" for={id}>{t('search.label')}</label>
   <div class="sx-field">
     <svg class="sx-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="M13 13l4.5 4.5" /></svg>

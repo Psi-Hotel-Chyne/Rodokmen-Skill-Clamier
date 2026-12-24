@@ -166,7 +166,7 @@ def ged_date(text):
     m = re.fullmatch(r"(\d{3,4}) ?[–-] ?(\d{3,4})", t)  # „1890–1895“
     if m:
         return f"BET {m[1]} AND {m[2]}", True
-    m = re.fullmatch(r"(?:mezi|od) (.+?) (?:a|do|–|-) (.+)", t)
+    m = re.fullmatch(r"(?:mezi|od) (.+?) (?:a|do|–|-) (.+)", t) or re.fullmatch(r"po (.+?) a před (.+)", t)
     if m and _one_date(m[1]) and _one_date(m[2]):
         return f"BET {_one_date(m[1])} AND {_one_date(m[2])}", True
     m = re.fullmatch(r"po (.+?) a před (.+)", t)        # „po VII 1807 a před IV 1822“
@@ -245,8 +245,8 @@ def parse_fact(fact, places, partner_names=()):
     def roman(j):      # římský měsíc jen s rokem hned za ním („V 1774“), jinak je to předložka („V Holicích“, „V 101 letech“)
         return (j + 1 < len(tokens) and tokens[j].rstrip(".") in ROMAN and re.fullmatch(r"\d{4}\??[,;]?", tokens[j + 1])
                 and not (j and re.fullmatch(r"\d{4}\??", tokens[j - 1])))   # za celým rokem už měsíc nezačíná
-    def nxt_date(j):   # samotné „–“ nebo „(?)“ patří k datu, jen když za ním datum pokračuje („a před 1822“ také)
-        j += j < len(tokens) and tokens[j - 1] == "a" and tokens[j] == "před"
+    def nxt_date(j):   # samotné „–“ nebo „(?)“ patří k datu, jen když za ním datum pokračuje („a před IV 1822“ také)
+        j += 0 < j < len(tokens) and tokens[j - 1] == "a" and tokens[j] == "před"
         return j < len(tokens) and (roman(j) or DATE_TOKEN.match(tokens[j]) and re.search(r"\d", tokens[j]))
     while i < len(tokens) and (roman(i) or DATE_TOKEN.match(tokens[i]) and (tokens[i] not in ("–", "-", "a", "do") or nxt_date(i + 1))
                                or tokens[i] in ("(?)", "?") and i and nxt_date(i + 1)):
@@ -263,14 +263,17 @@ def parse_fact(fact, places, partner_names=()):
     date, ok = ged_date(date_text)
     notes = (["datum čteno nejistě"] if unsure else []) + [n.strip() for n in re.findall(r"\(([^)]*)\)", rest) if n.strip()]
     rest = re.sub(r"\s*\([^)]*\)", "", rest)
-    if i and tokens[i - 1].endswith(",") and re.match(r"pohřb|pohřeb", rest):
-        rest = ", " + rest                                    # „† 1954, pohřben v Holicích“: místo úmrtí neznáme
+    pohreb = i and tokens[i - 1].endswith(",") and re.match(r"pohřb|pohřeb", rest)
+    if pohreb:
+        rest = ", " + rest                                    # „† 1954, pohřben v Holicích, Česko“: místo úmrtí neznáme
     head, comma, extra = (re.split(r"(,|;|\s[–—]\s(?=[a-záčďéěíňóřšťúůýž]))", " " + rest, maxsplit=1) + ["", ""])[:3]   # oddělovač doplňku: čárka
     comma = comma.strip()                                                               # (i „;“ a „ – “ ze starších dat)
     segs = [x.strip() for x in extra.split(",")] if comma else []
     hier = []   # „Holice, okres Pardubice, Česko“ z importu stromu (ged_import.py) – správní celky, ne poznámka
     ci = next((i for i, x in enumerate(segs) if COUNTRY.match(x)), None)
-    if ci is not None:
+    if pohreb:
+        pass                                                  # obec i s okresem patří pohřbu, zůstane v poznámce
+    elif ci is not None:
         m = COUNTRY.match(segs[ci])
         hier = segs[:ci] + [m.group().strip()]
         segs = ([segs[ci][m.end():].strip()] if segs[ci][m.end():].strip() else []) + segs[ci + 1:]
@@ -303,8 +306,9 @@ def parse_fact(fact, places, partner_names=()):
         head = re.sub(r"(?:^|\s+)(?:s|se)(?:\s+(?:s|se))*\s*$", "", head.rstrip())      # „Holice s Josefou …“
         if segs and not partner_found:   # „× 1919 Ústí nad Orlicí, Josefa Pokorná, vdova“: za čárkou partner
             j = next((j for j, x in enumerate(segs) if _stems(x) & stems), 0)   # „Praha, kostel …, Josefa Raatzová“
-            za = segs[j].partition(";")[2].strip()   # „…, Josefa Pokorná; tehdy krejčí“ – doplněk za středníkem zůstane
-            extra = ", ".join(segs[:j] + ([za] if za else []) + segs[j + 1:])
+            casti = [x.strip() for x in segs[j].split(";")]   # „…, Josefa Pokorná; tehdy krejčí“ – doplněk za středníkem zůstane
+            c = next((c for c, x in enumerate(casti) if _stems(x) & stems), 0)
+            extra = ", ".join(x for x in segs[:j] + casti[:c] + casti[c + 1:] + segs[j + 1:] if x)
         notes = [n for n in notes if n.strip() != "?"]   # „Rosálie Skeržiková (?)“ – nejisté jméno partnera
     head = re.sub(r"\s+", " ", head).strip()
     tail, unclear = "", False

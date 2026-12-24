@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Hlídač síťových příkazů (volitelný hook PreToolUse v .claude/settings.json projektu).
+"""Hlídač síťových příkazů (hook před spuštěním příkazu v Claude Code, Antigravity a Codexu).
 
-Zapíná se příkazem `novy_projekt.py <projekt> --hlidac`, vypíná `--bez-hlidace`.
+V Claude Code je volitelný (PreToolUse v .claude/settings.json projektu, `novy_projekt.py <projekt> --hlidac`,
+vypnutí `--bez-hlidace`). V Antigravity (.agents/hooks.json) a v Codexu (.codex/hooks.json) je zapnutý vždy.
 Než Claude spustí příkaz v Bash nebo PowerShellu, hlídač zkontroluje, jestli nejde na web archivu mimo brzdu
 (tools/slusne.py): curl/wget s adresou, Python skript se síťovým importem, shellový skript s curl, v PowerShellu
 Invoke-WebRequest a podobně. Takový příkaz zamítne a Claudovi napíše, jak ho spustit přes brzdu.
@@ -11,7 +12,7 @@ Při jakékoli vlastní chybě příkaz pustí – rozbitý hlídač nesmí zabl
 """
 import json, os, re, sys
 
-CMD = r"(?:^|[;&|(\n`]|\$\(|\b(?:then|do|else|exec|env|time|nohup|xargs|sudo)\s|\b(?:bash|sh|zsh)\s+-c\s+[\"']|\beval\s+[\"']?)\s*"
+CMD = r"(?:^|[;&|(\n`]|\$\(|\b(?:then|do|else|exec|env|time|nohup|xargs|sudo)\s|\b(?:bash|sh|zsh)\s+-l?c\s+[\"']|\bcmd(?:\.exe)?\s+/c\s+[\"']?|\beval\s+[\"']?)\s*"
 CURL = re.compile(CMD + r"(curl|wget)(?:\.exe)?(?=\s|$)", re.I)
 PYTHON = re.compile(CMD + r"(?:\S*[/\\])?(?:python(?:3(?:\.\d+)?)?|py)(?:\.exe)?(?:\s+-3(?:\.\d+)?)?(?=\s|$)", re.I)   # i python3.11
 SHELL = re.compile(CMD + r"(?:(?:bash|sh|zsh)\s+|\./)(\S+\.sh)\b")
@@ -80,7 +81,7 @@ def cist(path, cwd):
 
 
 RETEZEC = re.compile(r'"(?:[^"\\]|\\.)*"|\'[^\']*\'')
-SPUSTI_RETEZEC = re.compile(r"(?:-c|\beval)\s*$")
+SPUSTI_RETEZEC = re.compile(r"(?:-l?c|\bcmd(?:\.exe)?\s+/c|\beval)\s*$", re.I)
 HEREDOC_TELO = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n(.*?)^\s*\1\s*$", re.S | re.M)
 PY_C = re.compile(r"""^((?:\s+-[IuBEsSOqvbdx]+|\s+-X\s+\S+|\s+-W\s+\S+)*)\s+-c\s*("(?:[^"\\]|\\.)*"|'[^']*'|\S+)""")
 
@@ -148,21 +149,39 @@ def posoudit(tool, cmd, cwd, url=""):
     return None
 
 
+def jako_claude(vstup):
+    """Vstup z Antigravity nebo Codexu převede na názvy z Claude Code. Vrátí [(nástroj, příkaz, složka, adresa)]."""
+    shell = "PowerShell" if os.name == "nt" else "Bash"   # přísnější varianta: na Windows posoudí obojí
+    volani = vstup.get("toolCall")
+    if volani:   # Antigravity
+        ti = volani.get("args") or {}
+        cwd = ti.get("Cwd") or vstup.get("cwd") or (vstup.get("workspacePaths") or [os.getcwd()])[0]
+        if volani.get("name") == "run_command":
+            return [(shell, ti.get("CommandLine") or "", cwd, "")]
+        return [("WebFetch", "", cwd, u) for u in re.findall(r"https?://[^\s\"\\]+", json.dumps(ti), re.I)]
+    tool, ti = vstup.get("tool_name", ""), vstup.get("tool_input") or {}
+    if tool == "Bash" and "turn_id" in vstup:   # Codex: hlásí Bash i pro PowerShell
+        tool = shell
+    return [(tool, ti.get("command", "") or "", vstup.get("cwd") or os.getcwd(), ti.get("url", "") or "")]
+
+
 def main():
     try:
         if hasattr(sys.stdin, "reconfigure"):   # Claude Code posílá UTF-8; na Windows by se četl v cp1250
             sys.stdin.reconfigure(encoding="utf-8-sig")
         vstup = json.load(sys.stdin)
-        tool = vstup.get("tool_name", "")
-        ti = vstup.get("tool_input") or {}
-        cmd = ti.get("command", "") or ""
-        duvod = posoudit(tool, cmd, vstup.get("cwd") or os.getcwd(), ti.get("url", "") or "")
+        tool = duvod = None
+        for tool, cmd, cwd, url in jako_claude(vstup):
+            duvod = posoudit(tool, cmd, cwd, url)
+            if duvod:
+                break
     except Exception:          # rozbitý hlídač příkaz pustí
         return 0
     if duvod:
-        print(json.dumps({"hookSpecificOutput": {
-            "hookEventName": "PreToolUse", "permissionDecision": "deny",
-            "permissionDecisionReason": f"Hlídač sítě: {duvod}.\n{RADA_WEBFETCH if tool == 'WebFetch' else RADA}"}}))
+        zprava = f"Hlídač sítě: {duvod}.\n{RADA_WEBFETCH if tool == 'WebFetch' else RADA}"
+        print(json.dumps({"decision": "deny", "reason": zprava} if "toolCall" in vstup else
+                         {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                                 "permissionDecisionReason": zprava}}))   # toolCall = Antigravity
         # json.dumps píše \uXXXX: čeština projde i v cp1250
     return 0
 

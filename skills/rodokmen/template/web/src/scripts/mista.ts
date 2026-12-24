@@ -2,7 +2,9 @@
 // Zoom between the whole strip and one landscape, the decade scrubber with play, the village panel (side panel on
 // desktop, bottom sheet on phones), "show this person's places and moves". Geometry comes from map-core.ts, the
 // code the build used, so nothing jumps when the island starts. Motion follows the tokens.
+import { closed, opened, restored } from './back';
 import { openPageHtml } from '../lib/open-page';
+import { moveLabel } from '../lib/map-view';
 import { FIT, KX, KY, clampView, fit, geometry, lineColor, placeState, placesOf, radii, routeState, type Cluster, type Geom, type MapData, type MapPlace, type View } from '../lib/map-core';
 
 const root = document.getElementById('mista');
@@ -46,7 +48,7 @@ function start(root: HTMLElement, d: MapData) {
       reliefEl?.setAttribute('x', x.toFixed(1)); reliefEl?.setAttribute('y', y.toFixed(1));
       reliefEl?.setAttribute('width', w.toFixed(1)); reliefEl?.setAttribute('height', h.toFixed(1));
       g.marks.forEach(([mx, my], i) => markBy[i]?.setAttribute('transform', `translate(${mx.toFixed(1)},${my.toFixed(1)})`));
-      g.labels.forEach((l, i) => { const e = labBy[i]; if (!e) return; e.setAttribute('x', l.x.toFixed(1)); e.setAttribute('y', l.y.toFixed(1)); e.setAttribute('text-anchor', l.anchor); });
+      g.labels.forEach((l, i) => { const e = labBy[i]; if (e) moveLabel(e, l); });
       g.arcs.forEach((a, i) => { const e = arcBy[i]; if (!e) return; e.querySelector('.ar-line')!.setAttribute('d', a.d); e.querySelector('.ar-head')!.setAttribute('transform', a.head); });
       if (noteEl && g.note) {
         const { x: nx, y: ny, line: [x1, y1, x2, y2] } = g.note, ln = noteEl.querySelector('.nt-line');
@@ -115,7 +117,7 @@ function start(root: HTMLElement, d: MapData) {
       });
       if (noteEl && d.note) noteEl.setAttribute('data-s', routeState(d.routes[d.note.route], st.dec, d0));
     }
-    /* ---------- drag to move, wheel / pinch / buttons / double-click to zoom ----------
+    /* ---------- drag to move, Ctrl+wheel / pinch / buttons / double-click to zoom ----------
        The view is a centre (lon, lat) and a scale in px per km; zooming keeps the point under the cursor in place.
        From the whole-strip view in to 12×; the relief always fills the view. A drag of more than 4 px
        swallows the click that follows, so a drag that ends on a village does not open it. */
@@ -160,6 +162,8 @@ function start(root: HTMLElement, d: MapData) {
         if (!p || !view) return;
         if (pts.size === 1) {
           const dx = e.clientX - p.x, dy = e.clientY - p.y;
+          // a finger going up or down is scrolling the page: don't nudge the map before the browser takes it
+          if (e.pointerType === 'touch' && !svg.hasPointerCapture(e.pointerId) && Math.abs(dy) > Math.abs(dx)) return;
           moved += Math.abs(dx) + Math.abs(dy);
           if (moved > 4) {
             if (!svg.hasPointerCapture(e.pointerId)) { svg.setPointerCapture(e.pointerId); svg.classList.add('is-dragging'); cancelAnimationFrame(anim); onManual(); }
@@ -178,7 +182,8 @@ function start(root: HTMLElement, d: MapData) {
       svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
       svg.addEventListener('click', (e) => { if (moved > 4) { e.preventDefault(); e.stopPropagation(); moved = 0; } }, true);
       svg.addEventListener('dragstart', (e) => e.preventDefault());   // marks are links: no native link drag
-      svg.addEventListener('wheel', (e) => { e.preventDefault(); const [cx, cy] = local(e); zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), cx, cy); }, { passive: false });
+      // a plain wheel scrolls the page; Ctrl (and a trackpad pinch) zooms
+      svg.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); const [cx, cy] = local(e); zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), cx, cy); }, { passive: false });
       svg.addEventListener('dblclick', (e) => { if ((e.target as Element).closest('.mk')) return; const [cx, cy] = local(e); zoomAt(e.shiftKey ? 0.5 : 2, cx, cy, true); });
     }
     const zoomBy = (f: number) => zoomAt(f, W / 2, H / 2, true);
@@ -321,8 +326,9 @@ function start(root: HTMLElement, d: MapData) {
     deskPanel.classList.toggle('is-left', x > b.width / 2);
   }
 
-  function openPlace(i: number, fromList = false) {
+  function openPlace(i: number, fromList = false, asked = true) {
     const first = st.place == null;
+    if (first && asked) opened(closePlace, true);
     st.place = i;
     const p = d.places[i];
     if (sheetMode.matches) {
@@ -360,6 +366,7 @@ function start(root: HTMLElement, d: MapData) {
     }
     deskPanel.hidden = true; deskPanel.replaceChildren();
     history.replaceState(history.state, '', location.pathname);
+    closed(closePlace);
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
     paint();
   }
@@ -393,11 +400,11 @@ function start(root: HTMLElement, d: MapData) {
     if (i == null) return;
     sheet.hidden = true; scrim.hidden = true; sheet.classList.remove('is-open'); scrim.classList.remove('is-open');
     sheetBody.replaceChildren(); deskPanel.hidden = true; deskPanel.replaceChildren(); st.place = null;
-    openPlace(i);
+    openPlace(i, false, false);
   });
 
   paint();
   const ask = new URLSearchParams(location.search).get('obec');
   const at = ask ? d.places.findIndex((p) => p.slug === ask) : -1;
-  if (at >= 0) openPlace(at);
+  if (at >= 0) { openPlace(at, false, false); restored(closePlace); }
 }

@@ -1,6 +1,8 @@
 ---
 // Vzpomínky (/pribehy/vzpominky/): every family memory (data/vzpominky.json), grouped by the person it is about in
-// tree order, each group headed by a link to that person (#<slug> anchors). Same quote style and credit logic as the
+// tree order, each group headed by a link to that person. Each memory is printed once, under the first of its people
+// in tree order, with links to the others; #<slug> (a heading, or a mark on the memory) still lands on a memory of
+// every person. Same quote style and credit logic as the
 // Vzpomínky section of a person page (components/person/Memories.astro); that section stays where it is.
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
@@ -26,8 +28,12 @@ const mems = (site.memories ?? []).map((m) => ({
 }));
 // Tree order: ancestors by k, then living relatives in export order.
 const order = (s: string) => site.people[s]?.k ?? 1e6;
-const groups = [...new Set(mems.flatMap((m) => m.people))].filter((s) => who(s)).sort((a, b) => order(a) - order(b))
-  .map((s) => ({ w: who(s)!, items: mems.filter((m) => m.people.includes(s)) }));
+const printed = mems.map((m) => ({ ...m, ppl: [...new Set(m.people)].filter((s) => who(s)).sort((a, b) => order(a) - order(b)) })).filter((m) => m.ppl.length);
+const groups = [...new Set(printed.map((m) => m.ppl[0]))].sort((a, b) => order(a) - order(b))
+  .map((s) => ({ w: who(s)!, items: printed.filter((m) => m.ppl[0] === s) }));
+// People with no group of their own get their anchor on the first memory that names them.
+const marked = new Set(groups.map((g) => g.w.slug));
+const marks = new Map(groups.flatMap((g) => g.items).map((m) => [m.id, m.ppl.filter((s) => !marked.has(s) && !!marked.add(s))]));
 const tellerViewers = [...new Set(mems.map((m) => m.tv).filter((x): x is string => !!x))];
 const viewerCss = tellerViewers.map((v) => `html[data-viewer="${v}"] .mem[data-tv="${v}"] .mem-by-me{display:block}html[data-viewer="${v}"] .mem[data-tv="${v}"] .mem-by-else{display:none}`).join('');
 const tellers = [...new Set(mems.map((m) => m.teller.slug).filter((x): x is string => !!x))];
@@ -38,7 +44,7 @@ const notes = pageNote(mems.map((m) => m.loc));
 <Base lang={lang} path="/pribehy/vzpominky/" nav="stories" title={t('memories.title')}>
   <div class="wrap">
     <PageHead lang={lang} crumb={[{ label: t('nav.stories'), href: link.stories(lang) }]} title={t('memories.title')}>
-      <p class="muted num">{t.n('n.memories', mems.length)}</p>
+      <p class="muted num">{t.n('n.memories', printed.length)}</p>
       <TrNote lang={lang} notes={notes} />
     </PageHead>
     <SubNav lang={lang} section="stories" current="memories" />
@@ -50,6 +56,7 @@ const notes = pageNote(mems.map((m) => m.loc));
           <div class="memories">
             {items.map((m) => (
               <figure class="mem" data-tv={m.tv}>
+                {marks.get(m.id)!.map((s) => <span id={s}></span>)}
                 <blockquote class="mem-q" lang={m.loc.cz ? 'cs' : undefined}>
                   <p set:html={quote(m.loc.text, m.loc.verbatim, m.loc.cz ? 'cs' : lang)} />
                 </blockquote>
@@ -57,6 +64,9 @@ const notes = pageNote(mems.map((m) => m.loc));
                   <span class="mem-by-else" set:html={`${m.by}, <span class="num">${m.year}</span>`} />
                   {m.tv && <span class="mem-by-me" set:html={t('memory.mine', { year: `<span class="num">${m.year}</span>` })} />}
                 </figcaption>
+                {m.ppl.length > 1 && (
+                  <p class="mem-by">{t('memories.also')} {m.ppl.slice(1).map((s, j) => <Fragment>{j > 0 && ', '}<a href={`${link.person(lang, s)}#vzpominky`}>{who(s)!.name}</a></Fragment>)}</p>
+                )}
                 {lang !== 'cs' && !m.loc.cz && (
                   <details class="mem-cz">
                     <summary>{t('memory.cz_original')}</summary>

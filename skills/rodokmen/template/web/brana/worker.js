@@ -259,7 +259,7 @@ export default {
     if (path === '/presmerovani.json') return new Response('Not found', { status: 404 });
     if (OPEN_FILES.has(path) && (request.method === 'GET' || request.method === 'HEAD')) {
       const res = await env.ASSETS.fetch(request);
-      // A missing one would answer with the site's 404 page, whose header names the living relatives.
+      // For a missing file ASSETS answers with the site's 404.html, and its "Kdo jsi?" picker names living relatives.
       if (!res.ok && res.status !== 304) return new Response('Not found', { status: 404, headers: { 'x-robots-tag': ROBOTS, 'cache-control': 'no-store' } });
       const out = new Response(res.body, res);
       out.headers.set('x-robots-tag', ROBOTS); out.headers.set('cache-control', 'public, max-age=86400');

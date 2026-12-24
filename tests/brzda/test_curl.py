@@ -6,7 +6,7 @@ stavový kód z FAKE_KOD. Stav brzdy je v dočasné složce (SLUSNE_STAV).
 
     python3 -I tests/brzda/test_curl.py skills/rodokmen/tools/slusne.py
 """
-import json, os, subprocess, sys, tempfile
+import json, os, subprocess, sys, tempfile, time
 
 SLUSNE = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "skills/rodokmen/tools/slusne.py")
 TMP = tempfile.mkdtemp(prefix="test_curl_")
@@ -24,6 +24,7 @@ for i, x in enumerate(a):
 url = next((x for x in a if "://" in x), "")
 if w:
     w = w.replace("%{http_code}", os.environ.get("FAKE_KOD", "200")).replace("%{url_effective}", url)
+    w = w.replace("%header{retry-after}", os.environ.get("FAKE_RETRY", ""))
     w = w.replace("\\n", "\n")   # jako skutečný curl: \n v -w (zpětné lomítko + n) = nový řádek
     for i, part in enumerate(w.split("%{stderr}")):
         (sys.stdout if i == 0 else sys.stderr).write(part)
@@ -41,10 +42,10 @@ else:
 vysledky = []
 
 
-def curl(*args, kod="200", stav="a", exit="0"):
+def curl(*args, kod="200", stav="a", exit="0", retry=""):
     open(LOG, "w").close()
     env = dict(os.environ, SLUSNE_CURL=CURL, SLUSNE_STAV=os.path.join(TMP, "stav_" + stav), FAKE_LOG=LOG, FAKE_KOD=kod,
-               FAKE_EXIT=exit)
+               FAKE_EXIT=exit, FAKE_RETRY=retry)
     p = subprocess.run([sys.executable, "-I", SLUSNE, "curl", *args], capture_output=True, text=True, encoding="utf-8",
                        env=env)
     volani = [json.loads(r) for r in open(LOG, encoding="utf-8").read().splitlines()]
@@ -77,10 +78,10 @@ over("hodnota -o („out.jpg“) není druhá adresa", k == 0 and len(v) == 1, f
 k, out, err, v = curl("-sSLo", "pracovni/x.jpg", "https://img.example.cz/x.jpg")
 over("sloučené -sSLo bere další argument jako soubor", k == 0 and len(v) == 1, f"kód {k}")
 
-k, out, err, v = curl("-s", "-o", "x.jpg", "-w", "%{http_code}", "https://digi.nacr.cz/prihlasky2/x", kod="429", stav="b")
+k, out, err, v = curl("-s", "-o", "x.jpg", "-w", "%{http_code}", "https://img.example.cz/x", kod="429", stav="b")
 over("vlastní -w: výstup uživateli zůstane", out == "429", repr(out))
 over("vlastní -w: 429 web zastaví", k == 3 and "zastaven" in err, f"kód {k}")
-k2, _, err2, v2 = curl("-s", "https://digi.nacr.cz/prihlasky2/y", stav="b")
+k2, _, err2, v2 = curl("-s", "https://img.example.cz/y", stav="b")
 over("po 429 další dotaz neodejde", k2 == 3 and not v2, f"kód {k2}")
 
 pokusy = [curl("-s", f"https://img.example.cz/{i}.jpg", kod="000", stav="c", exit="7") for i in range(4)]
@@ -93,6 +94,21 @@ over("úspěšný dotaz počítadlo vynuluje", k == 7 and "zastaven" not in err,
 
 k, out, err, v = curl("-s", "--retry", "5", "https://img.example.cz/x.jpg", stav="e")
 over("--retry se vypne (opakování by šlo mimo brzdu)", k == 0 and v[0][-2:] == ["--retry", "0"], str(v))
+
+k, out, err, v = curl("-s", "-A", "Mozilla/5.0 (Windows NT 10.0)", "https://img.example.cz/x.jpg", stav="f")
+over("archivu se představí jedním jménem, i když -A říká jiné", k == 0 and "rodokmen-matrika" in
+     v[0][max(i for i, a in enumerate(v[0]) if a == "-A") + 1], str(v))
+for h in (["-H", "User-Agent: Mozilla/5.0"], ["-HUser-Agent: x"], ["--header=user-agent: x"]):
+    k, out, err, v = curl("-s", *h, "https://img.example.cz/x.jpg", stav="f")
+    over(f"cizí jméno v hlavičce odmítne ({h[0][:12]})", k == 2 and not v, f"kód {k}")
+
+k, out, err, v = curl("-s", "--", "https://img.example.cz/x.jpg", stav="f")
+over("„--“ nevyřadí jméno ani hlídání odpovědi", k == 0 and "--" not in v[0] and "-A" in v[0] and "-w" in v[0], str(v))
+
+k, out, err, v = curl("-s", "https://img.example.cz/x.jpg", kod="429", stav="g", retry="7200")
+with open(os.path.join(TMP, "stav_g", "img.example.cz.json"), encoding="utf-8") as f:
+    zbyva = json.load(f)["stop"] - time.time()
+over("Retry-After z curl prodlouží stopku na 2 h", k == 3 and 7100 < zbyva <= 7200 and "Retry" not in out + err, f"{zbyva:.0f} s")
 
 print(f"\n{sum(vysledky)} z {len(vysledky)} testů prošlo")
 sys.exit(0 if all(vysledky) else 1)

@@ -50,7 +50,7 @@ předků, příběhy rodů, mapu míst a vzpomínky, a knihu k tisku.
 - [**Rodokmen**](https://github.com/sarsonj/rodokmen-skill) napsal **Jindřich Šaršon**. Od něj je postup, nástroje pro
   archivy a první verze webu. Převzatá je verze 0.13.1.
 - [**Rodokmen Matrika**](https://github.com/lunashirley/rodokmen-matrika) od **Luny Shirley** je fork původního skillu. Odtud je
-  nový web, tištěná kniha, bohatší data a přísnější pravidla bádání. Převzatá je verze 1.5.2.
+  nový web, tištěná kniha, bohatší data a přísnější pravidla bádání. Převzatá je verze 1.8.0.
 
 Bez práce obou autorů by tahle verze nevznikla. Kdo co napsal, je v [NOTICE](NOTICE).
 
@@ -132,10 +132,10 @@ Formát dat je stejný. Vypněte starý skill, nainstalujte tenhle a otevřete C
 předtím zálohujte (stačí commit v gitu). Přechod z původního skillu vymění web za nový; máte-li v něm vlastní úpravy,
 řekněte to Claudovi předem.
 
-**Aktuální verze: 2.0.2 (23. 12. 2026).** Změny po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
+**Aktuální verze: 2.0.3 (24. 12. 2026).** Změny po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
 
 ## Tři verze vedle sebe
-| Oblast | Původní skill 0.13.1 | Matrika 1.5.2 | Tahle verze |
+| Oblast | Původní skill 0.13.1 | Matrika 1.8.0 | Tahle verze |
 |---|---|---|---|
 | Archivy a databáze | nejširší | bez novinek z 0.13 | všechny z obou |
 | Doložený předek | přečteno na snímku, dva znaky v metodice | dva nezávislé znaky jsou podmínkou, hodnotí se i vazba na rodiče | jako Matrika |
@@ -146,7 +146,7 @@ předtím zálohujte (stačí commit v gitu). Přechod z původního skillu vym�
 | Doplnit a odkaz pro rodinu | není | Cloudflare | Cloudflare i vlastní server s Node.js |
 | Tištěná kniha | není | ano | ano |
 | Žijící lidé | pravidla v návodu, ochrana při exportu do GEDCOM | hlídá je i kontrola dat a stavba webu | jako Matrika |
-| Codex | zkušebně | není | zkušebně |
+| Codex | zkušebně | zkušebně, i Antigravity | zkušebně, i Antigravity |
 
 ## Co všechno umí
 
@@ -185,11 +185,11 @@ Nástroje bez prohlížeče i postupy v prohlížeči. Podrobnosti: `reference/p
 
 | Pramen | Co z něj je | Jak |
 |---|---|---|
-| Matriky SOA Zámrsk, SOA Plzeň, SOA Litoměřice, Matricula | křty, sňatky, úmrtí | nástroje v Pythonu; u Litoměřic se kniha hledá v prohlížeči |
+| Matriky SOA Zámrsk, SOA Plzeň | křty, sňatky, úmrtí | nástroje v Pythonu |
 | Matriky SOA Praha, SOA Třeboň, MZA Brno, ZA Opava, AHMP | totéž | v prohlížeči, archivy stahovací nástroje odmítají |
 | zayt.org | židovské matriky, kontrolní matriky, familiantské knihy | `zayt.py` |
 | Sčítání lidu 1857 až 1921, Slovensko 1930 | celé domácnosti s věkem a povoláním | návod podle archivů, západní Čechy nástrojem |
-| Pražské policejní přihlášky 1850 až 1914 | adresy, rodina, povolání | `policie_prihlasky.py` |
+| Pražské policejní přihlášky 1850 až 1914 | adresy, rodina, povolání | prohlížeč, Národní archiv skripty nepouští |
 | Oběti 2. světové války: holocaust.cz, Arolsen Archives, Mauthausen | osudy vězňů a obětí | `obeti.py`, `arolsen.py`, `mauthausen.py`; první dva jen s vaším souhlasem s podmínkami |
 | Vojáci a padlí: vets.cz, VÚA, seznamy ztrát | osudy mužů z obou válek | postup v návodu |
 | Hroby: cintoriny.sk, BillionGraves, hřbitovy Brna | data úmrtí, rodinné hroby | `cintoriny.py`, čtení stránek |

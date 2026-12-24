@@ -606,6 +606,9 @@ def test_misto_snatku():
         ("† před 1785; jméno čteno nejistě", None, "", "jméno čteno nejistě"),
         ("× 1919 Holice, Josefa Pokorná; tehdy krejčí", "Josefa Pokorná", "Holice, okres Pardubice, Česko", "tehdy krejčí"),
         ("† 1954, pohřben v Holicích", None, "", "pohřben v Holicích"),
+        ("† 1954, pohřben v Holicích, okres Pardubice, Česko", None, "", "pohřben v Holicích, okres Pardubice, Česko"),
+        ("× 1850 Holice, vdovec; Josefa Pokorná", "Josefa Pokorná", "Holice, okres Pardubice, Česko", "vdovec"),
+        ("† 1954 Holice, pohřben v Praze", None, "Holice, okres Pardubice, Česko", "pohřben v Praze"),
         ("× 1780 Margareta Kabelková", "Markéta (Margareta) Kabelková", "", ""),
     ]:
         e = ge.parse_fact(fakt, holice, [partner] if partner else [])

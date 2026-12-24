@@ -9,6 +9,7 @@ import SubNav from '../components/SubNav.astro';
 import '../styles/archiv.css';
 import { RECORD_KINDS, isLifeRecord, site } from '../lib/site';
 import { REC_ROWS, yearStrip } from '../lib/archive';
+import { recordCrop } from '../lib/thumbs';
 import { lineOf, who } from '../lib/people';
 import { placeName } from '../lib/places';
 import { dateWords } from '../lib/dates';
@@ -71,18 +72,21 @@ const updated = dateWords({ y: now.getFullYear(), m: now.getMonth() + 1, d: now.
     </form>
 
     <ul class="rec-index" id="rec-list">
-      {rows.map((x) => (
-        <li data-filter-item data-key={x.r.key} data-y={x.y ?? ''} data-lines={x.lines.join(' ')} data-place={x.r.place ?? ''}
-          data-people={x.people.join(' ')} data-kind={x.r.kind} data-century={x.century ?? ''}>
-          <a class="ri" href={link.record(lang, x.r.key)} data-record={x.r.key}>
-            <span class="ri-y num">{x.y ?? '?'}</span>
-            <span class="ri-k" data-k={x.r.kind}>{t(`rec.kind_${x.r.kind}` as Key)}</span>
-            <span class="ri-t" lang={cz} set:html={plainHtml(x.r.title, lang)} />
-            <span class="ri-m">{[x.r.when ? dateWords(x.r.when, lang) : '', placeName(x.r.place, x.r.vdesc)].filter(Boolean).join(' · ')}</span>
-            {x.r.img && <span class="ri-img" aria-hidden="true">{t('records.has_scan')}</span>}
-          </a>
-        </li>
-      ))}
+      {rows.map((x) => {
+        const crop = x.r.img ? recordCrop(x.r.key) : null;
+        return (
+          <li data-filter-item data-key={x.r.key} data-y={x.y ?? ''} data-lines={x.lines.join(' ')} data-place={x.r.place ?? ''}
+            data-people={x.people.join(' ')} data-kind={x.r.kind} data-century={x.century ?? ''}>
+            <a class:list={['ri', { 'has-scan': crop }]} href={link.record(lang, x.r.key)} data-record={x.r.key}>
+              <span class="ri-y num">{x.y ?? '?'}</span>
+              <span class="ri-t" lang={cz} set:html={plainHtml(x.r.title, lang)} />
+              <span class="ri-m"><span class="ri-k" data-k={x.r.kind}>{t(`rec.kind_${x.r.kind}` as Key)}</span> {[x.r.when ? dateWords(x.r.when, lang) : '', placeName(x.r.place, x.r.vdesc)].filter(Boolean).join(' · ')}</span>
+              {crop && <img class="ri-scan" src={crop} alt="" width="768" height="128" loading="lazy" decoding="async" />}
+              {!crop && x.r.img && <span class="ri-img" aria-hidden="true">{t('records.has_scan')}</span>}
+            </a>
+          </li>
+        );
+      })}
     </ul>
   </div>
   <dialog class="drawer" id="record-drawer" aria-labelledby="drawer-title"></dialog>

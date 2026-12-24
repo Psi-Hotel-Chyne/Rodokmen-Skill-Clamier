@@ -6,6 +6,39 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 2.0.3 – 24. 12. 2026
+
+Sloučení Matriky 1.6.0 až 1.8.0 (Luna Shirley) a šetrnější chování k archivům. Formát dat se nemění. Aktualizuj projekt
+a web sestav znovu.
+
+**Šetrněji k archivům**
+- **Skripty už nejdou na SOA Litoměřice, Národní archiv a Matriculu.** Podle autorky Matriky to tyto weby nástrojům
+  zakazují. Litoměřice a Národní archiv čte Claude v prohlížeči, Matriculu otevíráte vy a zápis mu pošlete. Nástroje
+  `soal_zoomify.py`, `policie_prihlasky.py`, `matricula_dl.sh` a `matricula_batch.sh` jsou pryč, v projektu je můžete smazat.
+- **Nejdřív se zeptá.** Než Claude otevře knihy archivu, který nástroje odmítá, řekne, co archiv dnes píše, a vyberete si,
+  kdo bude číst.
+- **Po odmítnutí čeká déle.** Dodrží pauzu, o kterou archiv sám požádá, a po druhém odmítnutí ten den končí.
+- Geneteka dostane nejvýš jeden dotaz za 2 minuty.
+
+**Nové na webu**
+- Rukopis hned v seznamu zápisů a v záhlaví člověka.
+- Hledání snese překlep v příjmení („dvrak“ najde Dvořáka) a dlouhou skupinu výsledků ukáže celou.
+- Úvodní stránka řekne, co přibylo od poslední návštěvy. U lidí, které ještě někdo pamatuje, se web zeptá na vzpomínku.
+- Reliéf vyplní celou mapu míst. Řekněte Claudovi, ať ho vytvoří znovu, stačí jednou.
+
+**Nové v knize**
+- Druhé PDF pro tiskárnu se spadávkou 3 mm, fotky rodičů a prarodičů, vějíř přes celou stranu a výpis, co knize chybí.
+
+**Opravy**
+- Tlačítko Zpět zavře otevřenou fotku, zápis nebo obec. Kolečko myši a tah prstem na mapě posouvají stránku.
+- Kontrola: předkovi, který je ve stromu dvakrát, stačí jedna pevná cesta k výchozí osobě.
+- Mapa: obec kmotra v závorce a jeho bydliště se osobě nepočítá.
+- GEDCOM: pohřeb s celou adresou nezapíše místo úmrtí a u sňatku zůstane text před středníkem i za ním.
+- Kniha: na Windows se dělí slova, z rejstříku nemizí čísla předků.
+
+**Návody**
+- `jine_nastroje.md`: co je jinak v Codexu a Antigravity a jak v nich ověřit hlídač sítě.
+
 ## 2.0.2 – 23. 12. 2026
 
 Měření modelů na rodokmenu, bezpečnostní aktualizace balíků a opravy chyb, které přinesly verze 2.0.0 a 2.0.1. Formát dat se nemění.

@@ -1,6 +1,6 @@
 ---
 title: Příběh Nováků
-lead: Jedenáct generací kovářů – z Ostřetína do Holic a z kovárny až k železnici. (Ukázka – vymyšlená rodina.)
+lead: Osm generací kovářů – z Ostřetína do Holic a z kovárny až k železnici. (Ukázka – vymyšlená rodina.)
 rod: 8
 ---
 

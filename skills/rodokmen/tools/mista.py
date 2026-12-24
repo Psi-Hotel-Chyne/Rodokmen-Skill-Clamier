@@ -41,7 +41,7 @@ class Nedostupny(Exception):
 
 def nominatim(par):
     url = "https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode(par)
-    req = urllib.request.Request(url, headers={"User-Agent": "rodokmen-skill/1.0 (family genealogy map, occasional geocoding)"})
+    req = urllib.request.Request(url, headers={"User-Agent": slusne.UA})
     for pokus in (1, 2):   # dočasná chyba serveru (5xx, 629 …) nebo sítě: jednou počkat a zkusit znovu
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
@@ -141,7 +141,7 @@ def main():
         dotaz = sys.argv[4] if len(sys.argv) > 4 else stare.get("dotaz", f"{name}, {zeme}")
         cache[name] = dict(stare, re=sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] else stare.get("re", stem),
                            dotaz=dotaz)
-        if "lat" in stare and dotaz != stare.get("dotaz", f"{name}, Česko"):   # jiný dotaz = oprava místa → hledat znovu
+        if "lat" in stare and dotaz != stare.get("dotaz", f"{name}, {zeme}"):   # jiný dotaz = oprava místa → hledat znovu
             for k in ("lat", "lon", "osm"):
                 cache[name].pop(k, None)
             print(f"přepočítávám: {name} (nový dotaz „{dotaz}“)")

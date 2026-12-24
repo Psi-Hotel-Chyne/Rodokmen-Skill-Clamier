@@ -1,5 +1,5 @@
-"""Test tří upozornění v tools/kontrola.py: předek doložený přes slabší článek, sňatek jen s datem a jménem,
-celý výčet s --vse. Vymyšlená rodina v dočasném projektu, nic nestahuje.
+"""Test dvou hlášení v tools/kontrola.py: předek doložený přes slabší článek a sňatek jen s datem a jménem.
+Vymyšlená rodina v dočasném projektu, nic nestahuje.
 
 Z kořene repozitáře:
   python3 -I tests/kontrola/test_retez.py skills/rodokmen/tools/kontrola.py
@@ -10,14 +10,14 @@ KONTROLA = os.path.abspath(sys.argv[1])
 V = []
 
 
-def kontrola(P, *volby, same={}):
+def kontrola(P, same={}):
     with tempfile.TemporaryDirectory(prefix="kontrola_retez_") as d:
         for s in ("data", "tools"):
             os.makedirs(os.path.join(d, s))
         shutil.copy(KONTROLA, os.path.join(d, "tools", "kontrola.py"))
         with open(os.path.join(d, "data", "osoby.py"), "w", encoding="utf-8") as f:
             f.write(f"P = {P!r}\nSAME = {same!r}\n")
-        r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(d, "tools", "kontrola.py"), *volby],
+        r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(d, "tools", "kontrola.py"), "--vse"],
                            capture_output=True, text=True, encoding="utf-8")
         return r.stdout + r.stderr
 
@@ -34,27 +34,31 @@ def osoba(n, st="doc", f=(), note=""):
 RETEZ = {1: osoba("Jan Novák"), 2: osoba("Petr Novák"), 4: osoba("Josef Novák", "prob"), 8: osoba("Karel Novák"),
          9: osoba("Anna Malá", note="napojení pravděpodobné, vede přes 4"), 16: osoba("Václav Novák")}
 v = kontrola(RETEZ)
-check("předci nad pravděpodobným článkem jsou v jednom upozornění", "2 předků je doc" in v and "přes 4 (Josef Novák, prob): 8, 16" in v, v)
-v = kontrola({**RETEZ, 8: dict(osoba("Karel Novák"), note="povoláním pravděpodobně kovář")})
+check("předci nad pravděpodobným článkem jsou v jednom hlášení", "2 předků je doc" in v and "přes 4 (Josef Novák, prob): 8, 16" in v, v)
+v = kontrola({**RETEZ, 8: osoba("Karel Novák", note="povoláním pravděpodobně kovář")})
 check("nejisté povolání není nejistá vazba", "přes 4 (Josef Novák, prob): 8, 16" in v, v)
-v = kontrola({1: osoba("Jan Novák"), 2: osoba("Petr Novák"), 3: osoba("Marie Malá", "prob"), 4: osoba("Josef Novák")}, same={6: 4})
-check("slabší článek i přes druhé místo ve stromu", "přes 3 (Marie Malá, prob): 4 (jako 6)" in v, v)
-check("bez slabšího článku nic nehlásí", "slabší článek" not in kontrola({**RETEZ, 4: osoba("Josef Novák")}))
+DVAKRAT = {1: osoba("Jan Novák"), 2: osoba("Petr Novák"), 3: osoba("Marie Malá"), 4: osoba("Josef Novák", "prob"), 8: osoba("Karel Novák")}
+v = kontrola({**DVAKRAT, 16: osoba("Václav Novák")}, {12: 8})
+check("předek dvakrát ve stromu: stačí jedna pevná cesta", "slabší článek" not in v, v)
+v = kontrola({**DVAKRAT, 4: osoba("Josef Novák"), 8: osoba("Karel Novák", "prob"), 16: osoba("Václav Novák")}, {12: 8, 8: 12})
+check("kruh v SAME kontrolu nezacyklí", "Traceback" not in v and "Recursion" not in v, v)
+v = kontrola({**DVAKRAT, 3: osoba("Marie Malá", "prob")}, {12: 8})
+check("předek dvakrát ve stromu, obě cesty slabé", "přes 4 (Josef Novák, prob): 8" in v, v)
+v = kontrola({**RETEZ, 4: osoba("Josef Novák")})
+check("bez slabšího článku nic nehlásí", "slabší článek" not in v, v)
 
-v = kontrola({1: osoba("Jan Novák"), 2: osoba("Petr Novák", f=["× květen 1789 Marie Malá"]), 3: osoba("Marie Malá")})
-check("sňatek bez místa: měsíc není místo", "bez čárky" not in v and "není v mista.json" not in v, v)
-v = kontrola({1: osoba("Jan Novák"), 2: osoba("Petr Novák", f=["× asi 1789, Anna Tichá (1. manželka)", "× 1792, Marie Malá"]),
-              3: osoba("Marie Malá")})
-check("čárka hned za datem: jméno první manželky není místo", "není v mista.json" not in v, v)
-v = kontrola({1: osoba("Jan Novák"), 2: osoba("Petr Novák", f=["× 1849, Řetová, Marie Malá"]), 3: osoba("Marie Malá")})
-check("neznámá obec za čárkou se hlásí", "není v mista.json" in v and "Řetová" in v, v)
-v = kontrola({1: osoba("Jan Novák"), 2: osoba("Petr Novák", f=["× květen 1789 Holice Marie Malá"]), 3: osoba("Marie Malá")})
-check("sňatek s místem se hlásí dál", "… Holice, Marie Malá“" in v, v)
 
-MNOHO = {1: osoba("Jan Novák"), 2: osoba("Petr Novák", f=[f"* {1700 + i} Holice tuberkulóza" for i in range(7)])}
-check("výčet se bez --vse zkrátí", kontrola(MNOHO).count("Holice, tuberkulóza") == 5 and "1706 Holice" not in kontrola(MNOHO))
-v = kontrola(MNOHO, "--vse")
-check("--vse vypíše celý výčet", v.count("Holice, tuberkulóza") == 7, v)
+def snatek(*fakty):
+    return kontrola({1: osoba("Jan Novák"), 2: osoba("Petr Novák", f=fakty), 3: osoba("Marie Malá")})
+
+
+for fakty in (["× květen 1789 Marie Malá"], ["× XI 1789 Marie Malá"], ["× asi 1789, Anna Tichá (1. manželka)", "× 1792, Marie Malá"]):
+    v = snatek(*fakty)
+    check(f"sňatek bez místa se nehlásí: {fakty[0]}", "bez čárky" not in v and "není v mista.json" not in v, v)
+v = snatek("× květen 1789 Holice Marie Malá")
+check("chybějící čárka za obcí se hlásí dál", "… Holice, Marie Malá“" in v, v)
+v = snatek("× 1849, Řetová, Marie Malá")
+check("neznámá obec se hlásí dál", "není v mista.json" in v and "Řetová" in v, v)
 
 print(f"\n{sum(V)} z {len(V)} správně")
 sys.exit(0 if all(V) else 1)

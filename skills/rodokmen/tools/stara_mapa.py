@@ -149,7 +149,7 @@ def stahni(m, r, cil):
             for j, x0 in enumerate(range(0, W, DIL)):
                 w, h = min(DIL, W - x0), min(DIL, H - y0)
                 bbox = f"{xmin + x0 * M_PX},{ymax - (y0 + h) * M_PX},{xmin + (x0 + w) * M_PX},{ymax - y0 * M_PX}"
-                req = urllib.request.Request(WMS.format(bbox=bbox, w=w, h=h), headers={"User-Agent": "rodokmen"})
+                req = urllib.request.Request(WMS.format(bbox=bbox, w=w, h=h), headers={"User-Agent": slusne.UA})
                 data = urllib.request.urlopen(req, timeout=120).read()
                 if not data.startswith(b"\xff\xd8"):
                     sys.exit(f"CENIA nevrátila obrázek: {data[:200]!r}")

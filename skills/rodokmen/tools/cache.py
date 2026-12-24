@@ -16,7 +16,7 @@ nejdéle nepoužité soubory se mažou samy. Celou složku lze kdykoli smazat, n
 Použití (z kořene projektu):
   cache.py stav                       -> kolik místa zabírá a kolik stažení z archivu ušetřila (podrobně slusne.py stav)
   cache.py uloz <soubor.json> [vystup.jpg] [--nahled nahled.jpg]
-                                      -> uloží snímek z prohlížeče eBadatelny, FamilySearch nebo ZA Opava (výsledek
+                                      -> uloží snímek z prohlížeče eBadatelny (výsledek
                                          úryvku v reference/portaly.md); soubor .json pak smaže
   cache.py najdi <adresa snímku> [--nahled nahled.jpg]
                                       -> cesta k uloženému snímku eBadatelny (/d/… nebo /a/…), FamilySearch

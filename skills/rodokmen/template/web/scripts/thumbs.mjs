@@ -8,9 +8,20 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { scanOf } from './scans.mjs';
 
 const WEB = fileURLToPath(new URL('..', import.meta.url));
 const WIDTHS = [480, 960];   // the file names; lib/thumbs.ts reads the real widths from the list
+const CROP = 768;   // Zápisy row crops, 6:1: twice a phone's window
+
+/** ImageMagick geometry of a 6:1 window on the record's first box, always inside the picture, so it has no gaps. */
+export function cropRegion([x0, y0, x1, y1], w, h) {
+  const rw = Math.round(Math.min(Math.max((x1 - x0) * w, 480), w, h * 6)), rh = Math.round(rw / 6);
+  const inside = (v, max) => Math.round(Math.min(Math.max(v, 0), max));
+  const left = (x1 - x0) * w > rw ? x0 * w : ((x0 + x1) * w - rw) / 2;
+  const top = y0 * h + Math.min((y1 - y0) * h, rh) / 2 - rh / 2;
+  return `${rw}x${rh}+${inside(left, w - rw)}+${inside(top, h - rh)}`;
+}
 
 function magick() {
   if (spawnSync('magick', ['-version'], { stdio: 'ignore' }).status === 0) return 'magick';
@@ -54,6 +65,24 @@ export function makeThumbs() {
     }
     list[key] = fresh && old[key]?.w ? old[key] : { w: files.map(width), full: width(src) };
   }
+  const project = new URL('../', pathToFileURL(WEB));
+  const { records = [] } = JSON.parse(readFileSync(join(WEB, 'src/data/site.json'), 'utf8'));
+  let crops = 0;
+  for (const rec of records.filter((x) => x.img)) {
+    const name = `r/${rec.key}`, file = join(out, 'r', `${rec.key}.webp`);
+    const from = scanOf(project, `${rec.key}.jpg`);
+    if (!from?.size) continue;
+    const at = cropRegion(rec.boxes?.[0] ?? [0, 0, 1, 1], ...from.size);
+    keep.add(relative(out, file));
+    if (old[name]?.at !== at || !existsSync(file) || statSync(file).mtimeMs < statSync(from.file).mtimeMs) {
+      if (!bin) { console.warn('thumbs: ImageMagick 7 (magick) not found, the record list keeps the word instead of crops'); break; }
+      mkdirSync(dirname(file), { recursive: true });
+      const args = [fileURLToPath(from.file), '-auto-orient', '-crop', at, '+repage', '-resize', `${CROP}x>`, '-strip', '-quality', '65', file];
+      if (spawnSync(bin, args, { stdio: 'inherit' }).status !== 0) { console.warn(`thumbs: ${name} failed`); continue; }
+      crops++;
+    }
+    list[name] = { at };
+  }
   const sweep = (dir) => { for (const e of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, e.name);
     if (e.isDirectory()) sweep(p); else if (!keep.has(relative(out, p))) rmSync(p);
@@ -61,7 +90,7 @@ export function makeThumbs() {
   sweep(out);
   mkdirSync(dirname(manifest), { recursive: true });
   writeFileSync(manifest, JSON.stringify(list));
-  console.log(`thumbs: ${Object.keys(list).length} pictures (${made} new or changed${missing ? `, ${missing} without a file` : ''})`);
+  console.log(`thumbs: ${Object.values(list).filter((x) => x.w).length} pictures, ${Object.values(list).filter((x) => x.at).length} record crops (${made + crops} new or changed${missing ? `, ${missing} without a file` : ''})`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) makeThumbs();

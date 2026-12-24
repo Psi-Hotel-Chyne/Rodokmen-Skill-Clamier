@@ -34,3 +34,11 @@ export function clampTo(b: Bounds, kx: number, ky: number, v: View, pts: Pt[], W
     lat: ha * 2 < b.north - b.south ? Math.min(b.north - ha, Math.max(b.south + ha, v.lat)) : (b.north + b.south) / 2,
   };
 }
+
+/** Moves a label to its new spot. Which labels are crowded depends on the size and zoom, so the class moves with it. */
+export function moveLabel(e: Pick<Element, 'setAttribute' | 'classList'>, l: { x: number; y: number; anchor: string; crowd?: boolean }): void {
+  e.setAttribute('x', l.x.toFixed(1));
+  e.setAttribute('y', l.y.toFixed(1));
+  e.setAttribute('text-anchor', l.anchor);
+  e.classList.toggle('is-crowded', !!l.crowd);
+}

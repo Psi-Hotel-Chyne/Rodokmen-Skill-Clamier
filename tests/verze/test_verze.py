@@ -167,6 +167,14 @@ try:
     out = z_projektu()
     check("kopie v projektu: najde ručně nakopírovaný ~/.claude/skills/rodokmen", "0.8.2" in out and "NOVA_VERZE_SKILLU" in out
           and "claude plugin" not in out, out)
+    shutil.rmtree(os.path.join(cfg, "skills"))
+    domov = os.path.join(tmp, "domov")
+    env.update(HOME=domov, USERPROFILE=domov, LOCALAPPDATA=os.path.join(tmp, "nic"))
+    os.makedirs(os.path.join(domov, ".agents", "skills", "rodokmen"))
+    open(os.path.join(domov, ".agents", "skills", "rodokmen", "VERZE"), "w").write("0.8.2\n")
+    out = z_projektu()
+    check("kopie v projektu: najde skill v ~/.agents/skills (Antigravity, Codex)",
+          "0.8.2" in out and "NOVA_VERZE_SKILLU" in out and "claude plugin" not in out, out)
 
     # 10b) Codex: kopie v projektu najde plugin i ruční kopii v ~/.codex a poradí příkazy pro Codex
     shutil.rmtree(cfg)

@@ -1,7 +1,7 @@
 Rodokmen Clamier (tento repozitář) spojuje dva skilly pod licencí MIT:
   původní skill Rodokmen 0.13.1, Copyright (c) 2026 Jindřich Šaršon
     https://github.com/sarsonj/rodokmen-skill
-  Rodokmen Matrika 1.5.2, autor Luna Shirley
+  Rodokmen Matrika 1.8.0, autor Luna Shirley
     https://github.com/lunashirley/rodokmen-matrika
 Vlastní části Clamier, také pod licencí MIT (viz LICENSE): spojení obou verzí, brána a schránka Doplnit pro vlastní server
 (template/web/brana/server.mjs, schranka.mjs, scripts/pripravit_server.mjs), tmavý vzhled a druhý strom.
@@ -33,6 +33,13 @@ Mapové podklady tištěné knihy (tools/kniha_podklady.py, ukázka v skills/rod
   II. vojenské mapování (1836–1852), CENIA, https://gis.cenia.cz;
   reliéf z Mapzen/AWS Terrain Tiles (https://registry.opendata.aws/terrain-tiles/, zdroje dat SRTM, Copernicus a další);
   řeky a města © OpenStreetMap contributors, Open Database License (ODbL), https://www.openstreetmap.org/copyright.
+
+Ukázková svatební fotka (template/ukazka_vyrezy/foto_ukazka_svatba.jpg a ukazka_zdroje/): Fred C. Palmer, Swindon,
+  20. až 30. léta 20. století, volné dílo (autor zemřel před druhou světovou válkou), sken Swindon Local Studies,
+  https://commons.wikimedia.org/wiki/File:Fred_C_Palmer_Swindon_wedding_couple_002.jpg, oříznutý okraj.
+Ukázkový snímek na úvodní stránce webu (template/ukazka_vyrezy/foto_ukazka_kovar.jpg): pohlednice „La Vie au Champ. Le
+  Maréchal-Ferrant au travail“, J. Sorel, Rennes, 10. léta 20. století, neznámý autor, volné dílo,
+  https://commons.wikimedia.org/wiki/File:Bretagne-Marechal_ferrant.jpg, výřez, upravené barvy.
 
 Písma tištěné knihy Newsreader a Hanken Grotesk: SIL Open Font License 1.1, licence ve skills/rodokmen/template/kniha/pisma/.
 Statické řezy (Light, Regular, Medium, SemiBold, Italic) jsou vyrobené z variabilních písem nástrojem fontTools

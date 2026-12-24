@@ -1,7 +1,7 @@
 // Facts the home page picks from the export. Pure functions of site.json, no authored text.
 import { isLifeRecord, site, type Person, type RecordEntry } from './site';
-import { who } from './people';
-import { STORY_KEYS } from './story-keys';
+import { knownAncestors, who } from './people';
+import { STORY_KEYS, type StoryKey } from './story-keys';
 import { mapData } from './map-data';
 import { CLIPS } from './clips';
 import { STORY_IMAGES } from './stories';
@@ -9,13 +9,11 @@ import { dobyImage } from './eras';
 import dnes from '../data/dnes_domy.json';
 import dobyData from '../data/doby.json';
 
-const ancestors = () => Object.values(site.people).filter((p) => p.k && !p.living && p.role !== 'self');
-
 /** The village of a person for short cards: birth place, else death place, else the first event with a place. */
 export const homePlace = (p: Person) => p.birth?.place ?? p.death?.place ?? p.events.find((e) => e.place)?.place ?? null;
 
 /** Ancestors in a family line (k 8..15), the line's head included. */
-export const lineCount = (k: number) => ancestors().filter((p) => p.line === k).length;
+export const lineCount = (k: number) => knownAncestors().filter((p) => p.line === k).length;
 
 /** Register entries with a full day and month: candidates for "Dnes před N lety". */
 export const dated = (): (RecordEntry & { when: { y: number; m: number; d: number } })[] =>
@@ -55,7 +53,7 @@ const clusterOf = (() => {
   return (slug: string) => (m ??= new Map(mapData('cs').places.map((p) => [p.slug, p.cluster]))).get(slug) ?? 'X';
 })();
 const heroCache = new Map<string, HeroSet>();
-/** Deceased ancestors of one viewer (their anchors; none = everyone, the "Našich" version): how many, how many have a
+/** Ancestors of one viewer (their anchors; none = everyone, the "Našich" version): how many, how many have a
  *  register entry, in how many places they lived, whether any is outside the home region, and the oldest one we can date
  *  (a `doc` person by exact or approximate birth year; without one, by the year of their earliest record, `seen`;
  *  never a generation estimate). */
@@ -64,7 +62,7 @@ export function heroSet(anchors: Anchors): HeroSet {
   const key = use.map((a) => `${a.k}.${a.depth}`).sort().join(',');
   const hit = heroCache.get(key);
   if (hit) return hit;
-  const set = ancestors().filter((p) => use.some((a) => under(p.k, a)));
+  const set = knownAncestors().filter((p) => use.some((a) => under(p.k, a)));
   const places = new Set<string>();
   for (const p of set) for (const x of [p.birth?.place, p.death?.place, ...p.events.map((e) => e.place)]) if (x) places.add(x);
   let oldest: HeroSet['oldest'] = null;
@@ -90,27 +88,49 @@ export const storyOfLine = (k: number) => STORY_KEYS.find((s) => s.rod === (SHAR
 /** The story the home page's Příběhy door stands for: the first one (story-keys.ts). */
 export const mainStory = () => STORY_KEYS[0] as (typeof STORY_KEYS)[number] | undefined;
 
-/** The Příběhy door's cover, the first that exists: the main story's own picture (front matter "obrazek:", a doby.json
- *  image key or a /path), the first chapter picture of the main story, then of any story (stories.ts STORY_IMAGES), the
- *  old map crop of a house of the main story's line (else of any house), centred on the house, then a period picture
- *  other than the hero's. null: the door draws its own cover. */
+const doby = (key: string) => { const f = dobyImage(key)?.soubor; return f ? `/doby/${f}` : null; };
+/** The story's front matter "obrazek:", a doby.json image key or a /path. */
+const ownPicture = (s: StoryKey) => {
+  const own = s.md.match(/^obrazek:\s*(.+)$/m)?.[1]?.trim();
+  const src = own && (own.startsWith('/') ? own : doby(own));
+  return src ? { src } : null;
+};
+/** The first chapter picture (stories.ts STORY_IMAGES). */
+const chapterPicture = (s: StoryKey) => {
+  const src = (STORY_IMAGES[s.key] ?? []).map(([, key]) => doby(key)).find(Boolean);
+  return src ? { src } : null;
+};
+
+type House = { id: string; lidi: { k?: number }[]; mapa?: { obrazek?: string } | null };
+const houseCrops = () => (site.houses.domy as unknown as House[]).filter((h) => h.mapa?.obrazek);
+const residents = (h: House, rod: number) => h.lidi.filter((l) => !!l.k && under(l.k, { k: rod, depth: 1 })).length;
+/** The old map crop of a house, centred on the house. */
+const houseCrop = (h: House) => {
+  const dum = (dnes.domy as Record<string, { dum?: number[] | null }>)[h.id]?.dum;
+  return { src: h.mapa!.obrazek!, pos: dum ? `${(dum[0] * 100).toFixed(0)}% ${(dum[1] * 100).toFixed(0)}%` : undefined };
+};
+
+/** A story card's picture: its own, its chapter picture, or the map of the house where its line outnumbers every
+ *  other line (one in-law does not make a house theirs). null: the card draws the line's villages. */
+export function storyPicture(s: StoryKey): { src: string; pos?: string } | null {
+  const given = ownPicture(s) ?? chapterPicture(s);
+  if (given || !s.rod) return given;
+  const rods = [8, 9, 10, 11, 12, 13, 14, 15].filter((k) => k !== s.rod);
+  const house = houseCrops().map((h) => ({ h, n: residents(h, s.rod) }))
+    .filter(({ h, n }) => n > 0 && rods.every((k) => residents(h, k) < n)).sort((a, b) => b.n - a.n)[0];
+  return house ? houseCrop(house.h) : null;
+}
+
+/** The Příběhy door's cover, the first that exists: the main story's own picture, the first chapter picture of the main
+ *  story, then of any story, the old map crop of a house of the main story's line (else of any house), then a period
+ *  picture other than the hero's. null: the door draws its own cover. */
 export function storyCover(): { src: string; pos?: string } | null {
-  const doby = (key: string) => { const f = dobyImage(key)?.soubor; return f ? `/doby/${f}` : null; };
   const main = mainStory();
-  const own = main?.md.match(/^obrazek:\s*(.+)$/m)?.[1]?.trim();
-  if (own) { const src = own.startsWith('/') ? own : doby(own); if (src) return { src }; }
-  for (const s of STORY_KEYS) {
-    const src = (STORY_IMAGES[s.key] ?? []).map(([, key]) => doby(key)).find(Boolean);
-    if (src) return { src };
-  }
-  type H = { id: string; lidi: { k?: number }[]; mapa?: { obrazek?: string } | null };
-  const crops = (site.houses.domy as unknown as H[]).filter((h) => h.mapa?.obrazek);
-  const inLine = (h: H) => !!main?.rod && h.lidi.some((l) => !!l.k && under(l.k, { k: main.rod, depth: 1 }));
-  const h = crops.find(inLine) ?? crops[0];
-  if (h) {
-    const dum = (dnes.domy as Record<string, { dum?: number[] | null }>)[h.id]?.dum;
-    return { src: h.mapa!.obrazek!, pos: dum ? `${(dum[0] * 100).toFixed(0)}% ${(dum[1] * 100).toFixed(0)}%` : undefined };
-  }
+  const given = (main && ownPicture(main)) ?? STORY_KEYS.map(chapterPicture).find(Boolean);
+  if (given) return given;
+  const crops = houseCrops();
+  const h = crops.find((x) => !!main?.rod && residents(x, main.rod) > 0) ?? crops[0];
+  if (h) return houseCrop(h);
   const hero = site.config.obrazek_uvod as string | undefined;
   const era = [...Object.keys((dobyData as { obrazky?: object }).obrazky ?? {}).filter((k) => k !== hero), hero].map((k) => k && doby(k)).find(Boolean);
   return era ? { src: era } : null;

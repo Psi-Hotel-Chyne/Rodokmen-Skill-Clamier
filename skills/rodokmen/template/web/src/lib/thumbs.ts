@@ -9,6 +9,9 @@ const file = (key: string, i: number) => `/img/s/${key}-${NAMES[i]}.webp`;
 /** The smallest copy (480 px wide), or null when the picture has none. Enough for cameos and prints at 3x. */
 export const thumb = (key: string) => (THUMBS[key] ? file(key, 0) : null);
 
+/** The Zápisy row crop of a register entry's scan, or null. */
+export const recordCrop = (name: string) => (`r/${name}` in THUMBS ? `/img/s/r/${name}.webp` : null);
+
 /** All copies as a srcset, plus the full file when it is wider; pair it with `sizes`. */
 export function thumbSet(key: string, full?: string) {
   const t = THUMBS[key];

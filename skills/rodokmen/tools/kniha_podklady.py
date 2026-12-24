@@ -23,7 +23,7 @@ import slusne  # noqa: E402,F401  brzda pro urllib (tools/slusne.py)
 import kniha  # noqa: E402
 import stara_mapa  # noqa: E402
 
-UA = {"User-Agent": "rodokmen-kniha/1.2 (family history book generator)"}
+UA = {"User-Agent": slusne.UA}
 OUT = os.path.join(kniha.KN, "podklady")
 Z = 11
 OVERPASS = ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter")

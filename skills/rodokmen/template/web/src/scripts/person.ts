@@ -6,6 +6,7 @@
 // - "…" in a folded "Cesta k tobě" unfolds it; [data-jump] opens and scrolls to "Jak to víme".
 // Motion reads its timing from the CSS tokens and skips itself under prefers-reduced-motion.
 
+import { closed, opened } from './back';
 import { scanViewer } from './scan-viewer';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -17,7 +18,11 @@ const ms = (name: string) => {                              // the build shorten
 /** Give each crop its aspect ratio (--ar) once the image is known; the windows and the stage size from it. */
 export function measure(root: ParentNode) {
   root.querySelectorAll<HTMLImageElement>('img[data-ar]').forEach((im) => {
-    const set = () => { if (im.naturalWidth) im.parentElement?.style.setProperty('--ar', (im.naturalWidth / im.naturalHeight).toFixed(4)); };
+    const set = () => {
+      if (!im.naturalWidth) return;
+      const ar = (im.naturalWidth / im.naturalHeight).toFixed(4);
+      for (const el of [im.parentElement, im.closest<HTMLElement>('.scan-fill')]) el?.style.setProperty('--ar', ar);
+    };
     if (im.complete) set(); else im.addEventListener('load', set, { once: true });
   });
 }
@@ -78,7 +83,10 @@ async function openRecord(key: string, url?: string | null) {
   drawer.replaceChildren(tpl.content.cloneNode(true));
   scanViewer(drawer, ms);
   drawer.showModal();
+  opened(closeRecord);
 }
+function closeRecord() { if (drawer) closeSoftly(drawer); }
+drawer?.addEventListener('close', () => closed(closeRecord));
 
 drawer?.addEventListener('click', (e) => {
   const el = e.target as HTMLElement;
@@ -203,7 +211,7 @@ async function openLightbox(set: HTMLElement | null, i: number) {
   if (from) from.style.viewTransitionName = 'photo';
   photoMorph(() => {
     if (from) from.style.viewTransitionName = '';
-    fillLightbox(); lb.showModal();
+    fillLightbox(); lb.showModal(); opened(closeLightbox);
     if (from) bigPhoto()?.style.setProperty('view-transition-name', 'photo');
   }, () => bigPhoto()?.style.removeProperty('view-transition-name'));
 }
@@ -227,7 +235,7 @@ lb?.addEventListener('click', (e) => {
   else if (el.closest('.lb-next')) step(1);
 });
 lb?.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
-lb?.addEventListener('close', () => lb.querySelector('video')?.pause());
+lb?.addEventListener('close', () => { lb.querySelector('video')?.pause(); closed(closeLightbox); });
 let x0: number | null = null;
 lb?.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
 lb?.addEventListener('pointerup', (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 50) step(e.clientX < x0 ? 1 : -1); x0 = null; });
