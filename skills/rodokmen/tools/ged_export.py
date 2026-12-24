@@ -54,7 +54,9 @@ CZ_MONTHS = {m: i for i, ms in enumerate((
 DATE_TOKEN = re.compile(r"^(?:asi|≈\S*|cca|kolem|před|po|mezi|od|a|do|[\d./–-]+\??[,;]?|(?:"
                         + "|".join(CZ_MONTHS) + r")[,;]?)$")
 NOT_OCCU = ("dcera", "syn ", "vdova", "vdovec", "bratr", "sestra", "manžel", "nemanžel", "provd", "roz.", "žil",
-            "bydl", "zemřel", "narozen", "pohřben", "křtěn", "táž osoba")
+            "bydl", "zemřel", "narozen", "pohřben", "křtěn", "táž osoba", "poddan", "otec", "matka", "děti", "kmotr",
+            "z ", "ze ", "v ", "ve ", "na ", "u ", "čp.")   # „z Lhoty“, „poddaný panství …“ je poznámka, ne povolání
+VIRA = re.compile(r"(?i)(?:římsko|řecko)?-?\s?katol\w*|evangel\w*|židovsk\w*|bez vyzn\w*|(?:církev|víra|náboženství)\b.*|pravoslavn\w*|helvet\w*|augsbur\w*")
 PROTECT_DEATH_YEARS = 30    # nedávno zemřelí (stejná lhůta jako u archivu pro úmrtí)
 LIVING_BIRTH_YEARS = 100    # bez úmrtí a narozen v posledních 100 letech = žijící
 RECENT_YEARS = 100          # poznámky a příčiny úmrtí jen u lidí starších než ~100 let
@@ -238,8 +240,8 @@ def parse_fact(fact, places, partner_names=()):
     if not tag:
         return None
     # „* (křest) 14. 2. 1861 Holice“, „† (pohřeb) …“ z importu stromu: datum patří křtu/pohřbu, ne narození/úmrtí
-    m = re.match(r"\s*\((křest|pohřeb)\)\s*(?=\S)", fact[1:])
-    gtag = {"křest": "CHR", "pohřeb": "BURI"}[m[1]] if m else tag
+    m = re.match(r"\s*\((?:(křest|(?:po)?křt[ěe]n[aoý]?|pokř\.?)|(?:pohřeb|pohřben[aoý]?|pohř\.?))\)\s*(?=\S)", fact[1:])
+    gtag = ("CHR" if m[1] else "BURI") if m else tag
     tokens = re.sub(r"(\d)\(\?\)", r"\1 (?)", fact[1 + (m.end() if m else 0):]).split()   # „1913(?)“ = „1913 (?)“
     i, unsure = 0, False
     def roman(j):      # římský měsíc jen s rokem hned za ním („V 1774“), jinak je to předložka („V Holicích“, „V 101 letech“)
@@ -578,7 +580,10 @@ class Export:
                     est = self.now
             prot = not self.living and is_protected(p, events, self.now, est)
             recent = not self.living and (dy or died_after(p, events) or by or est or 0) > self.now - RECENT_YEARS
+            # bez faktu † by MyHeritage ukázala předka z 18. století jako žijícího; i s --zijici platí jen pro zemřelé
+            mrtvy = died or not is_protected(p, events, self.now, est)
             self.info[k] = dict(events=events, free=free, marr=marr, protected=prot, recent=recent, died=died,
+                                doplnit_umrti=mrtvy and not any(e["tag"] == "DEAT" for e in events),
                                 birth=by or est or (dy - 60 if dy else None))
             if prot:
                 self.stats["protected"] += k in self.pset
@@ -801,9 +806,17 @@ class Export:
                 L += gtext(2, "NOTE", n)
             for r in by_event.get(id(e), []):
                 L += self.citation(2, r, st)
+        if inf["doplnit_umrti"]:
+            konec = re.sub(r"[†?()]", "", (p.get("y") or "").replace(" - ", "–").partition("–")[2]).strip()
+            if (p.get("y") or "").startswith("†"):
+                konec = p["y"][1:].strip()
+            datum, prevedeno = ged_date(konec) if year(konec) and inf["died"] else ("", False)
+            L += ["1 DEAT", f"2 DATE {datum}"] if prevedeno and datum else ["1 DEAT Y"]
         for f in free_out:
             low = f.lower()
-            if len(f) <= 60 and not re.search(r"\d", f) and not low.startswith(NOT_OCCU):
+            if len(f) <= 40 and not re.search(r"\d", f) and VIRA.match(f):
+                L += gtext(1, "RELI", f)
+            elif len(f) <= 60 and not re.search(r"\d", f) and not low.startswith(NOT_OCCU):
                 L += gtext(1, "OCCU", f)
             else:
                 L += gtext(1, "NOTE", f)

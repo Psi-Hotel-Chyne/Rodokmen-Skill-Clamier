@@ -355,6 +355,8 @@ celou stránku v plném rozlišení neotvírej (jde po dlaždicích, archiv by z
 | `kontrola.py` | kontrola dat; hlásí i citlivé údaje na webu, přerostlý `STAV.md`, záporné výsledky bez štítku a kdy psát příběh (`--vse` vypíše všechna upozornění) |
 | `slusne.py` | brzda proti zablokování archivem (`stav`, `zastav`, `odblokuj`) |
 | `mezery.py` | mapa mezer: kolik předků známe v každé generaci po čtvrtinách stromu, hranice a díry (`provoz.md`) |
+| `slabiny.py` | nedoložené vazby podle toho, kolik předků na nich visí, a chybějící narození, sňatky a úmrtí s roky, kde hledat (`provoz.md`) |
+| `okoli.py` | kmotři a svědci, kteří se vracejí nebo mají příjmení rodiny, a domy ve víc zápisech (`provoz.md`) |
 | `dnes_domy.py`, `stara_mapa.py` | k domům z `domy.json` dnešní ortofoto ve stejném výřezu; stará mapa (II. vojenské mapování) pod obcí |
 | `export_struktura.py`, `export_pridano.py` | části exportu webu (strukturovaná data, „Co přibylo“ z gitu) – volá je `export_web.py` |
 | `export_web.py`, `fan_chart.py` | data → web (volá ho `npm run data`); vějíř jako plakát k tisku |

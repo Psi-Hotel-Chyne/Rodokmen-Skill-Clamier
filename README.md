@@ -205,6 +205,8 @@ Nástroje bez prohlížeče i postupy v prohlížeči. Podrobnosti: `reference/p
   kola, krátký `STAV.md`. Vznikl na skutečném projektu (92 sezení za tři týdny, 230 předků do 9. generace).
 - **`mezery.py`:** kolik předků známe v každé generaci a čtvrtině stromu a kde chybí rodič. Podle toho se plánuje další
   kolo.
+- **`slabiny.py` a `okoli.py`:** které nedoložené vazby prověřit nejdřív a které události chybí, a kteří kmotři, svědci
+  a domy se v zápisech vracejí.
 - **`reference/rodina.md`:** kontakt s příbuznými přes vás, arch otázek pro příbuzného, vzpomínky jako data,
   oslovení podle toho, kdo se dívá, rodinné fotky a schránka Doplnit.
 - **`reference/soukromi.md`:** rozhodnutí, na která se Claude zeptá včas (kdo uvidí web, žijící lidé, fotky,

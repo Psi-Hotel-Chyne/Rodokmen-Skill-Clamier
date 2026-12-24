@@ -91,6 +91,8 @@ def years(y):
         return ""
     if re.match(r"\*\s*\?\s*[–-]", y):   # „* ? – po 1750“: rok patří životu nebo úmrtí, narození neznáme
         y = y[1:].strip()
+    if y.startswith("×"):   # známe jen svatbu: rok nesmí vypadat jako narození
+        return "× " + ("před " if "před" in y else "asi " if re.search(r"asi|≈|~|kolem|cca", y) else "") + ys[0]
     # „asi“, „(?)“ a „mezi X a Y“ jdou na web tak, jak jsou v údaji; odhad jinými slovy („~“, „nejspíš“) se píše „asi“
     asi = lambda s: "asi " if re.search(r"asi|≈|~|nejspíš|snad|kolem|cca", s) else "před " if "před" in s else ""
     head, dash, tail = y.partition("–")
@@ -634,6 +636,8 @@ def main():
         s = slugify(p["n"] + (" " + ys[0] if ys else ""))
         if s in used or not s:
             s = f"{s}-{k}"
+            while s in used:   # „Jan 3“ už adresu jan-3 mohl dostat
+                s += "-2"
         used.add(s)
         slugs[k] = s
     for a, c in list(SAME.items()):

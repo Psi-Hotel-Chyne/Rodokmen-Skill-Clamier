@@ -886,9 +886,11 @@ def main(argv):
     if cmd in ("bash", "sh"):
         return _bash(rest)
     if re.match(r"(python3?|py)(\.exe)?$", os.path.basename(cmd)):   # „slusne.py python3 x.py“ = „slusne.py x.py“
+        while rest and rest[0].startswith("-") and rest[0] not in ("-", "-c", "-m"):   # „-I -X utf8“ patří interpretu
+            rest = rest[2 if rest[0] in ("-X", "-W") else 1:]
+        if not rest:
+            sys.exit("slusne.py python3 <skript.py> [argumenty]")
         cmd, rest = rest[0], rest[1:]
-        if cmd == "-I" and rest:
-            cmd, rest = rest[0], rest[1:]
     return _skript([cmd, *rest])
 
 

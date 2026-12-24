@@ -21,7 +21,7 @@ E-maily a adresy ze stromu se nevypisují.
 Kódování: UTF-8; starší soubory s hlavičkou „1 CHAR ANSI“ (Brother's Keeper) se čtou jako Windows-1250 a česká data
 („SRPEN 1945“, „PODZIM 1951“, „1926 NEBO 1927“, „11.11.1934“) se převedou na tvar „8. 1945“, „podzim 1951“…
 """
-import datetime, os, re, sys, unicodedata
+import datetime, html, os, re, sys, unicodedata
 # Modul jde i importovat (read() používají ged_export.py a testy) – nápověda a nastavení výstupu jsou proto v main().
 
 EVENTS = {"BIRT": "*", "CHR": "* (křest)", "DEAT": "†", "BURI": "† (pohřeb)", "MARR": "×"}
@@ -30,6 +30,14 @@ MONTHS = {m: i for i, m in enumerate("JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NO
 CZ_MONTHS = {m: i for i, m in enumerate("LEDEN ÚNOR BŘEZEN DUBEN KVĚTEN ČERVEN ČERVENEC SRPEN ZÁŘÍ ŘÍJEN LISTOPAD PROSINEC".split(), 1)}
 CZ_WORDS = {"JARO": "jaro", "LÉTO": "léto", "PODZIM": "podzim", "ZIMA": "zima", "NEBO": "nebo", "ASI": "asi",
             "OKOLO": "asi", "PŘED": "před", "PO": "po", "MEZI": "mezi", "A": "a"}
+
+
+# Český Family Tree Builder píše data slovy: „Odhadovaný: 23. úno, 1907“, „Okolo roku 1850“, „Po roce 1900“
+CZ_FTB = (("odhadovan[ýéá]|vypočten[ýéá]|přibližně|okolo roku|kolem roku", "ABT"), ("po roce|po roku", "AFT"),
+          ("před rokem", "BEF"), ("mezi (?:roky|lety)", "BET"))
+CZ_ZKRATKY = ((r"led(?:en|na)?", 1), (r"úno(?:r|ra)?", 2), (r"bře(?:zen|zna)?", 3), (r"dub(?:en|na)?", 4),
+              (r"kvě(?:ten|tna)?", 5), (r"čvc|červen(?:ec|ce)", 7), (r"čvn|čer|červ(?:en|na)", 6), (r"srp(?:en|na)?", 8),
+              (r"zář(?:í)?", 9), (r"říj(?:en|na)?", 10), (r"lis(?:topad|topadu)?", 11), (r"pro(?:sinec|since)?", 12))
 
 
 def decode(data):
@@ -59,6 +67,7 @@ def read(path):
         if not m:
             continue
         lvl, xref, tag, val = int(m.group(1)), (m.group(2) or "").strip(), m.group(3), m.group(4)
+        val = html.unescape(val).replace("\n", " ")   # „Nov&aacute;k“ z MyHeritage
         if lvl == 0:
             cur = {"_id": xref, "_type": tag, "_sub": [], "val": val} if xref else None   # val: text sdílené poznámky
             if cur:
@@ -89,7 +98,12 @@ def first(node, tag, default=""):
 
 
 def cz_date(d):
-    """'14 FEB 1890' -> '14. 2. 1890', 'ABT 1850' -> 'asi 1850'."""
+    """'14 FEB 1890' -> '14. 2. 1890', 'ABT 1850' -> 'asi 1850', 'Odhadovaný: 23. úno, 1907' -> 'asi 23. 2. 1907'."""
+    for cesky, znacka in CZ_FTB:
+        d = re.sub(rf"(?i)^\s*(?:{cesky})\b:?\s*", znacka + " ", d)
+    d = re.sub(rf"(?i)(?<!\w)(?:(\d{{1,2}})\.?\s*)?({'|'.join(v for v, _ in CZ_ZKRATKY)})\b\.?,?\s*(\d{{4}})\b",
+               lambda m: f"{m[1] + '. ' if m[1] else ''}"
+                         f"{next(n for v, n in CZ_ZKRATKY if re.fullmatch(v, m[2], re.I))}. {m[3]}", d)
     d = re.sub(r"(?i)\b(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|ABT|EST|CAL|BEF|AFT|BET|AND)\b",
                lambda m: m[0].upper(), d.strip())   # některé programy píšou „5 Jan 1960“
     pre = ""
@@ -302,7 +316,7 @@ def main():
         notes = [n.get("val", "") for n in sub(ind, "NOTE")]
         notes = [(recs.get(t.strip(), {}).get("val", "") if re.fullmatch(r"\s*@[^@]+@\s*", t) else t) for t in notes]   # sdílená poznámka @N1@
         notes = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t)).strip() for t in notes]
-        notes = [n for n in notes if n]
+        notes = [re.sub(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", "(e-mail vynechán)", n) for n in notes if n]
         b = next((year(d) for tag in ("BIRT", "CHR") for t, d, p, x in ev if t == tag and year(d)), None)
         dd = next((f"po {year(d)}" if d.startswith("po ") else year(d) for tag in ("DEAT", "BURI") for t, d, p, x in ev
                    if t == tag and year(d)), None)

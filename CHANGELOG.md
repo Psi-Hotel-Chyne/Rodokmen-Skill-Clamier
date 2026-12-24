@@ -26,6 +26,11 @@ a web sestav znovu.
 - Úvodní stránka řekne, co přibylo od poslední návštěvy. U lidí, které ještě někdo pamatuje, se web zeptá na vzpomínku.
 - Reliéf vyplní celou mapu míst. Řekněte Claudovi, ať ho vytvoří znovu, stačí jednou.
 
+**Nové nástroje**
+- `slabiny.py` vypíše nedoložené vazby podle toho, kolik předků na nich visí, a chybějící narození, sňatky a úmrtí s roky,
+  kde hledat.
+- `okoli.py` najde kmotry a svědky, kteří se v zápisech vracejí nebo mají příjmení rodiny, a domy ve víc zápisech.
+
 **Nové v knize**
 - Druhé PDF pro tiskárnu se spadávkou 3 mm, fotky rodičů a prarodičů, vějíř přes celou stranu a výpis, co knize chybí.
 
@@ -35,6 +40,17 @@ a web sestav znovu.
 - Mapa: obec kmotra v závorce a jeho bydliště se osobě nepočítá.
 - GEDCOM: pohřeb s celou adresou nezapíše místo úmrtí a u sňatku zůstane text před středníkem i za ním.
 - Kniha: na Windows se dělí slova, z rejstříku nemizí čísla předků.
+- GEDCOM ven: „* (pokř.) 26. 9. 1850“ je křest s datem, „z Lhoty“ ani „poddaný“ není povolání, víra má vlastní pole
+  a předek bez známého úmrtí se na MyHeritage neukáže jako žijící (#266, #324).
+- GEDCOM dovnitř: české datum z Family Tree Builderu („Odhadovaný: 23. úno, 1907“), znaky jako `&aacute;` a e-mail
+  v poznámce, který se dál nevypisuje (#25, #143).
+- `ftb_export.py` upozorní na změny, které Family Tree Builder ještě neuložil, a výchozí osobu najde i bez roku narození
+  (#142, #325).
+- Kdo má známý jen rok svatby, má na webu a ve vějíři „× 1755“, ne „1755“ jako rok narození (#264).
+- Kontrola: odkaz SAME na další odkaz je chyba, zástupné osoby nehlásí u mapy a datum poznámky s číslem deníku nebere jako
+  nedávnou událost. Snímku od archivu bez adresy stačí `"bez_odkazu": true` (#25, #210, #264, #267).
+- `verze.py` se ptá GitHubu po 6 hodinách, s `--znovu` hned, a bez odpovědi netvrdí, že je vše aktuální (#211, #312).
+- `slusne.py` snese volby Pythonu před skriptem, `overit.py` ohlásí nepovedený výřez (#25, #37, #264).
 
 **Návody**
 - `jine_nastroje.md`: co je jinak v Codexu a Antigravity a jak v nich ověřit hlídač sítě.

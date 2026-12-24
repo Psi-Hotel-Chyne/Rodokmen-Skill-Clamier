@@ -43,6 +43,8 @@ a každé sezení ho četlo celý.
 
 **Mapa mezer** (pokrytí po generacích a čtvrtinách stromu, např. „otcův otec g8 11/32, g9 3/64“) je objektivní
 fronta; uváděj ji v každé odrážce. Vypíše ji `python3 -I tools/mezery.py`.
+Co hledat dřív, řekne `python3 -I tools/slabiny.py`: první jsou nedoložené vazby, na kterých visí nejvíc předků.
+`python3 -I tools/okoli.py kmotri` a `domy` ukážou lidi a domy kolem rodiny; je to stopa, ne doklad.
 
 **PŘEDÁNÍ** na roli (koordinace, integrace, kniha, fotky): kdo ji teď drží, co je hotové (commity), co čeká v dávce,
 otevřená rozhodnutí pro uživatele, otevřená práce, postup. Předává se v polovině kontextu, ne až na konci.

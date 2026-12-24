@@ -55,6 +55,8 @@ def years(y):
         return ""
     if re.match(r"\*\s*\?\s*[–-]", y):   # „* ? – po 1750“: rok patří životu nebo úmrtí, narození neznáme
         y = y[1:].strip()
+    if y.startswith("×"):   # známe jen svatbu: rok nesmí vypadat jako narození
+        return "× " + ("před " if "před" in y else "≈" if re.search(r"asi|≈|~|kolem|cca", y) else "") + ys[0]
     ODHAD = r"^(asi|≈|~|nejspíš|snad|kolem|cca)"   # odhad nesmí vypadat jako doložený rok
     if y.startswith("*"):
         # „* 1826“, „* asi 1700“, „* asi 1652–1657“ (rozmezí narození) → jen narození, odhad se značkou ≈;

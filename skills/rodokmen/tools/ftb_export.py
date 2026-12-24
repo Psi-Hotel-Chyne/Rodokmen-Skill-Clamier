@@ -64,6 +64,10 @@ def pick(rows):
 
 def load(path):
     # immutable=1: databáze je ve WAL režimu – jinak by SQLite vedle zálohy založil soubory -shm/-wal
+    wal = str(path) + "-wal"   # do -wal zapisuje běžící FTB; s immutable=1 by se změny tiše ztratily
+    if os.path.exists(wal) and os.path.getsize(wal):
+        print(f"POZOR: vedle databáze je neprázdný soubor {os.path.basename(wal)} – poslední změny ve výstupu chybí. "
+              "Zavři Family Tree Builder, zkopíruj databázi znovu a spusť nástroj ještě jednou.", file=sys.stderr)
     c = sqlite3.connect(pathlib.Path(path).resolve().as_uri() + "?mode=ro&immutable=1", uri=True)
     c.text_factory = bytes
     q = lambda s: c.execute(s).fetchall()
@@ -317,9 +321,13 @@ def main():
     write_ged(D, sys.argv[2])
     if len(sys.argv) >= 6:
         q, y = sys.argv[3].lower().split(), int(sys.argv[4])
-        hits = [i for i, p in D["ind"].items() if all(w in full_name(p).lower() for w in q) and birth_year(D, i) == y]
+        jmeno = [i for i, p in D["ind"].items() if all(w in full_name(p).lower() for w in q)]
+        hits = [i for i in jmeno if birth_year(D, i) == y] or [i for i in jmeno if birth_year(D, i) is None]
         if len(hits) != 1:
-            sys.exit(f"Výchozí osoba nenalezena jednoznačně: {hits}")
+            lide = ", ".join(f"{full_name(D['ind'][i])} (* {birth_year(D, i) or '?'})" for i in jmeno[:10])
+            sys.exit("Výchozí osoba nenalezena jednoznačně. " + (f"Jménu odpovídá: {lide}." if jmeno else "Jméno ve stromu není."))
+        if birth_year(D, hits[0]) is None:
+            print("Výchozí osoba nemá ve stromu rok narození, beru ji podle jména.", file=sys.stderr)
         write_line(D, hits[0], sys.argv[5], sys.argv[6] if len(sys.argv) > 6 else "")
 
 

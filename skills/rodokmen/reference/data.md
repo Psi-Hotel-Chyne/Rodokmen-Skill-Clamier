@@ -87,6 +87,7 @@ P = {
 - **G** má navíc `"folio": "fol. 97"` a `"cteno": "sken"` (přečteno na skenu) nebo `"opis"` (jen z opisu jiného badatele).
   Výřez, rámeček a přepis stejně jako u matriky (výřez jde složit ze snímků obrazovky). Osoba doložená jen zápisy G
   s `cteno: opis` nesmí být `doc` – opis je stopa, ne doklad (`kontrola.py` to hlídá).
+- Snímek poslaný archivem na žádost, který nikde na webu není: místo `odkaz` dej `"bez_odkazu": true`.
 - `datum` jako v češtině („14. 2. 1890“, „3/1867“, „1797“) – web podle něj řadí.
 - `shrnuti` je souhrn, ne přepis. **Převzatý výzkum bez snímku:** souhrn nedávej do `orig` v `prepisy.json`, nevyráběj
   výřez ani rámeček a poznamenej, že podklad chybí; `kontrola.py` ho má dál hlásit.

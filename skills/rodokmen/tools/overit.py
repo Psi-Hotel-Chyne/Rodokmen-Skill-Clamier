@@ -22,4 +22,6 @@ if mode=='v': ym=(y0+y1)/2; parts=[(x0,y0,x1,ym+0.02),(x0,ym-0.02,x1,y1)]
 else: xm=(x0+x1)/2; parts=[(x0,y0,xm+0.02,y1),(xm-0.02,y0,x1,y1)]
 os.makedirs(os.path.dirname(os.path.abspath(pre)),exist_ok=True)  # výstupní složka (pracovni/overeni/…) nemusí existovat
 for i,(a,b,c,d) in enumerate(parts):
-    o=f'{pre}_{i}.jpg'; subprocess.run([MAGICK,f,'-crop','%dx%d+%d+%d'%((c-a)*W,(d-b)*H,a*W,b*H),'+repage',*(['-colorspace','Gray','-contrast-stretch','2%x35%'] if K else []),'-resize','1900x',o]); print(o)
+    o=f'{pre}_{i}.jpg'; r=subprocess.run([MAGICK,f,'-crop','%dx%d+%d+%d'%((c-a)*W,(d-b)*H,a*W,b*H),'+repage',*(['-colorspace','Gray','-contrast-stretch','2%x35%'] if K else []),'-resize','1900x2400',o])  # úzký vysoký výřez nezvětšovat do výšky, kterou by Claude zase zmenšil
+    if r.returncode or not os.path.exists(o): sys.exit(f'Výřez {o} se nepovedl (ImageMagick skončil kódem {r.returncode}).')
+    print(o)

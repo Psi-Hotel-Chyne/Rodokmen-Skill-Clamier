@@ -386,6 +386,8 @@ def main():
             err.append(f"SAME: {a} -> {c}, ale jedno číslo je předkem druhého – osoba by byla svým vlastním předkem")
         elif c not in P:
             err.append(f"SAME: {a} -> {c}, ale osoba {c} neexistuje")
+        elif c in SAME:
+            err.append(f"SAME: {a} -> {c}, ale {c} je samo odkaz na {SAME[c]} – ukaž rovnou na hlavní osobu, web by obě vynechal")
         elif not P[c].get("n") or P[c]["n"] in ("?",) or P[c]["n"].startswith(("otec neuveden", "matka neuvedena")):
             err.append(f"SAME: {a} -> {c}, ale osoba {c} je zástupná (bez jména) – alias musí ukazovat na skutečnou osobu")
     for k in LINES:
@@ -438,8 +440,10 @@ def main():
             err.append(f"zápis {k}: svazek '{z['svazek']}' není v data/svazky.json")
         if z.get("ukazka"):   # vymyšlený zápis ukázkové rodiny – nemá snímek ani přepis
             continue
-        if not z.get("odkaz") and not svazky.get(z.get("svazek", ""), {}).get("url"):
-            warn.append(f"zápis {k}: chybí odkaz na snímek (pole 'odkaz')")
+        if re.search(r"[/\\]|\.\.", str(k)):
+            err.append(f"zápis {k}: klíč nesmí obsahovat lomítko ani dvě tečky – je to jméno souboru výřezu")
+        if not z.get("odkaz") and not z.get("bez_odkazu") and not svazky.get(z.get("svazek", ""), {}).get("url"):
+            warn.append(f"zápis {k}: chybí odkaz na snímek (pole 'odkaz'; snímek poslaný archivem na žádost: \"bez_odkazu\": true)")
         if not os.path.exists(os.path.join(ROOT, "vyrezy", k + ".jpg")):
             warn.append(f"zápis {k}: chybí výřez vyrezy/{k}.jpg")
         elif k not in hl:
@@ -477,7 +481,7 @@ def main():
         else:
             err.append(f"web.json: mapa_bez_obce_schvaleno obsahuje „{x}“ – má to být číslo osoby")
     bez_mista = [k for k, p in sorted(P.items()) if isinstance(k, int) and p.get("st") == "doc" and p.get("f")
-                 and k not in bez_obce_ok and not any(zil_v(vlastni_text(p["f"], muz(k, p)), rx, fary) for rx in vzory)]
+                 and k not in bez_obce_ok and k not in SAME and not any(zil_v(vlastni_text(p["f"], muz(k, p)), rx, fary) for rx in vzory)]
     if bez_mista:   # mapa na webu ukáže jen obce z data/mista.json, kde osoba sama žila (ne obec matky, fara…)
         seznam = ", ".join(f"{k} {P[k].get('n', '?')}" + (f" [{', '.join(s)}]" if (s := slova_obce(P[k]["f"])) else "")
                            for k in bez_mista)   # všechny – ukázka tří schovala obce, které chyběly
@@ -673,6 +677,7 @@ def main():
 
     def recent(text):   # datum v závorce („Dovětek (3. 11. 2026)“) je datum zápisu poznámky, ne události
         text = re.sub(r"\(\s*\d{1,2}\.\s*\d{1,2}\.\s*\d{4}\s*\)", "", text)
+        text = re.sub(r"\(\s*\d{1,2}\.\s*\d{1,2}\.\s*20(?:2[5-9]|[3-9]\d)\b[^)]*\)", "", text)   # „(15. 11. 2026, deník 50)“
         return any(int(y) >= hranice for y in re.findall(r"\b(19\d\d|20\d\d)\b", text))
 
     def popreno(text, m):   # „nejsou dluhy“, „bez dluhů“, „nebyl rozveden“ – slovo je popřené

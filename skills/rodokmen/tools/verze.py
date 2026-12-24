@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Kontrola verze na začátku konverzace: nainstalovaný skill × projekt × nejnovější vydání na GitHubu.
-Použití: python3 -I <skill>/tools/verze.py [<složka projektu>]
+Použití: python3 -I <skill>/tools/verze.py [<složka projektu>] [--znovu]
 
-GitHubu se ptá nejvýš jednou za 24 hodin (mezipaměť ~/.cache/rodokmen_verze.json, Windows %LOCALAPPDATA%),
+GitHubu se ptá nejvýš jednou za 6 hodin, s --znovu hned (mezipaměť ~/.cache/rodokmen_verze.json, Windows %LOCALAPPDATA%),
 bez sítě nebo při chybě se ho prostě nezeptá. Poslední řádek začíná „→“ a klíčovým slovem pro Clauda:
   NOVA_VERZE_SKILLU   na GitHubu je novější verze než nainstalovaný skill – ať uživatel aktualizuje skill
                       (projekt se pak aktualizuje z nového skillu, ne z GitHubu)
@@ -18,6 +18,8 @@ import glob, json, os, re, sys, time, urllib.request
 if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo kontroly (jinak by „--help“ bral jako složku projektu)
     print(__doc__.strip())
     sys.exit(0)   # kód vždy 0, viz výše
+ZNOVU = "--znovu" in sys.argv   # uživatel ví o novější verzi, než říká mezipaměť
+sys.argv = [a for a in sys.argv if a != "--znovu"]
 if len(sys.argv) > 1 and (sys.argv[1].startswith("-") or not os.path.isdir(sys.argv[1])):
     print(f"verze.py: „{sys.argv[1]}“ není složka projektu – zadej cestu ke složce projektu (nebo nic).")
     sys.exit(0)
@@ -34,7 +36,7 @@ TRH = "rodokmen-clamier"
 URL = os.environ.get("RODOKMEN_VERZE_URL", f"https://api.github.com/repos/{REPO}/releases/latest")
 CACHE = os.path.join(os.environ.get("RODOKMEN_CACHE") or os.environ.get("LOCALAPPDATA")
                      or os.path.join(os.path.expanduser("~"), ".cache"), "rodokmen_verze.json")
-DEN = 24 * 3600
+PLATNOST = 6 * 3600
 
 
 def cislo(v):
@@ -52,11 +54,11 @@ def cti(cesta):
 
 
 def github():
-    """Nejnovější vydání na GitHubu (text verze) nebo None; nejvýš jeden dotaz za 24 hodin."""
+    """Nejnovější vydání na GitHubu (text verze) nebo None; nejvýš jeden dotaz za 6 hodin."""
     try:
         with open(CACHE, encoding="utf-8") as f:
             c = json.load(f)
-        if time.time() - c.get("cas", 0) < DEN and cislo(c.get("verze")):
+        if not ZNOVU and time.time() - c.get("cas", 0) < PLATNOST and cislo(c.get("verze")):
             return c["verze"]
     except (OSError, ValueError, AttributeError):
         pass
@@ -196,7 +198,7 @@ def main():
         print("→ SKILL_NEZJISTEN: nainstalovaný skill jsem nenašel, verzi skillu neporovnávám. Spusť kontrolu ze složky\n"
               "  skillu: python3 -I SKILL_DIR/tools/verze.py <složka projektu>")
     else:
-        print("→ AKTUALNI")
+        print("→ AKTUALNI" + ("" if g else " (novější vydání neověřeno, GitHub neodpověděl)"))
 
 
 if __name__ == "__main__":
