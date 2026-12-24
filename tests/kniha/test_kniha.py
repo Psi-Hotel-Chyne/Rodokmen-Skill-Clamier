@@ -89,6 +89,58 @@ with tempfile.TemporaryDirectory() as td:
     ok("posunuté strany: PDF pro tiskárnu nevznikne", not os.path.exists(tisk) and len(videno) >= 1)
 K_.chrome_pdf, K_.text_pdf, K_.odstran_kotvy = zaloha
 
+# řemeslo z faktu, domov rodu a pořadí vět v portrétu rodu
+rem = lambda *f: K_.povolani({"f": list(f)})
+ok("řemeslo i s domem a rokem", rem("* 1801 Holice", "kovář v Holicích čp. 8 (1822, 1826)") == "kovář", rem("kovář v Holicích čp. 8 (1822, 1826)"))
+ok("původ, bydliště a rodina nejsou řemeslo", rem("z Holic", "bydliště Pardubice", "dcera sedláka", "vdovec", "zo Žiliny", "sládek") == "sládek"
+   and rem("vystoupil z církve 1921", "dcéra roľníka") is None)
+ok("událost, údaj s popiskem ani otcovo řemeslo nejsou řemeslo", rem("vojenská služba: útvar 2100", "pohřben v Holicích (1890)", "zemřel na tyfus 1866",
+   "útěk do Ameriky 1890", "dcera Jana, chalupníka", "z Lhoty čp. 3, obec Holice") is None and rem("zemřel 1866", "učitel") == "učitel")
+ok("řemeslo za stavem nebo původem", [rem(x) for x in ("vdovec, kovář v Holicích", "syn sedláka, kovář", "z Holic, kovář")] == ["kovář"] * 3)
+ok("2. pád jména na -re", K_.genitiv("Salvatore", False) == "Salvatora")
+
+
+class Rod(Kn):
+    """Mužská linie 4 → 8 → 16 → 32; 4 žije."""
+    def __init__(self, narozeni, mista):
+        super().__init__([])
+        self.d.update(P={n: {"n": f"Osoba {n}", "y": "* 1990" if n == 4 else "1890–1950", "f": [f"* 1. 1. 1890 {o}"]}
+                         for n, o in narozeni.items()}, MISTA=mista)
+
+
+zal_linie, K_.muzska_linie = K_.muzska_linie, lambda kn, k: [n for n in (4, 8, 16, 32) if n in kn.d["P"]]
+CR, IT, SK = dict(lat=50.07, lon=15.99), dict(lat=45.65, lon=13.77), dict(lat=49.22, lon=18.74)
+ok("domov rodu: cizina ani žijící nerozhoduje", K_.domov_rodu(Rod({4: "Žilina", 8: "Holice", 16: "Terst", 32: "Terst"}, {"Holice": CR, "Terst": IT}), 4) == "Holice"
+   and K_.domov_rodu(Rod({4: "Holice"}, {"Holice": CR}), 4) is None)
+ok("domov rodu: Slovensko a jméno obce podle re", K_.domov_rodu(Rod({8: "Žilina"}, {"Žilina": SK}), 4) == "Žilina"
+   and K_.domov_rodu(Rod({8: "Lhota"}, {"Lhota u Holic": dict(CR, re="Lhot")}), 4) == "Lhota u Holic")
+ok("domov rodu: Lhotka není Lhota a ze dvou Lhot se nehádá", K_.domov_rodu(Rod({8: "Lhotka"}, {"Lhota u Holic": dict(CR, re="Lhot")}), 4) is None
+   and K_.domov_rodu(Rod({8: "Lhota"}, {"Lhota u Holic": dict(CR, re="Lhot"), "Lhota u Sázavy": dict(CR, re="Lhot")}), 4) is None)
+K_.muzska_linie = zal_linie
+
+portret = Rod({8: "Holice", 16: "Holice"}, {})
+portret.L = K_.Jazyk("cs", "cs", [])
+portret.t, portret.roky, portret.p = portret.L.t, lambda n: "1890–1950", lambda n: portret.d["P"][n]
+for n, f in ((8, "kovář v Holicích"), (16, "bydliště Holice")):
+    portret.d["P"][n].update(f=[f], st="doc")
+portret.d.update(SIDE=[{"k": 8, "n": "Teta Anna (1880–1940)", "t": "vedla hostinec"}], BIO={})
+veta = re.sub("<[^>]+>", "", K_.mini_portrety(portret, 8, [8, 16])).replace(NBSP, " ")
+ok("portrét rodu: příbuzná až za předky, bydliště není řemeslo", "byl kovář" in veta and "byl bydliště" not in veta
+   and 0 < veta.find("Jeho otec Osoba 16") < veta.find("Teta Anna"), veta)
+
+portret.d["P"][8]["f"], portret.d["P"][16]["f"] = ["vdovec, kovář v Holicích"], ["zemřel na tyfus 1866"]
+veta = re.sub("<[^>]+>", "", K_.mini_portrety(portret, 8, [8, 16])).replace(NBSP, " ")
+ok("portrét rodu: řemeslo za stavem ano, „byl zemřel“ ne", "byl kovář v" in veta and "zemřel" not in veta, veta)
+
+cizina = Rod({8: "Terst"}, {"Terst": dict(IT, re="Terst")})
+cizina.L, cizina.t, cizina.paty = portret.L, portret.t, {}
+cizina.osoby = [8]
+cizina.d["P"][8]["st"], cizina.d["LINES"] = "doc", {}
+cizina.rel_gen = lambda n: 4
+zal_jload, K_.jload = K_.jload, lambda p, d: {"mista": {"Terst": {"text": "Město na Jadranu."}}} if p.endswith("kontext.json") else d
+ok("text o obci v cizině v knize zůstane, na mapě není", "Město na" in K_.kapitola_doba(cizina) and not K_.body_mapy(cizina))
+K_.jload = zal_jload
+
 puvodni, K_.zdroj_obrazku = K_.zdroj_obrazku, lambda m: None if "chybi" in m else m
 DOK = [{"img": "foto_hrob_novakovi", "osoby": [4, 5]}, {"img": "foto_oslava", "osoby": [4, 5, 6]}, {"img": "foto_svatba", "osoby": [5, 4]},
        {"img": "foto_v_dilne", "osoby": [4]}, {"img": "Portrét_dedy", "osoby": [4]}, {"img": "krestni_list", "osoby": [4]},

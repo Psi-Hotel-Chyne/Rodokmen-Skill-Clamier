@@ -15,7 +15,7 @@ vstup.json (napiš ho nástrojem Write do pracovni/):
 Když kterákoli kontrola selže, neuloží se nic. Obrázky jsou v pracovni/pole_zapisu/ – kontrolní si vždy prohlédni.
 Potřebuje Pillow.
 """
-import json, os, re, site, sys
+import hashlib, json, os, re, site, sys
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(encoding="utf-8", errors="replace")
@@ -129,6 +129,11 @@ def kontrolni(key, im, fields):
     return uloz_obrazek(im, f"kontrola_{key}.png")
 
 
+def otisk_prepisu(text):
+    """Otisk přepisu a překladu, ke kterým místa patří. Po opravě textu nesedí a kontrola.py zápis jmenuje."""
+    return hashlib.sha256(f'{text.get("orig") or ""}\0{text.get("cs") or ""}'.encode()).hexdigest()[:16]
+
+
 def spravny_tvar(f):
     return (isinstance(f, dict) and set(f) <= {"id", "label", "boxes", "cs", "orig"}
             and isinstance(f.get("id"), str) and isinstance(f.get("label"), str) and f["label"].strip()
@@ -178,7 +183,7 @@ def umisti(key, fields, text, size, bad):
     for col, spans in used.items():
         spans.sort()
         bad += [f"{key} {col}: místa {a[2]} a {b[2]} se v textu překrývají" for a, b in zip(spans, spans[1:]) if a[1] > b[0]]
-    return {"w": w, "h": h, "fields": rows}
+    return {"w": w, "h": h, "t": otisk_prepisu(text), "fields": rows}
 
 
 def zapis(file):
@@ -205,10 +210,11 @@ def zapis(file):
     if bad:
         sys.exit("\n".join(bad + ["Nic jsem nezapsal."]))
     line = lambda v: json.dumps(v, ensure_ascii=False)   # jedna položka na řádek, ať je v historii vidět, co se změnilo
+    otisk = lambda r: f'"t": {line(r["t"])}, ' if r.get("t") else ""   # vnořené stejné uvozovky umí až Python 3.12
     tmp = DATA + ".tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         f.write("{\n" + ",\n".join(
-            f' {line(k)}: {{"w": {r["w"]}, "h": {r["h"]}, "fields": [\n' + ",\n".join("  " + line(x) for x in r["fields"])
+            f' {line(k)}: {{"w": {r["w"]}, "h": {r["h"]}, {otisk(r)}"fields": [\n' + ",\n".join("  " + line(x) for x in r["fields"])
             + "\n ]}" for k, r in data.items()) + "\n}\n")
     os.replace(tmp, DATA)
     for key, im in hotovo:

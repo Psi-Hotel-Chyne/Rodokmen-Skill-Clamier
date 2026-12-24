@@ -6,6 +6,30 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 2.0.4 – 24. 12. 2026
+
+Opravy webu a knihy. Data zůstávají, jak jsou. Aktualizuj projekt a web sestav znovu.
+
+**Opravy webu**
+- Klepnutí myší na slovo v přepisu někdy neudělalo nic: když předchozí slovo mělo na snímku víc míst než nové.
+
+**Opravy knihy**
+- Řemeslo se pozná i z údaje s domem a rokem („kovář v Holicích čp. 8 (1822)“). Bydliště, původ a příbuzenství už kniha
+  za řemeslo nepovažuje.
+- Najde se i řemeslo zapsané až za stavem nebo původem („vdovec, kovář v Holicích“). Úmrtí, pohřeb ani vojenská služba
+  řemeslo nejsou.
+- Mapy ukazují jen obce v Česku, na Slovensku a těsně za hranicemi. Jedna obec dál v cizině dřív roztáhla mapu na stovky
+  kilometrů. Máš-li takovou mapu, smaž v `kniha/podklady/` soubory `relief.jpg`, `relief.json` a `osm.json` a nech je
+  stáhnout znovu.
+- Řeky a města na mapě se zase stáhnou. Overpass odmítal jméno, kterým se nástroj představoval.
+- Domovskou obec rodu neurčuje člověk, který ještě žije, a najde se i pod kratším jménem.
+- Věta o příbuzném stojí v portrétu rodu až na konci, takže „Jeho otec“ patří vždy předkovi.
+- Správný 2. pád jmen jako Salvatore.
+
+**Kontrola**
+- Když se opraví přepis zápisu, který má na snímku označená slova, `kontrola.py` ho vypíše, i když v něm ta slova zůstala.
+  Platí pro místa uložená od této verze.
+
 ## 2.0.3 – 24. 12. 2026
 
 Sloučení Matriky 1.6.0 až 1.8.0 (Luna Shirley) a šetrnější chování k archivům. Formát dat se nemění. Aktualizuj projekt

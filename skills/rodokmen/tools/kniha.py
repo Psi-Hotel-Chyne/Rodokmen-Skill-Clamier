@@ -196,7 +196,8 @@ T["cs"].update(
   remesla_mn={"kovář": "kováři", "sedlák": "sedláci", "rolník": "rolníci", "soukeník": "soukeníci", "tkadlec": "tkalci",
               "mlynář": "mlynáři", "truhlář": "truhláři", "hrnčíř": "hrnčíři", "železničář": "železničáři",
               "zedník": "zedníci", "tesař": "tesaři", "bednář": "bednáři", "švec": "ševci", "kolář": "koláři",
-              "chalupník": "chalupníci", "domkář": "domkáři", "sládek": "sládci", "řezník": "řezníci",
+              "chalupník": "chalupníci", "domkář": "domkáři", "šenkýř": "šenkýři", "nádeník": "nádeníci", "podruh": "podruzi",
+              "havíř": "havíři", "sládek": "sládci", "řezník": "řezníci",
               "hostinský": "hostinští", "zámečník": "zámečníci", "krejčí": "krejčí", "myslivec": "myslivci"},
   cislovky={1: "jeden", 2: "dva", 3: "tři", 4: "čtyři", 5: "pět", 6: "šest", 7: "sedm", 8: "osm", 9: "devět", 10: "deset"},
   rody_veta="Neseš v sobě {n} {rodu}.", rody_slova=("rod", "rody", "rodů"), rody_remesla="Byli mezi nimi {r}.",
@@ -218,7 +219,8 @@ T["cs"].update(
               "tkadlec": "tkali plátno", "mlynář": "mleli obilí", "železničář": "jezdili s lokomotivou",
               "truhlář": "truhlařili", "hrnčíř": "točili hrnce", "zedník": "stavěli domy", "tesař": "tesali krovy",
               "bednář": "dělali sudy", "švec": "šili boty", "krejčí": "šili šaty", "kolář": "dělali kola",
-              "řezník": "poráželi dobytek", "hostinský": "čepovali pivo", "sládek": "vařili pivo", "myslivec": "hlídali les"},
+              "řezník": "poráželi dobytek", "hostinský": "čepovali pivo", "šenkýř": "čepovali pivo",
+              "sládek": "vařili pivo", "myslivec": "hlídali les"},
   mapa_veta="Na trzích a poutích se rody potkávaly, až se nakonec všechny sešly v tobě.",
   mapa_klic=("Čím větší kroužek, tím víc pokolení v obci žilo. Tenké čáry spojují obce, odkud pocházeli ženich "
              "a nevěsta."),
@@ -465,12 +467,50 @@ def misto_nar(p):
     return None
 
 
+# Část faktu psaná malým písmenem, která řemeslo není: původ, bydliště, víra, příbuzenství (česky i slovensky).
+PRIBUZNY = re.compile(r"(?:dcer[au]|dcéra|syn|děti|deti|s[eo]?|vdov\w*\s+(?!v[eo]?\s)\w+)(?!\w)")
+NE_REMESLO = re.compile(PRIBUZNY.pattern + r"|(?:z[eo]?|v[eo]?|u|bydliště|bydlisko|bytem|bytom|vdov\w*|bez|domovská|provd\w*|"
+                        r"rod\.|roz\.|vede|bydlí|má|je)(?!\w)")
+# Sloveso v minulém čase („zemřel“, „padla“); učitel, král ani konšel sloveso nejsou.
+SLOVESO = re.compile(r"(?!\w*(?:tel|král|manžel|sokol|konšel|generál|kaprál|maršál|kardinál)\b)\w+la?\b")
+# Po „byl“ stát může, řemeslo to ale není.
+UDALOST = re.compile(r"(?:pohřben|pochov[aá]n|narozen|pokřtěn|křtěn|pokrsten|oddán|sezdán|rozveden|zabit|zastřelen|popraven|raněn|"
+                     r"zajat|vězněn|odveden|jmenován|zapsán|zván|psán|nezvěst\w|ženat|svobodn)[aoyiýáé]?(?!\w)|man[žd]el\w*|"
+                     r"vojensk[áé]\s+služb\w|služba(?!\w)")
+
+
+def cast_remesla(f):
+    """Text faktu od první části, která může stát po „byl“ („vdovec, kovář v Holicích“ → „kovář v Holicích“), jinak None."""
+    f = re.sub(r"^(?:povolání|povolanie|řemeslo|remeslo|zaměstnání|zamestnanie):\s*", "", f.strip())
+    if not f[:1].islower() or re.match(r"[^,.:]{3,40}:\s", f):   # „vojenská služba: útvar 2100“
+        return None
+    pribuzny = False
+    for m in re.finditer(r"(?:\([^()]*\)|[^,;(]|\()+", f):   # části mezi čárkami, čárka v závorce nedělí
+        cast = m.group(0).strip()
+        if not cast[:1].islower() or SLOVESO.match(cast):
+            if m.start() == 0:
+                return None
+        elif NE_REMESLO.match(cast):
+            pribuzny = pribuzny or bool(PRIBUZNY.match(cast))
+        elif m.start() == 0:
+            return f
+        elif re.match(r"(?:okr|obec|ob\.|panství|panstvo|kraj|farnost|ulice|část|statek|dům|dom|byt|hostinec|od|po|asi|snad|též)(?!\w)|okres", cast):
+            continue   # „z Lhoty čp. 3, obec Holice“
+        elif not pribuzny or re.match(r"\w*[^\Waeiouyáéěóúů\d](?!\w)", cast):   # „dcera Jana, chalupníka“ je řemeslo otce
+            return f[m.start():].strip()
+    return None
+
+
 def povolani(p):
-    """Povolání z faktu bez data a symbolu („kovář v Holicích“ → „kovář“)."""
+    """Povolání z faktu bez místa, domu a roku („kovář v Holicích čp. 8 (1822)“ → „kovář“). Rok mimo závorku = událost."""
     for f in p.get("f", []):
-        f = f.strip()
-        if f and f[0].islower() and not re.search(r"\d|[*×†]", f) and len(f) < 60:
-            return re.split(r"\s+(?:v|ve|z|ze|na|u|a|,)\s+|,", f)[0].strip()
+        f = cast_remesla(f)
+        if not f or UDALOST.match(f):
+            continue
+        f = re.split(r"[,;]", re.sub(r"\s*\([^()]*\)", "", f))[0]
+        r = re.split(r"\s+(?:v|ve|vo|z|ze|zo|na|u|a)\s+|:", f)[0].strip()
+        if r and not re.search(r"\d|[*×†]", re.sub(r"\s(?:čp|č)\.\s*\d\S*", "", f)) and len(r) < 60:
+            return re.sub(r"\s(?:čp|č)\.\s*\d\S*", "", r)
     return None
 
 
@@ -893,6 +933,8 @@ def genitiv(j, zena):
         return j[:-2] + j[-1] + "a"
     if j[-1] in "šžčřjcť":
         return j + "e"
+    if j.endswith("re"):   # Salvatore → Salvatora
+        return j[:-1] + "a"
     if j.endswith("a"):
         return j[:-1] + "y"
     return j if j[-1] in "oiyeéýů" else j + "a"
@@ -994,9 +1036,9 @@ def zivot_vety(kn, n):
         if not f or f[0] in "*×†" or re.match(r"^(provd|rod\.|roz\.)", f):
             continue
         f = f.rstrip(".")
-        if re.match(r"(?!\w*(?:tel|král|manžel|sokol)\b)\w+la?\b", f):   # „padl 1945 u Ostravy“ už sloveso má
+        if SLOVESO.match(f):   # „padl 1945 u Ostravy“ už sloveso má
             vety.append(f[0].upper() + f[1:] + ".")
-        elif f[0].islower() and not re.match(r"[^,.:]{3,40}:\s", f):   # „vojenská služba: útvar 2100“ není řemeslo
+        elif f[0].islower() and not re.match(r"[^,.:]{3,40}:\s|(?:bydliště|bydlisko|bytem|bytom|domovská|děti|deti|s[eo]?)\s", f):   # „vojenská služba: útvar 2100“ není řemeslo
             byl = ("Bol" if muz else "Bola") if sk else ("Byl" if muz else "Byla")
             vety.append(f"{byl} {f}.")
         else:
@@ -1158,12 +1200,21 @@ def nazev_rodu(kn, k):
     return re.sub(r"ové\b", "ovi", nz) if kn.L.j == "cs" else nz
 
 
+def na_mape(m):
+    """Staré mapy a reliéf jsou jen pro Česko a Slovensko; obec dál v cizině by mapu roztáhla na stovky km."""
+    return isinstance(m, dict) and 47.7 < m.get("lat", 0) < 51.1 and 12 < m.get("lon", 0) < 22.6
+
+
 def domov_rodu(kn, k):
-    """Nejčastější obec narození v mužské linii rodu (při shodě ta bližší čtenáři)."""
-    poc = {}
+    """Nejčastější obec narození v mužské linii rodu (při shodě ta bližší čtenáři). Žijící se nepočítá, má jen jméno."""
+    poc, M = {}, kn.d["MISTA"]
     for i, n in enumerate(muzska_linie(kn, kn.kanon(k))):
-        m = misto_nar(kn.d["P"][n])
-        if m and m in kn.d["MISTA"] and "lat" in kn.d["MISTA"][m]:
+        m = None if zije(kn.d["P"][n]) else misto_nar(kn.d["P"][n])
+        if m and m not in M:   # „Lhota“ v údaji, „Lhota u Holic“ na mapě (nebo naopak); Lhotka ani dvě možnosti ne
+            x = [o for o, v in M.items() if na_mape(v) and (re.match(re.escape(o) + r"(?!\w)", m) or
+                 re.match(re.escape(m) + r"(?!\w)", o) or v.get("re") and re.fullmatch(v["re"], m))]
+            m = x[0] if len(x) == 1 else None
+        if m and na_mape(M[m]):
             c = poc.setdefault(m, [0, -i])
             c[0] += 1
     return max(poc, key=lambda m: tuple(poc[m])) if poc else None
@@ -1189,16 +1240,19 @@ def domovy_rodu(kn):
     return out
 
 
+def znami_zemreli(kn):
+    """Předkové, o kterých kniha píše: žijící má v knize jen jméno, neznámý nic."""
+    return [n for n in kn.osoby if stav(kn.d["P"][n]) != "unk" and not zije(kn.d["P"][n])]
+
+
 def body_mapy(kn):
     """Obce na mapě: {obec: lat, lon, gen (počet pokolení), rody, lide}."""
     M, body = kn.d["MISTA"], {}
     hlavy = {kn.kanon(k): k for k in rody(kn)}
-    for n in kn.osoby:
-        if stav(kn.d["P"][n]) == "unk" or zije(kn.d["P"][n]):   # žijící má v knize jen jméno
-            continue
+    for n in znami_zemreli(kn):
         rod = next((hlavy[h] for h in hlavy if n == h or v_strome(n, h)), None)
         for m in obce_osoby(kn, n):
-            if m not in M or "lat" not in M[m]:
+            if not na_mape(M.get(m)):
                 continue
             b = body.setdefault(m, dict(lat=M[m]["lat"], lon=M[m]["lon"], gen=set(), rody=[], lide=0))
             b["gen"].add(kn.rel_gen(n))
@@ -1279,7 +1333,7 @@ def rody_veta(kn):
     sl = []
     for k in kr:
         for n in muzska_linie(kn, kn.kanon(k)):
-            x = povolani(kn.d["P"][n])
+            x = None if zije(kn.d["P"][n]) else povolani(kn.d["P"][n])
             v = t["remesla_sl"].get(x) if x else None
             if v:
                 if v not in sl:
@@ -1621,7 +1675,7 @@ def prouzek(kn, h):
 def mini_portrety(kn, h, lin):
     """Rod bez příběhu: jeden odstavec po mužské linii (kdo, roky, řemeslo) a jeden lidský detail ze SIDE."""
     t, P = kn.t, kn.d["P"]
-    vety, minule, detail = [], None, False
+    vety, minule, detail, blizky = [], None, False, []
     for i, n in enumerate(lin[:4]):
         p = P[n]
         if zije(p) or stav(p) == "unk":
@@ -1631,8 +1685,7 @@ def mini_portrety(kn, h, lin):
         kdo = p["n"] + (f" ({roky})" if roky else "")
         if i:
             kdo = t["jeho_otec" if muz_osoba(kn, lin[i - 1]) else "jeji_otec"].format(kdo=kdo)
-        plne = next((kn.L.cisti(f.strip()).rstrip(".") for f in p.get("f", []) if f.strip()[:1].islower()
-                     and not re.match(r"^(provd|rod\.|roz\.)", f.strip())), None)
+        plne = next((kn.L.cisti(x).rstrip(".") for x in map(cast_remesla, p.get("f", [])) if x), None)
         pv = povolani(p)
         byl = t["byl"] if muz else t["byla"]
         if plne:
@@ -1642,12 +1695,13 @@ def mini_portrety(kn, h, lin):
         minule = pv
         if not detail:
             sd = [x for x in kn.d["SIDE"] if x.get("k") == n and not side_zije(x, P) and x.get("t")]
-            veta = (f'{x_["n"]}: {kn.L.cisti(x_["t"]).rstrip(".")}.' if (x_ := next(iter(sd), None))
-                    else kn.d["BIO"].get(n) or "")   # hned za větou o předkovi a se jménem, ať nepadne na jiného
-            if veta:
+            veta = kn.d["BIO"].get(n) or ""
+            if sd:   # se jménem až na konec, ať další „Jeho otec…“ nepadne na příbuzného
+                blizky, detail = [f'{sd[0]["n"]}: {kn.L.cisti(sd[0]["t"]).rstrip(".")}.'], True
+            elif veta:   # beze jména, proto hned za větou o předkovi
                 vety.append(veta)
                 detail = True
-    return f'<p class="prvni">{inline(" ".join(vety), kn)}</p>' if vety else ""
+    return f'<p class="prvni">{inline(" ".join(vety + blizky), kn)}</p>' if vety else ""
 
 
 def dum_blok(kn, dum, mapa):
@@ -2047,9 +2101,9 @@ def kapitola_doba(kn):
                        f'<div class="kick">{E(t["osa_typ"].get(typ, ""))}</div><h4>{inline(u.get("nadpis", ""), kn)}</h4>'
                        f'<p>{inline(jmena_v_textu(kn, u.get("text", "")), kn)}</p>{cit}{zdr}</div></div>')
         out.append(f'<div class="osa">{"".join(rad)}</div>')
-    obce = set(body_mapy(kn))
+    obce = {m for n in znami_zemreli(kn) for m in obce_osoby(kn, n)}   # text patří i k obci v cizině, která na mapě není
     mista = [(m, x) for m, x in kontext.get("mista", {}).items() if m in obce and x.get("text")]
-    rem_v_knize = {povolani(kn.d["P"][n]) for n in kn.osoby} - {None}
+    rem_v_knize = {povolani(kn.d["P"][n]) for n in znami_zemreli(kn)} - {None}
     rem = [(x.get("nazev", k), x) for k, x in kontext.get("povolani", {}).items()
            if x.get("text") and any(re.search(x.get("vzor", "^$"), r) for r in rem_v_knize)]
     if mista or rem:

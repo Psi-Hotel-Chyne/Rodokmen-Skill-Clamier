@@ -119,3 +119,15 @@ def test_kontrola_warns_about_marks_that_no_longer_fit(projekt):
     for bad in ("{", "[]", '{"%s": {}}' % KEY):
         (projekt / "data" / "pole_zapisu.json").write_text(bad, encoding="utf-8")
         assert len(kontrola()) == 1 and "poškozený" in kontrola()[0]
+
+
+def test_changed_transcription_is_named_until_the_marks_are_saved_again(projekt):
+    assert uloz(projekt, pole()).returncode == 0
+    veta = "přepis se od označení míst na snímku změnil"
+    assert veta not in run(projekt, "kontrola.py").stdout
+    zapis_json(projekt / "data" / "prepisy.json", {KEY: {**PREPIS, "cs": "Josef Novák, syn Jana Nováka z Holic."}})   # slova míst v textu zůstala
+    assert veta in run(projekt, "kontrola.py").stdout
+    d = data(projekt)
+    del d[KEY]["t"]   # místa uložená starší verzí otisk nemají
+    zapis_json(projekt / "data" / "pole_zapisu.json", d)
+    assert veta not in run(projekt, "kontrola.py").stdout

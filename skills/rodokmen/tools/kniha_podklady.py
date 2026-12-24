@@ -94,11 +94,14 @@ def ramec(kn):
 
 
 def relief(kn):
-    if os.path.exists(os.path.join(OUT, "relief.json")):
+    r, stary = ramec(kn), kniha.jload(os.path.join(OUT, "relief.json"), None)
+    if stary:
+        if r and max(abs(a - stary[k]) for a, k in zip(r, ("x0", "y0", "x1", "y1"))) > 0.01:
+            print("  reliéf je pro jiný výřez mapy (přibyla nebo ubyla obec): smaž relief.jpg, relief.json a osm.json "
+                  "v kniha/podklady/ a spusť mě znovu")
         return
     import numpy as np
     from PIL import Image
-    r = ramec(kn)
     if not r:
         return
     x0, y0, x1, y1 = r

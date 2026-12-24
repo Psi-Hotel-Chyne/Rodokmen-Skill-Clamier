@@ -103,3 +103,12 @@ def test_zastav_do_dalsiho_dne(brzda, bezi):
 def test_neverejne_dilo_v_krameriu_neni_odmitnuti(brzda):
     brzda.kontroluj_odpoved("kramerius.nkp.cz", 403, None, "/search/api/v5.0/item/uuid:1/streams/IMG_FULL")
     assert not brzda._nacti(brzda._cesta("kramerius.nkp.cz")).get("stop")
+
+
+@pytest.mark.parametrize("host, zacatek", [("overpass-api.de", b"rodokmen/"), ("archiv.cz", b"Mozilla/5.0 (compatible; rodokmen")])
+def test_jmeno_nastroje(brzda, host, zacatek):   # Overpass jméno s „Mozilla“ odmítá, Porta fontium ho chce
+    spojeni, poslano = brzda.http.client.HTTPConnection(host), []
+    spojeni.sock = type("S", (), {"sendall": lambda self, d: poslano.append(d), "close": lambda self: None})()
+    spojeni.request("GET", "/x", headers={"User-Agent": "jine"})
+    jmena = [r for r in b"".join(poslano).split(b"\r\n") if r.lower().startswith(b"user-agent:")]
+    assert len(jmena) == 1 and jmena[0].split(b": ", 1)[1].startswith(zacatek)

@@ -187,6 +187,10 @@ def znacky_na_snimcich(klice, prepisy):
     """Upozornění na místa v data/pole_zapisu.json (tools/pole_zapisu.py), která už nesedí na zápisy a přepisy."""
     warn = []
     try:
+        from pole_zapisu import otisk_prepisu
+    except ImportError:   # kontrola.py bez nástroje vedle sebe
+        otisk_prepisu = None
+    try:
         for k, m in jload("pole_zapisu.json", {}).items():
             if k not in klice:
                 warn.append(f"data/pole_zapisu.json: zápis {k} není v zaznamy.json – smaž jeho místa, nebo je označ znovu "
@@ -202,6 +206,9 @@ def znacky_na_snimcich(klice, prepisy):
             if chybi:
                 warn.append(f"zápis {k}: místa na snímku nesedí na přepis (v prepisy.json chybí „{chybi[0]}“) – "
                             "označ zápis znovu (tools/pole_zapisu.py)")
+            elif otisk_prepisu and m.get("t") and m["t"] != otisk_prepisu(prepisy[k]):   # „Marie“ může být teď jiná Marie
+                warn.append(f"zápis {k}: přepis se od označení míst na snímku změnil – prohlédni je a ulož znovu "
+                            "(tools/pole_zapisu.py)")
     except (ValueError, KeyError, TypeError, AttributeError):
         warn.append("data/pole_zapisu.json je poškozený nebo má jiný tvar – oprav ho, nebo smaž a místa označ znovu "
                     "(tools/pole_zapisu.py)")

@@ -132,7 +132,7 @@ Formát dat je stejný. Vypněte starý skill, nainstalujte tenhle a otevřete C
 předtím zálohujte (stačí commit v gitu). Přechod z původního skillu vymění web za nový; máte-li v něm vlastní úpravy,
 řekněte to Claudovi předem.
 
-**Aktuální verze: 2.0.3 (24. 12. 2026).** Změny po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
+**Aktuální verze: 2.0.4 (24. 12. 2026).** Změny po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
 
 ## Tři verze vedle sebe
 | Oblast | Původní skill 0.13.1 | Matrika 1.8.0 | Tahle verze |
