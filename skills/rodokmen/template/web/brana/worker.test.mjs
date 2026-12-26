@@ -470,7 +470,7 @@ test('the login page loads only the open files, which are served without the coo
   _reset();
   const e = await env();
   const html = await (await worker.fetch(get('/'), e)).text();
-  const assets = [...html.matchAll(/(?:src="|url\(|rel="(?:icon|apple-touch-icon)" href=")(\/[^")]+)/g)].map((m) => m[1]);
+  const assets = [...html.matchAll(/(?:src="|url\(|rel="(?:icon|apple-touch-icon)" href=")(\/[^")]+)/g)].map((m) => m[1].split('?')[0]);
   assert.ok(assets.includes('/dvere/pohlednice.webp') && assets.includes('/dvere/titul.woff2'), 'postcard and title font on the login page');
   for (const a of assets) assert.ok(OPEN_FILES.has(a), `${a} is not an open file`);
   for (const p of ['/dvere/pohlednice.webp', '/site.webmanifest']) {

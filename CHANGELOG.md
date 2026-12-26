@@ -6,6 +6,12 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 1.12.3 – 26. 12. 2026
+
+**Web: nový znak a ikony** (aktualizuj projekt a web znovu nasaď)
+- Místo rámečku se dvěma linkami má web strom: korunu tvoří vějíř předků a kmen je člověk, od kterého se počítá.
+- Stejný znak je v hlavičce i na ploše telefonu. Karta prohlížeče má jednodušší kresbu, ať je čitelná i malá.
+
 ## 1.12.2 – 26. 12. 2026
 
 **Nové: seznam ke čtení** (aktualizuj projekt)

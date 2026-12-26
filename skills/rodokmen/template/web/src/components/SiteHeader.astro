@@ -9,6 +9,7 @@
 import { NAV, type NavId } from '../lib/nav';
 import { href, otherLangs, useT, LANG_CODE, LANG_NAME, type Lang } from '../i18n';
 import { link } from '../lib/links';
+import Mark from './Mark.astro';
 import { DOPLNIT } from '../lib/site';
 import { siteName } from '../lib/translations';
 
@@ -19,7 +20,7 @@ const others = otherLangs(lang);
 const addHref = link.add(lang, path);
 ---
 <header class="site-header">
-  <a class="wordmark" href={href(lang, '/')}><span class="wm-mark" aria-hidden="true"></span><span class="wm-name">{siteName(lang)}</span></a>
+  <a class="wordmark" href={href(lang, '/')}><span class="wm-mark"><Mark /></span><span class="wm-name">{siteName(lang)}</span></a>
   <nav class="topnav" aria-label={t('nav.label')}>
     {NAV.map((item) => (
       <a href={href(lang, item.path)} aria-current={item.id === nav ? 'page' : undefined}>
@@ -74,10 +75,9 @@ const addHref = link.add(lang, path);
   .wordmark:hover { color: var(--accent); }
   /* A long site name shortens with an ellipsis; the navigation and the utilities keep their width */
   .wm-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
-  /* The mark: a small ruled register entry in a box; oxblood, as vermilion stays reserved for evidence on scans */
-  .wm-mark { position: relative; width: 22px; height: 16px; border: 2px solid var(--accent); border-radius: 2px; flex: none;
-    background: linear-gradient(var(--ink-3), var(--ink-3)) 3px 4px / 12px 1.5px no-repeat,
-                linear-gradient(var(--ink-3), var(--ink-3)) 3px 8.5px / 8px 1.5px no-repeat; }
+  /* The mark (Mark.astro): the ancestor fan as a tree crown; the person it starts from is the gold trunk */
+  .wm-mark { flex: none; display: block; width: 32px; height: 32px; --mark-trunk: #B0893C; }
+  .wm-mark :global(svg) { display: block; width: 100%; height: 100%; }
 
   .topnav { flex: none; display: flex; align-items: stretch; gap: var(--sp-1); height: 100%; }
   .topnav a { position: relative; display: flex; align-items: center; padding-inline: var(--sp-3);

@@ -125,7 +125,7 @@ const TEXT = {
 
 function page(lang, title, body, status) {
   const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="${ROBOTS}"><meta name="theme-color" content="#4A0404"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><title>${esc(title)}</title><style>${STYLE}</style></head><body>${body}</body></html>`;
+<meta name="robots" content="${ROBOTS}"><meta name="theme-color" content="#4A0404"><link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2"><title>${esc(title)}</title><style>${STYLE}</style></head><body>${body}</body></html>`;
   return new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': ROBOTS } });
 }
 
