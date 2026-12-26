@@ -34,8 +34,6 @@ kterou vytisknete třeba babičce. Genealogii ani programování umět nemusíte
 
 Vychází ze skillu [**Rodokmen** Jindřicha Šaršona](https://github.com/sarsonj/rodokmen-skill), [víc o původu](#původ).
 
-Do verze 1.12.4 se tenhle skill jmenoval Rodokmen Matrika. Adresa repozitáře i příkazy zůstávají stejné.
-
 *Na snímcích a videích je vymyšlená rodina Novákových. Je součástí skillu, můžete si ji sami pustit.*
 
 *In English: a Claude Code skill that builds a family tree from Czech and Slovak parish registers and turns it into a private
