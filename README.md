@@ -354,10 +354,7 @@ týdnů. Kdo chce cokoli převzít do svého forku, klidně (MIT), jen prosím s
 
 Chyby a nápady k této verzi: [issues tohoto repozitáře](https://github.com/lunashirley/rodokmen-matrika/issues).
 Issues jsou veřejné, nepište do nich údaje o žijících lidech. Únik soukromých dat hlaste
-soukromě podle [SECURITY.md](SECURITY.md), jak přispět, je v [CONTRIBUTING.md](CONTRIBUTING.md). Obecné poznatky o archivech a čtení matrik ocení
-i autor původního skillu ([jeho issues](https://github.com/sarsonj/rodokmen-skill/issues)).
+soukromě podle [SECURITY.md](SECURITY.md), jak přispět, je v [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
-[MIT](LICENSE): smíte skill volně používat, upravovat a šířit dál, jen zachovejte uvedení autorů. Původní skill
-napsal Jindřich Šaršon; jeho README s historií projektu je
-[v původním repozitáři](https://github.com/sarsonj/rodokmen-skill/blob/main/README.md).
+[MIT](LICENSE): smíte skill volně používat, upravovat a šířit dál, jen zachovejte uvedení autorů.
