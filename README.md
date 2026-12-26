@@ -1,4 +1,4 @@
-<h1 align="center">Rodokmen Matrika</h1>
+<h1 align="center">Po předcích</h1>
 
 <p align="center"><b>Rodokmen z českých a slovenských matrik, rodinný web a tištěná kniha.</b><br>
 Vy znáte rodinu, Claude čte matriky. Skill pro Claude Code, připravený i pro Antigravity a Codex.</p>
@@ -32,6 +32,8 @@ uloží výřez původního zápisu s přepisem a překladem. Z toho pak postav�
 kterou vytisknete třeba babičce. Genealogii ani programování umět nemusíte.
 
 Vychází ze skillu [**Rodokmen** Jindřicha Šaršona](https://github.com/sarsonj/rodokmen-skill), [víc o původu](#původ).
+
+Do verze 1.12.4 se tenhle skill jmenoval Rodokmen Matrika. Adresa repozitáře i příkazy zůstávají stejné.
 
 *Na snímcích a videích je vymyšlená rodina Novákových. Je součástí skillu, můžete si ji sami pustit.*
 
@@ -221,7 +223,7 @@ Co čekat:
 
 </details>
 
-**Aktuální verze: 1.12.4 (26. 12. 2026).** Opravy z původního skillu jsou převzaté po verzi 0.12.5 včetně. Změny
+**Aktuální verze: 1.12.5 (26. 12. 2026).** Opravy z původního skillu jsou převzaté po verzi 0.12.5 včetně. Změny
 po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
 
 ## Jak to probíhá
@@ -316,7 +318,7 @@ Nikam jinam nic neposílají, ani vaše data, ani poznámky.
 </details>
 
 ## Původ
-Matrika je fork skillu [**Rodokmen** od Jindřicha Šaršona](https://github.com/sarsonj/rodokmen-skill) (licence MIT). On
+Po předcích je fork skillu [**Rodokmen** od Jindřicha Šaršona](https://github.com/sarsonj/rodokmen-skill) (licence MIT). On
 vymyslel postup, nástroje pro archivy a první verzi webu; bez jeho práce by tahle verze nevznikla. Výzkumné postupy
 a základ tištěné knihy pocházejí z forku [rodokmen v2](https://github.com/borisbosiak/rodokmen-skill) (borisbosiak, MIT).
 Kdo co napsal, je v [NOTICE](NOTICE).

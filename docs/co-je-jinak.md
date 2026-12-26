@@ -3,7 +3,7 @@
 # Co je jinak než v původním skillu
 
 Základ je pořád Jindřichův: fáze práce od rozhovoru po web, nástroje pro archivy a jejich brzda, výřezy s přepisem
-a překladem, formát dat i stavy jistoty (`doc`, `prob`, `fam`, `mh`). Matrika z něj vyrostla na jednom velkém
+a překladem, formát dat i stavy jistoty (`doc`, `prob`, `fam`, `mh`). Po předcích z něj vyrostl na jednom velkém
 rodokmenu (230 předků, 92 sezení) a změny míří hlavně na tři věci:
 
 - **U velkého stromu se chyby sčítají.** Jeden špatně určený Jan Novák znamená celou větev cizích lidí. Část pravidel
@@ -13,7 +13,7 @@ rodokmenu (230 předků, 92 sezení) a změny míří hlavně na tři věci:
 - **Web je pro příbuzné, kteří genealogii nikdy nedělali.** Proto je postavený znovu kolem příběhů, míst a otázky „kdo
   je to pro mě?“. Pro ty, kdo web neotevřou, je kniha.
 
-| Oblast | Původní skill 0.12.5 | Matrika |
+| Oblast | Původní skill 0.12.5 | Po předcích |
 |---|---|---|
 | Doložený předek | `doc` = přečteno na snímku; pravidlo dvou nezávislých znaků je v metodice | dva znaky jsou podmínkou pro `doc`; hodnotí se i vazba na rodiče |
 | Neúspěšné hledání | v deníku s rozsahem; doklad a orientaci rozlišuje u pomocníků | štítek u každého hledání, hlídá ho `kontrola.py`; devět kontrol, než platí „nenalezeno“ |
@@ -121,7 +121,7 @@ Web i kniha fungují s původními daty; každý nový soubor jen přidá část
 
 ## Web: pět částí místo jedné dlouhé stránky
 Původní web dával všechno na úvodní stránku (příběh, zajímavosti, mapa, rody, vějíř) a k tomu seznamy, karty
-a výzkumný deník. Matrika je postavená jako kniha k prohlížení: **Domů, Strom, Příběhy, Místa a Archiv**, česky,
+a výzkumný deník. Web z Po předcích je postavený jako kniha k prohlížení: **Domů, Strom, Příběhy, Místa a Archiv**, česky,
 slovensky (`/sk/`) a anglicky (`/en/`). Výzkumný deník na web nejde, protože jmenuje i cizí lidi. Návod: `reference/web.md`.
 
 | Část | Co tam je |

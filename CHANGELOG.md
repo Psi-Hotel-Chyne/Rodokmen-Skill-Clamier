@@ -6,6 +6,11 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 1.12.5 – 26. 12. 2026
+
+**Nové jméno: Po předcích**
+- Skill se dřív jmenoval Rodokmen Matrika. Adresa repozitáře, příkazy k instalaci i vaše projekty zůstávají, jak jsou.
+
 ## 1.12.4 – 26. 12. 2026
 
 **Co hledáme: otázky psané pro rodinu** (aktualizuj projekt a web znovu nasaď)
