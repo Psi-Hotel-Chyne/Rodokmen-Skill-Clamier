@@ -11,6 +11,10 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
 **Nové jméno: Po předcích**
 - Skill se dřív jmenoval Rodokmen Matrika. Adresa repozitáře, příkazy k instalaci i vaše projekty zůstávají, jak jsou.
 
+**Hlášení chyb**
+- Únik soukromých dat jde nahlásit soukromě (Security → Report a vulnerability), postup je v `SECURITY.md`.
+- Nové formuláře pro chybu a pro nápad nebo zkušenost s archivem; jak přispět, je v `CONTRIBUTING.md`.
+
 ## 1.12.4 – 26. 12. 2026
 
 **Co hledáme: otázky psané pro rodinu** (aktualizuj projekt a web znovu nasaď)
