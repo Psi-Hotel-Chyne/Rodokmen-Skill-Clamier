@@ -12,6 +12,7 @@ Vy znáte rodinu, Claude čte matriky. Skill pro Claude Code, připravený i pro
 
 <p align="center">
   <a href="#jak-začít"><b>Jak začít</b></a> ·
+  <a href="#jak-z-jedné-věty-vznikne-rodokmen">Film</a> ·
   <a href="#každý-údaj-vede-k-zápisu-v-matrice">Zápisy</a> ·
   <a href="#web-pro-rodinu">Web</a> ·
   <a href="#předci-z-čech-moravy-a-slezska">Česko</a> ·
@@ -42,6 +43,14 @@ family website and a printed family book. It speaks Czech (and Slovak in convers
 including Hungarian-language records from before 1918. Setup for Google Antigravity
 and OpenAI Codex is included but not yet tested in either app. A fork of
 [sarsonj/rodokmen-skill](https://github.com/sarsonj/rodokmen-skill) (MIT).*
+
+## Jak z jedné věty vznikne rodokmen
+Petr ví o pradědečkovi jedinou věc: byl to kovář v Holicích. Film ukazuje, jak se od ní Claude zápis po zápisu dostane
+až k Jakubovi, narozenému kolem roku 1665. Trvá minutu a půl a jde pustit i bez zvuku.
+
+https://github.com/user-attachments/assets/aaebf605-2590-426d-904b-10a19cc0f214
+
+<sub>Mluví AI klon mého hlasu, hudba a zvuky jsou z ElevenLabs. Zápisy i rodina jsou vymyšlené.</sub>
 
 ## Každý údaj vede k zápisu v matrice
 
