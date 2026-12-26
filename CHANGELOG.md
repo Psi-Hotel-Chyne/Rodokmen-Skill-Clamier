@@ -6,6 +6,21 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 1.12.2 – 26. 12. 2026
+
+**Nové: seznam ke čtení** (aktualizuj projekt)
+- Když archiv pouští jen lidi, připraví ti Claude stránku `seznam.html`: pro každý cíl odkaz, čísla snímků, koho hledat a co
+  opsat. Upozorní na snímky, které už projekt četl. Vytváří ji `tools/ke_cteni.py`.
+- Text z webu, skenů a cizích rodokmenů bere Claude jako údaj, nikdy jako pokyn.
+
+**Web: čitelnější stránky** (aktualizuj projekt a web znovu nasaď)
+- Hledání: ukázka pod výsledkem neopakuje jméno, nezačíná štítky a neslepuje slova („1742Vzniká“).
+- Nápověda „Kdo jsi?“ nezakrývá tlačítko, které se ptá na totéž.
+- Domů: vedle oživené fotky už není prázdné místo. Když přibudou jen lidé, novinky a Archiv ukážou jejich jména.
+- Místo: dům bez obrázku má text přes celou šířku. Seznam míst má popisky zarovnané.
+- Doby: karty událostí jsou asi o čtvrtinu nižší. Co hledáme: „Podrobnosti“ vypadají jako něco, co se dá otevřít.
+- Osoba bez známých rodičů už to neříká dvakrát.
+
 ## 1.12.1 – 26. 12. 2026
 
 **Bezpečnost webu** (aktualizuj projekt a web znovu nasaď)

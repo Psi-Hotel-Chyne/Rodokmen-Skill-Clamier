@@ -306,6 +306,9 @@ const relJson = JSON.stringify(addMemRel(relationMap([...lines.map((l) => l.p.sl
         <article class="block h-news">
           <h3>{t('home.added', { date: dayWords(day.date, lang) })}</h3>
           {counts && <p class="h-when muted">{counts}</p>}
+          {thumbs.length === 0 && day.people.length > 0 && (
+            <div class="chips day-ppl">{day.people.slice(0, 6).map((w) => <a class="chip-p" href={link.person(lang, w.slug)} style={lineVars(w.line)}><span class="line-dot" aria-hidden="true"></span>{w.name}</a>)}</div>
+          )}
           {thumbs.length > 0 && (
             <div class="nw-thumbs">
               {thumbs.map((x) => <a href={x.href} class="nw-thumb"><img src={x.src} alt={x.alt} lang={cz} loading="lazy" />{x.clip && <span class="print-play" aria-hidden="true"></span>}</a>)}
@@ -314,6 +317,7 @@ const relJson = JSON.stringify(addMemRel(relationMap([...lines.map((l) => l.p.sl
           <p class="h-act"><a class="more" href={link.news(lang, day.date)}>{t('sub.archive_news')} <span class="arrow" aria-hidden="true"></span></a></p>
         </article>
       )}
+      <div class:list={[{ 'h-mix': clips.length > 0 && cands.length > 0 }]}>
       <div class="h-pair">
         <div class="h-anniv-wrap" data-anniv={JSON.stringify(annivData)} data-words={t('home.days')} data-ago={t('home.ago')}>
           {cands.map((r) => {
@@ -370,6 +374,7 @@ const relJson = JSON.stringify(addMemRel(relationMap([...lines.map((l) => l.p.sl
             ))}
           </article>
         )}
+      </div>
       </div>
     </section>
 

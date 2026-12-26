@@ -40,7 +40,7 @@ const recSrc = (r: RecordEntry) => [kindWord(r), r.when ? dateWords(r.when, lang
         </span>
         <span class="ev-text" lang={r.textLang}>
           <Fragment set:html={r.main} />
-          {r.sub && <span class="ev-sub" set:html={familyText(r.sub)} />}
+          {r.sub && ' '}{r.sub && <span class="ev-sub" set:html={familyText(r.sub)} />}
         </span>
         <span class="ev-src">
           {r.source?.record && (

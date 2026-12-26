@@ -184,6 +184,7 @@ jen bez Doplnit a odkazu pro rodinu.
 | Nástroj (`skills/rodokmen/tools/`) | Co dělá |
 |---|---|
 | `precteno.py` | bez sítě zjistí, jestli projekt daný snímek nebo svazek už četl |
+| `ke_cteni.py` | seznam ke čtení pro člověka: odkazy, čísla snímků a co hledat v archivech, které nástroje nepouštějí |
 | `sdileni.py` | Mapa matrik a index matrik: co už přečetli jiní (autor ondrnovy) |
 | `mezery.py` | mapa mezer: kolik předků známe v každé generaci a čtvrtině stromu, kde chybí rodič |
 | `cintoriny.py`, `pohrebiska.py` | hroby na slovenských hřbitovech; Slovensko má i vlastní návod `reference/slovensko.md` |

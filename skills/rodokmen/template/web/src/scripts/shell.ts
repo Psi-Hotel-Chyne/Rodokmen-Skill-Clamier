@@ -99,8 +99,14 @@ nudge?.addEventListener('click', (e) => {
   if (action === 'later') hideNudge();
 });
 // First visit on this device: shortly after the page settles, or at the first scroll if that comes sooner, so a
-// relative arriving through the family link sees it without scrolling (2026-11-29).
+// relative arriving through the family link sees it without scrolling (2026-11-29). Not where the page itself already
+// asks on the first screen (home): the hint would lie over that very button, so it waits for the next page.
+const asksItself = () => [...document.querySelectorAll('main [data-pick]')].some((b) => {
+  const r = b.getBoundingClientRect();
+  return r.width > 0 && r.top >= 0 && r.bottom <= window.innerHeight;
+});
 if (nudge && !currentViewer() && !store.get('nudge')) whenShown(() => {
+  if (asksItself()) return;
   const show = () => {
     window.removeEventListener('scroll', onScroll);
     clearTimeout(timer);

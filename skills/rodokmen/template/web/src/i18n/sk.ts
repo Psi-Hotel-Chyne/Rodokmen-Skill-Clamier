@@ -142,7 +142,6 @@ export default {
   'person.ancestors': 'Predkovia',
   'person.open_tree': 'Otvoriť v strome',
   'person.not_known': 'zatiaľ nepoznáme',
-  'person.tree_ends': 'Rodičov zatiaľ nepoznáme.',
   'person.open': 'Čo ešte nevieme',
   'person.how': 'Ako to vieme',
   'person.how_doc': 'Hlavné údaje sú doložené zápismi v matrikách.',

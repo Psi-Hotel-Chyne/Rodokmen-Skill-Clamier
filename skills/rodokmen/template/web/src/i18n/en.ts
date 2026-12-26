@@ -144,7 +144,6 @@ export default {
   'person.ancestors': 'Ancestors',
   'person.open_tree': 'Open in the tree',
   'person.not_known': 'not known yet',
-  'person.tree_ends': 'Parents not known yet.',
   'person.open': 'What we do not know yet',
   'person.how': 'How we know',
   'person.how_doc': 'The main facts are confirmed by parish register entries.',

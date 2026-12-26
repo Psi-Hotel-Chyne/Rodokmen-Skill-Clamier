@@ -24,10 +24,10 @@ const GLYPH: Record<BadgeKind, string> = {
 const label = t(`badge.${kind}${long ? '_long' : ''}` as Key);
 const title = t(`badge.${kind}_long` as Key);
 ---
-<button type="button" class:list={['badge', { lg: long }]} data-st={kind === 'land' ? 'doc' : kind} popovertarget={id} style={`anchor-name:--${id}`}>
+<button type="button" data-pagefind-ignore class:list={['badge', { lg: long }]} data-st={kind === 'land' ? 'doc' : kind} popovertarget={id} style={`anchor-name:--${id}`}>
   <svg class="bg" viewBox="0 0 16 12" aria-hidden="true" set:html={GLYPH[kind]} /><span>{label}</span>
 </button>
-<div class="pop" id={id} popover style={`position-anchor:--${id}`} role="dialog" aria-label={title}>
+<div class="pop" id={id} data-pagefind-ignore popover style={`position-anchor:--${id}`} role="dialog" aria-label={title}>
   <button type="button" class="pop-x" popovertarget={id} popovertargetaction="hide" aria-label={t('picker.close')}>×</button>
   <h4>{title}</h4>
   <p>{note || t(`badge.${kind}_text` as Key)}</p>

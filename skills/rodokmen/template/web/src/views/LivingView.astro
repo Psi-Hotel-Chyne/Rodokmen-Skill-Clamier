@@ -82,7 +82,7 @@ const life = late ? lifeOf(slug) : null;
     )}
 
     <section class="sec">
-      {late && <div class="sec-h"><h2>{t('person.next')}</h2></div>}
+      <div class="sec-h"><h2>{t('person.next')}</h2></div>
       <div class="next-steps">
         <a href={link.tree(lang, slug)} data-dir="past"><span class="k">{t('nav.tree')}</span><span class="t">{t('living.tree')}</span></a>
         <a href={link.stories(lang)}><span class="k">{t('next.story')}</span><span class="t">{t('next.story_title')}</span></a>

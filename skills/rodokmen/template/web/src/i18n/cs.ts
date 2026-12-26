@@ -146,7 +146,6 @@ export default {
   'person.ancestors': 'Předci',
   'person.open_tree': 'Otevřít ve stromu',
   'person.not_known': 'zatím neznáme',
-  'person.tree_ends': 'Rodiče zatím neznáme.',
   'person.open': 'Co ještě nevíme',
   'person.how': 'Jak to víme',
   'person.how_doc': 'Hlavní údaje jsou doložené zápisy v matrikách.',

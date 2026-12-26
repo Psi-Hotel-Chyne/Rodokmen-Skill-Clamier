@@ -116,8 +116,8 @@
 .mista .m-vlist li { display: flex; }
 .mista .m-vlist a { width: 100%; text-align: left; font: inherit; background: none; border: 0; border-top: 1px solid var(--rule); padding: var(--sp-3) var(--sp-1); display: flow-root; cursor: pointer; color: var(--ink); min-height: var(--target); transition: background-color var(--dur-hover) var(--ease-enter); }
 .mista .m-vlist a:hover, .mista .m-vlist a.is-on { background: var(--sunk); }
-/* the picture floats, so the lead sentence runs on under it at full width on a phone */
-.mista .m-v-ph { float: left; width: 4rem; height: 4rem; margin: 2px var(--sp-3) var(--sp-1) 0; border-radius: var(--r-1); overflow: hidden; background: var(--sunk); }
+/* the picture floats beside the name; the lead sentence starts under it, at full width on a phone */
+.mista .m-v-ph { float: left; width: 3.25rem; height: 3.25rem; margin: 2px var(--sp-3) 0 0; border-radius: var(--r-1); overflow: hidden; background: var(--sunk); }
 .mista .m-v-ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .mista .m-v-ph.is-map img { transform: scale(2.4); }
 .mista .m-v-body { display: block; }
@@ -128,7 +128,7 @@
 .mista .m-v-bar i { display: block; min-width: 2px; }
 .mista .m-v-lines { display: flex; margin-top: 3px; flex-wrap: wrap; gap: 0 var(--sp-3); font-size: var(--fs-meta); color: var(--ink-2); }
 .mista .m-v-lines i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
-.mista .m-v-lead { display: block; margin-top: var(--sp-1); font: 400 var(--fs-small)/1.45 var(--font-serif); color: var(--ink-2); }
+.mista .m-v-lead { display: block; clear: left; padding-top: var(--sp-1); font: 400 var(--fs-small)/1.45 var(--font-serif); color: var(--ink-2); }
 .mista .m-p-lead { margin: var(--sp-2) 0 0; font: 400 var(--fs-small)/1.5 var(--font-serif); color: var(--ink-2); }
 
 .mista .m-p-head { position: relative; padding-right: 44px; }

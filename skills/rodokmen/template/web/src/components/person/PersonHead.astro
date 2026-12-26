@@ -69,7 +69,7 @@ const probWhy = (p as typeof p & { proc?: string }).proc;
   )}
   {altName && <p class="ph-alt" lang={p.nameNote && !p.knownAs ? dataLang : undefined}>{altName}</p>}
   <p class="ph-life num">{lifeText}{ageText && <span class="ph-age">, {ageText}</span>}</p>
-  <p class="ph-ev">
+  <p class="ph-ev" data-pagefind-ignore>
     {p.st !== 'doc' && <Badge kind={p.st} lang={lang} long note={probWhy} />}
     {recs.length > 0 && (card
       ? <span class="muted">{t.n('n.records', recs.length)}</span>

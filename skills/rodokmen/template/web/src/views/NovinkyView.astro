@@ -155,7 +155,7 @@ const status = (st: string) => t(`news.st_${st}` as Key);
               {d.changes.length > 0 && (() => {
                 const row = (c: (typeof d.changes)[number]) => c.field === 'name'
                   ? <li><span lang={cz}>{c.from}</span> → <a href={link.person(lang, c.slug)} lang={cz}>{c.to}</a><span class="nv-m num">{yearsOf(who(c.slug)!, lang)}</span></li>
-                  : <li><a href={link.person(lang, c.slug)}>{who(c.slug)!.name}</a>: {status(c.from)} → {status(c.to)}</li>;
+                  : <li><a href={link.person(lang, c.slug)}>{who(c.slug)!.name}</a><span class="nv-m">{status(c.from)} → {status(c.to)}</span></li>;
                 return (
                   <section class="nv-g">
                     <h3>{t('news.changes')}</h3>
