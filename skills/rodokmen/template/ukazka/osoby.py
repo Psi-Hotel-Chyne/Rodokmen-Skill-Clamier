@@ -283,10 +283,14 @@ SIDE = [
 ]
 
 ISSUES = [
- ("Odkud přišel kovář Jakub Novák do Ostřetína? Jeho křest je starší než ostřetínské matriky.", "Otevřené: jeho křest je starší než ostřetínské matriky (1690); zkusit soupis poddaných 1651 a berní rulu."),
- ("Kdo byl tatínek Rozálie Křížové? V matrice je jen jméno její maminky.", "Otevřené: v matrice Proseče je zapsána jako nemanželská, otec neuveden ani dodatečně."),
- ("Kdy se přesně narodil Václav Hrubý? Známe jen jeho věk ze zápisu o úmrtí.", "Hypotéza: podle věku v zápisu úmrtí 1841; ve Vysokém Mýtě 1839–1843 zatím nenalezen."),
- ("Mleli Kučerovi ve Slatiňanech už před rokem 1773? Starší gruntovní knihy zatím nikdo neprošel.", "Otevřené: gruntovní knihy panství Slatiňany (SOA Zámrsk) – do archivu."),
+ ("Odkud přišel kovář Jakub Novák do Ostřetína? Jeho křest je starší než ostřetínské matriky.", "Otevřené: jeho křest je starší než ostřetínské matriky (1690); zkusit soupis poddaných 1651 a berní rulu.",
+  "Jakub byl kovář v Ostřetíně a v roce 1691 se oženil v Býšti. Když v roce 1729 zemřel, zapsali mu asi 64 let, takže se narodil kolem roku 1665. Ostřetínské matriky ale začínají až v roce 1690. Napovědět může soupis poddaných z roku 1651 nebo berní rula, pokud v nich bude kovář Novák."),
+ ("Kdo byl tatínek Rozálie Křížové? V matrice je jen jméno její maminky.", "Otevřené: v matrice Proseče je zapsána jako nemanželská, otec neuveden ani dodatečně.",
+  "Rozálie se narodila v červnu 1879 v Proseči svobodné mamince. Jméno otce farář do matriky nezapsal a nikdo ho nedoplnil ani později. Jestli se o něm v rodině něco povídalo, napište nám to."),
+ ("Kdy se přesně narodil Václav Hrubý? Známe jen jeho věk ze zápisu o úmrtí.", "Hypotéza: podle věku v zápisu úmrtí 1841; ve Vysokém Mýtě 1839–1843 zatím nenalezen.",
+  "Václavův křest jsme zatím nenašli. Rok 1841 je dopočítaný z věku, který mu zapsali při úmrtí v roce 1905, a ten nemusel být přesný. Ve Vysokém Mýtě jsme prošli roky 1839 až 1843, dál zkusíme okolní farnosti."),
+ ("Mleli Kučerovi ve Slatiňanech už před rokem 1773? Starší gruntovní knihy zatím nikdo neprošel.", "Otevřené: gruntovní knihy panství Slatiňany (SOA Zámrsk) – do archivu.",
+  "Mlýn v domě č. 5 držela rodina pět generací. Nejstarší mlynář, kterého známe, je Václav Kučera, narozený ve mlýně v lednu 1773. Kdo tam mlel před ním, by řekly gruntovní knihy slatiňanského panství. Na internetu nejsou, musí se za nimi do archivu v Zámrsku."),
 ]
 
 HYPOTEZY = [

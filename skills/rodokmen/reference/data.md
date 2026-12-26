@@ -53,6 +53,10 @@ P = {
   `SIDE` je na webu: nedoloženou rodinu nech v deníku, do `SIDE` ji dej jen se souhlasem uživatele a výslovně jako stopu.
 - `ISSUES` – dvojice `("Otázka", "Vyřešeno D. M. RRRR: … / Hypotéza: … / Otevřené: …")` → stránka „Co hledáme“ (vyřešené
   zůstanou ve sbaleném bloku, nejnovější nahoře; datum u „Vyřešeno“ ukáže, kdy).
+  Otevřené otázce přidej třetí položku, **text pro rodinu**: `("Otázka", "Otevřené: … (52), sn. 214 …", "Jan se narodil…")`. Web pak
+  ukáže ji a pracovní stav zůstane jen v datech (odkazy na osoby se hledají dál podle něj). Piš 3–8 vět běžnou češtinou: co víme,
+  co si odporuje, k čemu se kloníme a co to rozhodne. Bez čísel osob, snímků a zkratek; jistotu nech stejnou jako v pracovním
+  stavu. Když se stav změní, přepiš i text. U vyřešené otázky web ukáže vždy druhou položku, ta tedy musí být srozumitelná sama.
   Jde na web – nepiš sem citlivé věci (příčiny úmrtí, rodinné spory) bez souhlasu.
 - `HYPOTEZY` – `dict(rod=8, nadpis="…", text="…", polozky=[("jméno", "text")], zaznamy=[klíče])` → stránka rodu.
 - `SAME = {350: 140}` – předek, který je v rodokmenu dvakrát (alias → hlavní číslo; alias v `P` může mít `f=["TÁŽ OSOBA jako 140"]`).

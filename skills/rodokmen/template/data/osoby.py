@@ -31,9 +31,11 @@ LINES = {
 SIDE = [
 ]
 
-# Rozpory a otevřené otázky (na web do „Co hledáme“) jako dvojice (otázka, odpověď). Odpověď začněte
-# „Vyřešeno: …“ (na webu se skryje), „Hypotéza: …“ nebo „Otevřené: …“. Jde na web – nic citlivého.
-# ("Kdy se narodil Jan Novák?", "Otevřené: rodina říká 1850, v Holicích 1848–1852 nenalezen.")
+# Rozpory a otevřené otázky (na web do „Co hledáme“): (otázka, pracovní stav, text pro rodinu). Stav začněte
+# „Vyřešeno: …“ (na webu se skryje), „Hypotéza: …“ nebo „Otevřené: …“. Třetí položka je nepovinná: běžná čeština,
+# kterou web u otevřené otázky ukáže místo stavu. Jde na web – nic citlivého.
+# ("Kdy se narodil Jan Novák?", "Otevřené: rodina říká 1850, v Holicích 1848–1852 nenalezen.",
+#  "V rodině se říká, že se Jan narodil v roce 1850. V holických matrikách kolem toho roku ale jeho křest není.")
 ISSUES = [
 ]
 

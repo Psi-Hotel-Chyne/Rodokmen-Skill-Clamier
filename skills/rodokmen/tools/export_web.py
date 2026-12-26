@@ -580,6 +580,11 @@ def memories(slugs, living):
     return out
 
 
+def issue_text(i):
+    """Text otázky na web: třetí položka (psaná pro rodinu), jinak pracovní stav. Vyřešená otázka ukazuje vždy odpověď."""
+    return i[2] if len(i) == 3 and i[2].strip() and not i[1].startswith("Vyřešeno") else i[1]
+
+
 def main():
     ns = load_people()
     P, LINES, SIDE, ISSUES, ZIJICI = ns["P"], ns["LINES"], ns["SIDE"], ns["ISSUES"], ns["ZIJICI"]
@@ -751,13 +756,15 @@ def main():
     site = dict(config=public_cfg, places=places, root=slugs[1], aliases={a: slugs[a] for a in SAME}, people=people,
                 families=families, records=records, lines=lines,
                 living=living, relationWords=relation_words, dnes=dict(branches=dnes_branches), siblings=sib_cards, memories=memories(slugs, living), context=context(),
-                issues=[dict(title=i, text="") if isinstance(i, str) else dict(title=i[0], text=i[1]) for i in ISSUES
-                        if isinstance(i, str) or (isinstance(i, (tuple, list)) and len(i) == 2)],   # jiné hlásí kontrola.py
+                issues=[dict(title=i, text="") if isinstance(i, str) else dict(title=i[0], text=issue_text(i), note=i[1]) for i in ISSUES
+                        if isinstance(i, str) or (isinstance(i, (tuple, list)) and len(i) in (2, 3))],   # jiné hlásí kontrola.py
                 stats=stats, hypotheses=hypotheses,
                 docs=[dict(img=d["img"], caption=d.get("popis", ""), people=[slugs[k] for k in d.get("osoby", []) if k in slugs],
                            **({"houses": d["domy"]} if d.get("domy") else {}))   # fotka domu: i na jeho kartě
                       for d in docs_cfg if os.path.exists(os.path.join(VYREZY, d["img"] + ".jpg"))])
     enrich_for_new_web(site, P, slugs, SAME, ZIJICI, recs)
+    for i in site["issues"]:   # pracovní stav na web nesmí, ani když rozšířený export spadl
+        i.pop("note", None)
     add_dates(site, slugs)
 
     write(os.path.join(WEB, "src", "data", "site.json"), json.dumps(scrub(site), ensure_ascii=False, indent=1))
