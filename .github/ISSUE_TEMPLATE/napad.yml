@@ -1,0 +1,11 @@
+name: Nápad nebo zkušenost s archivem
+description: Co by šlo líp, nový pramen, změna na portálu archivu
+labels: [enhancement]
+body:
+  - type: textarea
+    id: napad
+    attributes: {label: O co jde, description: "U archivu přidejte odkaz a datum, kdy jste to zkoušeli. Údaje žijících lidí sem nepište."}
+    validations: {required: true}
+  - type: textarea
+    id: proc
+    attributes: {label: K čemu by to bylo dobré}

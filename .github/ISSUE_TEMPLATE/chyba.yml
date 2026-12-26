@@ -1,0 +1,23 @@
+name: Něco nefunguje
+description: Chyba v nástrojích, na webu, v knize nebo v návodech
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**Tohle uvidí celý internet.** Nepište sem jména ani údaje žijících lidí. Únik soukromých dat hlaste přes Security → Report a vulnerability."
+  - type: textarea
+    id: co
+    attributes: {label: Co se stalo, description: "Co jste chtěli udělat, co se stalo a co jste čekali. Hlášku zkopírujte celou."}
+    validations: {required: true}
+  - type: input
+    id: verze
+    attributes: {label: Verze, description: "Soubor VERZE, nebo se zeptejte Clauda: „Jakou mám verzi skillu?“", placeholder: "1.12.5"}
+  - type: input
+    id: system
+    attributes: {label: Počítač a program, placeholder: "Windows 11, Claude Code v aplikaci"}
+  - type: checkboxes
+    id: soukromi
+    attributes:
+      label: Soukromí
+      options:
+        - {label: "V textu ani na obrázcích nejsou údaje žijících lidí.", required: true}
