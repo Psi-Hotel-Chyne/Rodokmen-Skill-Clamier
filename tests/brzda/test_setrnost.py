@@ -137,7 +137,7 @@ def test_neverejne_dilo_v_krameriu_neni_odmitnuti(brzda):
     assert not brzda._nacti(brzda._cesta("kramerius.nkp.cz")).get("stop")
 
 
-# --- 2.0.5: souběh, poškozený stav, hodiny ---
+# --- souběh, poškozený stav, hodiny ---
 WEB = "https://archiv.cz/hledej"
 GENETEKA = "https://geneteka.genealodzy.pl/api/getAct.php?w=01mz"
 
@@ -251,7 +251,7 @@ def test_vracene_hodiny_nezpusobi_rok_cekani(brzda, web, adresa, pauza):
 def test_vracene_hodiny_neprodlouzi_stopku(brzda):
     with pytest.raises(brzda.Zastaveno):
         brzda.zastav("archiv.cz", "HTTP 429")
-    brzda.cas[0] -= 12 * 3600
+    brzda.cas[0] -= 365 * 86400
     with pytest.raises(brzda.Zastaveno):
         brzda.pockej(WEB)
     assert brzda._nacti(brzda._cesta("archiv.cz"))["stop"] - brzda.cas[0] == pytest.approx(brzda.STOPKA)
@@ -259,7 +259,7 @@ def test_vracene_hodiny_neprodlouzi_stopku(brzda):
 
 @pytest.mark.parametrize("posun", [86400, 7 * 3600, -12 * 3600])
 def test_posunute_hodiny_nezmeni_delku_stopky(brzda, monkeypatch, posun):
-    """Mutace: _nacti bez _srovnej_hodiny; bez ted[0] == z[0]; posun s opačným znaménkem."""
+    """Mutace: _nacti bez _srovnej_hodiny; bez start == z[0]; posun s opačným znaménkem."""
     bezi, start = [100.0], ["a"]
     monkeypatch.setattr(brzda, "_hodiny", lambda: [start[0], bezi[0], brzda.cas[0]])
     with pytest.raises(brzda.Zastaveno):
@@ -280,6 +280,39 @@ def test_po_restartu_plati_cas_stopky(brzda, monkeypatch):
     monkeypatch.setattr(brzda, "_hodiny", lambda: ["b", 900.0, brzda.cas[0]])
     brzda.cas[0] += 86400
     brzda.pockej(WEB)
+
+
+@pytest.mark.parametrize("zmena", [
+    {"hodiny": ["a", 100, 1e20, RANO + 1800]}, {"hodiny": ["a", 10 ** 400, RANO, RANO + 1800]}, {"hodiny": ["a", "x", RANO, 0]},
+    {"stop": RANO + 7200}])   # poslední: novou stopku zapsala starší verze brzdy a záznam hodin nechala
+def test_zaznam_hodin_ktery_nesedi_se_nepouzije(brzda, monkeypatch, zmena):
+    """Mutace: bez z[3] == stop; bez meze 400 dní."""
+    monkeypatch.setattr(brzda, "_hodiny", lambda: ["a", 100.0, brzda.cas[0]])
+    with pytest.raises(brzda.Zastaveno):
+        brzda.zastav("archiv.cz", "HTTP 429")
+    st = brzda._nacti(brzda._cesta("archiv.cz")) | zmena
+    zapis_stav(brzda, st)
+    brzda.cas[0] += 600   # hodiny se posunuly, sekundy od spuštění ne
+    assert brzda._nacti(brzda._cesta("archiv.cz"))["stop"] == st["stop"]
+    with pytest.raises(brzda.Zastaveno):
+        brzda.pockej(WEB)
+
+
+def test_bez_hodin_ktere_bezi_i_ve_spanku_plati_cas(brzda, monkeypatch):
+    """Mutace: _hodiny bez except OSError; místo CLOCK_BOOTTIME stačí CLOCK_MONOTONIC."""
+    def nejde(*a):
+        raise OSError(22, "Invalid argument")
+    with monkeypatch.context() as m:
+        m.setattr(brzda.os, "name", "posix")
+        m.setattr(brzda.sys, "platform", "linux")
+        m.setattr(brzda.time, "clock_gettime", nejde, raising=False)
+        m.setattr(brzda.time, "CLOCK_BOOTTIME", 7, raising=False)
+        jadro_nedovoli = brzda.skutecne_hodiny()
+        m.setattr(brzda.time, "clock_gettime", lambda *a: 5.0)
+        m.setattr(brzda.time, "CLOCK_MONOTONIC", 1, raising=False)
+        m.delattr(brzda.time, "CLOCK_BOOTTIME")
+        bez_boottime = brzda.skutecne_hodiny()
+    assert jadro_nedovoli == bez_boottime == ("", 0, RANO)
 
 
 def test_skutecne_hodiny(brzda):
@@ -367,3 +400,35 @@ def test_zminka_o_brzde_nevyjme_cely_prikaz(brzda, prikaz, jde):
     else:
         with pytest.raises(SystemExit):
             brzda._hlidej_shell(prikaz)
+
+
+@pytest.mark.parametrize("kod, vystup", [
+    ("try:\n    import httpx\nexcept ImportError:\n    print('jinak')", "jinak"), ("import aiohttp", "")])
+def test_nehlidana_knihovna_je_jako_nenainstalovana(tmp_path, kod, vystup):
+    r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(TOOLS, "slusne.py"), "-c", kod],
+                       capture_output=True, encoding="utf-8", env={**os.environ, "SLUSNE_STAV": str(tmp_path)})
+    assert r.stdout.strip() == vystup and (r.returncode == 0) == bool(vystup)
+    assert vystup or "brzda neuhlídá" in r.stderr
+
+
+def test_kratce_spatne_hodiny_stopku_nesmazou(brzda):
+    with pytest.raises(brzda.Zastaveno):
+        brzda.zastav("archiv.cz", "HTTP 429")
+    for posun in (-3600, 3660):   # hodiny o hodinu zpět, pak srovnané: stopka z devíti hodin pořád platí
+        brzda.cas[0] += posun
+        with pytest.raises(brzda.Zastaveno):
+            brzda.pockej(WEB)
+
+
+def test_posledni_kontrola_stopky_neceka_na_zamek(brzda, monkeypatch):
+    """Čekání na zámek těsně před odesláním dotazy zdrželo a pod zátěží pak odešly naráz."""
+    with pytest.raises(brzda.Zastaveno):
+        brzda.zastav("archiv.cz", "HTTP 429")
+    monkeypatch.setattr(brzda, "_Zamek", lambda path: pytest.fail("kontrola čeká na zámek"))
+    kontroly = (lambda: brzda._over_stopku("archiv.cz"), lambda: brzda._pred_odeslanim("archiv.cz", True))
+    for kontrola in kontroly:
+        with pytest.raises(brzda.Zastaveno):
+            kontrola()
+    brzda.cas[0] += brzda.STOPKA + 1
+    for kontrola in kontroly:
+        kontrola()

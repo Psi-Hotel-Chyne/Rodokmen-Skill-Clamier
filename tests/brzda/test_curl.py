@@ -82,6 +82,8 @@ over("-q je první, aby curl nečetl .curlrc", v[0][0] == "-q", str(v))
 for a in (["-sSLo", "x.jpg"], ["--location"], ["--location-trusted"], ["--locat"], ["--follow"]):
     k, out, err, v = curl(*a, "https://img.example.cz/x.jpg")
     over(f"přesměrování mimo brzdu odmítne ({a[0]})", k == 2 and not v and "redirect_url" in err, f"kód {k}")
+k, out, err, v = curl("-sSL", "https://github.com/x/y/archive/main.zip")
+over("-L na web bez brzdy projde (GitHub přesměrovává běžně)", k == 0 and len(v) == 1, f"kód {k}")
 k, out, err, v = curl("-s", "--local-port", "4000", "https://img.example.cz/x.jpg")
 over("--local-port není --location", k == 0 and len(v) == 1, f"kód {k}")
 k, out, err, v = curl("-s", "-oimg", "https://img.example.cz/[1-3].jpg")

@@ -205,7 +205,7 @@ Archivy blokují IP adresu po sérii rychlých dotazů (MZA i celou síť na hod
 nezpůsobují nástroje, ale rychlé dočasné skripty a smyčky `curl`. Nástroje v `tools/` mají brzdu samy: společný limit
 pro každý web pro všechny procesy na počítači.
 - **Síť jen přes brzdu, i u pomocníků:** vlastní skript `python3 -I tools/slusne.py pracovni/x.py …`, curl
-  `python3 -I tools/slusne.py curl …` (jedna adresa na příkaz, bez `-L`), shellový skript `python3 -I tools/slusne.py bash pracovni/x.sh`.
+  `python3 -I tools/slusne.py curl …` (jedna adresa na příkaz, u archivů bez `-L`), shellový skript `python3 -I tools/slusne.py bash pracovni/x.sh`.
   Přímé `curl`/`wget` má projekt zakázané (`.claude/settings.json`; Codex a Antigravity mají hlídač sítě, reference/jine_nastroje.md); i místní náhled webu zkoušej přes `slusne.py curl`.
 - **Hláška „slusne: … je zastavený“ (kód 3)** = archiv dal najevo, že ho zatěžujeme (429/503/403, stránka
   „zablokováno“, spojení odmítnuto). Nezkoušej to znovu, neobcházej to (jiný nástroj, prohlížeč, jiná síť, VPN,
