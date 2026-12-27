@@ -21,6 +21,7 @@ import { hasMap } from '../lib/house-map';
 import { who } from '../lib/people';
 import { esc, memoryQuote, plainHtml, sentences } from '../lib/plain';
 import { familyText } from '../lib/clean';
+import { safeUrl } from '../lib/safe-url';
 import { eventIn, localized, storyMarkdown } from '../lib/translations';
 import { useT, type Lang } from '../i18n';
 import dnes from '../data/dnes_domy.json';   // today's aerial photo per house, aligned to the map crop (tools/dnes_domy.py)
@@ -228,7 +229,7 @@ const era = era0 ? eraIn(era0, lang) : null;
                       </div>
                     </>
                   )}
-                  {h.mapa?.zdroj && <p class="house-src"><span>{t('misto.source')}:</span> <span lang={cz}>{h.mapa.zdroj}</span>{h.mapa.odkaz && <> · <a href={h.mapa.odkaz} rel="noopener noreferrer">{new URL(h.mapa.odkaz).hostname}</a></>}</p>}
+                  {h.mapa?.zdroj && <p class="house-src"><span>{t('misto.source')}:</span> <span lang={cz}>{h.mapa.zdroj}</span>{safeUrl(h.mapa.odkaz) && <> · <a href={h.mapa.odkaz} rel="noopener noreferrer">{new URL(h.mapa.odkaz).hostname}</a></>}</p>}
                   {h.majitele?.zdroj && <p class="house-src"><span>{t('misto.owners_source')}:</span> <span lang={cz}>{h.majitele.zdroj}</span></p>}
                 </div>
               </article>

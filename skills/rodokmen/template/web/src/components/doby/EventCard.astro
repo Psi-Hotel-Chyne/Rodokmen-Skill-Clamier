@@ -5,6 +5,7 @@
 import type { EraEvent } from '../../lib/eras';
 import { refHtml } from '../../lib/time-data';
 import { dateWords } from '../../lib/dates';
+import { safeUrl } from '../../lib/safe-url';
 import { eventIn } from '../../lib/translations';
 import { useT, type Key, type Lang } from '../../i18n';
 
@@ -25,7 +26,7 @@ const src = e.zdroj && !(e.obrazek && e.obrazek_popis?.startsWith(e.zdroj)) ? e.
       <p set:html={refHtml(e.text, lang, e.date)} />
       {e.citat && <blockquote lang={e.citat_jazyk ?? czData}>{e.citat}</blockquote>}
       {e.dnes && <p>{e.dnes}</p>}
-      {e.obrazek && (
+      {safeUrl(e.obrazek) && (
         <figure class="ev-img">
           <a href={e.obrazek}><img src={e.obrazek} alt={e.nadpis} loading="lazy" decoding="async" /></a>
           {e.obrazek_popis && <figcaption lang={czData}>{e.obrazek_popis}</figcaption>}

@@ -104,12 +104,16 @@ def history(root, today=None):
             with open(f, encoding="utf-8") as fh:
                 vs.append((max(today, vs[-1][0]) if vs else today, p, fh.read()))
     first = {k: {} for k in KINDS}
+    odmitnuto = 0
     eod = {}   # den → osoby a žijící podle poslední verze osoby.py toho dne
     for day, path, text in vs:
         if text is None:
             continue
         try:
             found = items(path, text)
+        except osoby_data.NeniData:
+            odmitnuto += 1
+            continue
         except Exception:   # noqa: BLE001 – rozbitá verze v historii: další verze ji dožene
             continue
         for kind, ids in found.items():
@@ -117,6 +121,8 @@ def history(root, today=None):
                 first[kind].setdefault(i, day)
         if path.endswith(".py"):
             eod[day] = found
+    if odmitnuto:
+        print(f"POZOR: {odmitnuto} starších verzí osoby.py v historii gitu obsahuje kód a přeskočily se; dny v „Co přibylo“ můžou být pozdější.")
     changes, last = [], {}
     for day in sorted(eod):
         for kind in ("people", "living"):

@@ -3,15 +3,15 @@
 osoby.py je zapsaný v Pythonu a vkládá se do něj i text od rodiny a z cizích stromů. Kdyby se s ním dovnitř dostal kód,
 nástroje by ho dřív spustily. Tady se každý řádek nejdřív porovná se seznamem povolených tvarů a jiný soubor se odmítne
 s číslem řádku. Povolené: přiřazení (P = {…}, P[8] = dict(…), SIDE += […]), texty, čísla, seznamy, slovníky, dict(…)
-a úpravy hotových seznamů a slovníků (.append, .extend, .insert, .update).
+a úpravy hotových seznamů a slovníků (.append, .extend, .insert, .update, .setdefault, del P[8]).
 
   import osoby_data; ns = osoby_data.nacti(text)   nebo   osoby_data.soubor(cesta)
 """
 import ast
 
-UPRAVY = {"append", "extend", "insert", "update"}
+UPRAVY = {"append", "extend", "insert", "update", "setdefault"}
 HODNOTY = (ast.Constant, ast.List, ast.Tuple, ast.Dict, ast.Set, ast.Subscript, ast.Starred, ast.keyword,
-           ast.Load, ast.Store, ast.Add, ast.BitOr, ast.USub)
+           ast.Load, ast.Store, ast.Del, ast.Add, ast.BitOr, ast.USub)
 
 
 class NeniData(ValueError):
@@ -57,6 +57,9 @@ def _prikaz(uzel, jmeno):
     elif isinstance(uzel, ast.AugAssign) and isinstance(uzel.op, (ast.Add, ast.BitOr)):
         _cil(uzel.target, jmeno)
         _hodnota(uzel.value, jmeno)
+    elif isinstance(uzel, ast.Delete):
+        for t in uzel.targets:
+            _cil(t, jmeno)
     elif isinstance(uzel, ast.Expr) and isinstance(uzel.value, ast.Constant):
         pass   # úvodní popis souboru
     elif isinstance(uzel, ast.Expr) and isinstance(uzel.value, ast.Call) and isinstance(uzel.value.func, ast.Attribute) \
