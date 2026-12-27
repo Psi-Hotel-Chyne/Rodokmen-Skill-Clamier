@@ -246,6 +246,15 @@ def test_vracene_hodiny_nezpusobi_rok_cekani(brzda, web, adresa, pauza):
     assert sum(brzda.cekani) == pytest.approx(pauza)
 
 
+def test_vracene_hodiny_neprodlouzi_stopku(brzda):
+    with pytest.raises(brzda.Zastaveno):
+        brzda.zastav("archiv.cz", "HTTP 429")
+    brzda.cas[0] -= 12 * 3600
+    with pytest.raises(brzda.Zastaveno):
+        brzda.pockej(WEB)
+    assert brzda._nacti(brzda._cesta("archiv.cz"))["stop"] - brzda.cas[0] == pytest.approx(brzda.STOPKA)
+
+
 def test_predbihani_ma_konec(brzda, monkeypatch):
     brzda.pockej(GENETEKA)
 
@@ -274,7 +283,7 @@ def test_zamek_se_nezkousi_donekonecna(brzda, monkeypatch, chyba):
     assert not brzda._Zamek._vlakna.locked()
 
 
-@pytest.mark.parametrize("adresa, obrazek", [("/search?q=foo.jpg", False), ("/a?dir=/iiif/", False), ("/t/1_2.jpg?v=3", True),
+@pytest.mark.parametrize("adresa, obrazek", [("/search?q=foo.jpg", False), ("/search#help?zoomify=1", False), ("/a?dir=/iiif/", False), ("/t/1_2.jpg?v=3", True),
                                              ("/fcgi-bin/iipsrv.fcgi?IIIF=a", True), ("/get?f=/isrv8.cgi", True)])
 def test_druh_dotazu_urcuje_cesta(brzda, adresa, obrazek):
     assert brzda.je_obrazek("https://archiv.cz" + adresa) == obrazek

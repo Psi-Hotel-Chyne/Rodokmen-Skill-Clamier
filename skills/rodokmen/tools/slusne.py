@@ -180,8 +180,8 @@ def _skupina(host):
 
 def je_obrazek(url):
     """Rozhoduje cesta: „/search?q=foto.jpg“ je hledání, ne obrázek, a má pauzu stránky."""
-    cesta = re.split(r"[?#]", url or "", maxsplit=1)[0]
-    return bool(OBRAZEK_RE.search(cesta) or OBRAZEK_DOTAZ.search((url or "")[len(cesta):]))
+    cesta, otaznik, dotaz = (url or "").partition("#")[0].partition("?")   # část za # na server neodchází
+    return bool(OBRAZEK_RE.search(cesta) or OBRAZEK_DOTAZ.search(otaznik + dotaz))
 
 
 class _Zamek:
@@ -355,7 +355,11 @@ def _stav_webu(skupina, path):
     except StavPoskozen as e:
         _ohlas(skupina, {}, _hlaska_poskozeni(skupina, path, e))
         raise Zastaveno(KOD) from None
-    if st.get("stop", 0) > time.time():
+    ted, vznik = time.time(), max(st.get("odmitnuti") or [0])
+    if st.get("stop", 0) > ted and vznik > ted:   # hodiny počítače se vrátily: stopka nemá trvat déle, než byla uložená
+        st.update(stop=st["stop"] - (vznik - ted), odmitnuti=[t - (vznik - ted) for t in st["odmitnuti"]])
+        _uloz(path, st, jiste=True)
+    if st.get("stop", 0) > ted:
         _ohlas(skupina, st)
         raise Zastaveno(KOD)
     return st
