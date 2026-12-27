@@ -421,8 +421,24 @@ def coord(v, pos, neg):
 
 # ---------- soukromí ----------
 
+# „Žijící – údaje jen základní.“ na začátku poznámky, nebo „… Žijící v Brně.“ jako další věta; „Žijící potomci v USA“ osobu neoznačí
+ZIJICI = re.compile(r"(?i:^\W*žij[íú]c)|(?<=[.;:(!?,–\n-])\W*Žij[íú]c\w*(?!\w|\s+(?:potomc|potomk|příbuzní|sourozenc|dět|synov|dcery|vnuci|vnučky|vnuk\w*i|pravnu|členov|bratři|sestry|nositel))")
+
+
 def oznacen_zijici(p):
-    return bool(re.search(r"Žij[íú]c", (p.get("note") or "") + " " + (p.get("y") or "")))
+    return bool(ZIJICI.search(p.get("note") or "") or re.search(r"(?i)žij[íú]c", p.get("y") or ""))
+
+
+def rok_z_faktu(p):
+    """Rok narození jen ve faktu („* 14. února 1960 Brno“, „* Brno 1960“), z rozmezí ten pozdější; jinak 0. Číslo domu
+    a poznámka v závorce rok nejsou. Stejně to čte zije() v kontrola.py."""
+    rok = r"\b(?:1[5-9]\d\d|20\d\d)\b"
+    fakt = next((str(f).strip() for f in p.get("f") or [] if str(f).strip().startswith("*")), "")
+    if not fakt or re.search(rok, p.get("y") or ""):
+        return 0
+    ciste = re.sub(r"\([^)]*\)|\bč(?:p|ís)?\.\s*(?:p\.\s*)?\d+", " ", fakt)
+    m = re.search(rok + r"(?:\s*(?:[–/-]|až|nebo|a)\s*(?:\d{1,2}\.\s*){0,2}" + rok + ")*", ciste) or re.search(r"\(.*", fakt)
+    return max(map(int, re.findall(rok, m[0])), default=0) if m else 0
 
 
 def life_years(p, events):
@@ -438,7 +454,9 @@ def life_years(p, events):
     elif dash and year(tail) and not re.search(r"\bpo\b", tail) and not (y.startswith("*") and "†" not in y):   # „* 1950–1955“ = rozmezí narození
         died, dy = True, dy or year(tail)
     if by is None and not y.startswith(("†", "?")) and year(head):
-        by = max(year(head), year(tail) or 0) if y.startswith("*") and "†" not in y else year(head)
+        rozmezi = y.startswith("*") and "†" not in y and not re.search(r"\bpo\b", tail)   # „* 1890 – po 1950“: 1950 není narození
+        by = max(year(head), year(tail) or 0) if rozmezi else year(head)
+    by = max(by or 0, rok_z_faktu(p)) or None
     return by, dy, died
 
 
@@ -791,10 +809,14 @@ class Export:
         return out, recs
 
     def marriage_note(self, k, e):
-        """Sňatek, který nejde k rodině (partner je mimo --koren nebo mimo strom). Partner, který může žít, zůstane bez jména."""
-        partneri = [self.info[c] for c in {self.SAME.get(x ^ 1, x ^ 1) for x in [k, *self.aliases.get(k, [])]} if c in self.info]
+        """Sňatek, který nejde k rodině (partner je mimo --koren nebo mimo strom). Partner, který může žít, zůstane bez jména.
+        Ve faktu může být i jiný partner, než kterého zná strom (druhá žena): jméno projde, jen když je to křestním jménem on."""
+        partneri = [c for c in {self.SAME.get(x ^ 1, x ^ 1) for x in [k, *self.aliases.get(k, [])]} if c in self.info]
+        slova = _stems(re.sub(r"\([^)]*\)", "", e["raw"][1:]))
+        krestni = lambda c: _stems(" ".join(re.sub(r"\([^)]*\)", "", self.P[c]["n"]).replace("?", "").split()[:-1]))
+        znamy = any(slova & krestni(c) for c in partneri)
         rok = e["year"] or self.info[k]["birth"] or self.now
-        skryt = any(x["protected"] for x in partneri) or not partneri and rok > self.now - LIVING_BIRTH_YEARS
+        skryt = any(self.info[c]["protected"] for c in partneri) or not znamy and rok > self.now - LIVING_BIRTH_YEARS
         if self.living or not skryt:
             return "Sňatek: " + e["raw"].lstrip("× ").strip()
         self.stats["notes_skipped"] += 1

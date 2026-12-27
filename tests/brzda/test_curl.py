@@ -13,7 +13,7 @@ TMP = tempfile.mkdtemp(prefix="test_curl_")
 FAKE = os.path.join(TMP, "fakecurl.py")
 LOG = os.path.join(TMP, "log")
 with open(FAKE, "w", encoding="utf-8") as f:
-    f.write(r'''import sys, os, json
+    f.write(r'''import sys, os, json, re
 a = sys.argv[1:]
 if a == ["--version"]:
     print("curl 8.5.0 (fake)"); sys.exit(0)
@@ -26,8 +26,9 @@ if w:
     w = w.replace("%{http_code}", os.environ.get("FAKE_KOD", "200")).replace("%{url_effective}", url)
     w = w.replace("%header{retry-after}", os.environ.get("FAKE_RETRY", ""))
     w = w.replace("\\n", "\n")   # jako skutečný curl: \n v -w (zpětné lomítko + n) = nový řádek
-    for i, part in enumerate(w.split("%{stderr}")):
-        (sys.stdout if i == 0 else sys.stderr).write(part)
+    w, kam = w.split("%{onerror}")[0] if url and os.environ.get("FAKE_EXIT", "0") == "0" else w, sys.stdout
+    for part in re.split(r"(%\{std(?:err|out)\})", w):
+        kam = {"%{stderr}": sys.stderr, "%{stdout}": sys.stdout}.get(part) or (kam.write(part), kam)[1]
 sys.exit(int(os.environ.get("FAKE_EXIT", "0")))
 ''')
 if os.name == "nt":
@@ -88,6 +89,12 @@ over("„g“ v názvu souboru (-oimg) není přepínač -g", k == 2 and not v, 
 for a in (["-w", "@fmt"], ["-sw@fmt"], ["--write-out=@fmt"]):
     k, out, err, v = curl(*a, "https://img.example.cz/x.jpg", kod="429", stav="w")
     over(f"-w ze souboru odmítne ({a[0]})", k == 2 and not v, f"kód {k}")
+
+for a in (["--stderr", "log.txt"], ["--stderr=log.txt"]):
+    k, out, err, v = curl(*a, "https://img.example.cz/x.jpg", kod="429", stav="w")
+    over(f"hlášky curl do souboru odmítne ({a[0]})", k == 2 and not v, f"kód {k}")
+k, out, err, v = curl("-s", "-w", "%{onerror}chyba", "https://img.example.cz/x", kod="429", stav="o")
+over("-w s %{onerror} odmítnutí neskryje", k == 3 and "zastaven" in err and "chyba" not in out, f"kód {k}")
 
 k, out, err, v = curl("-s", "-o", "x.jpg", "-w", "%{http_code}", "https://img.example.cz/x", kod="429", stav="b")
 over("vlastní -w: výstup uživateli zůstane", out == "429", repr(out))

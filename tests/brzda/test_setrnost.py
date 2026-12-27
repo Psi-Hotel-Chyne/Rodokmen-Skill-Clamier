@@ -28,6 +28,12 @@ def brzda(tmp_path, monkeypatch):
     return slusne
 
 
+class Zasuvka:
+    """Navázané spojení, které jen zapisuje, co by odešlo."""
+    def __init__(self, poslano):
+        self.sendall, self.close = poslano.append, lambda: None
+
+
 @pytest.mark.parametrize("url", [
     "https://digi.soalitomerice.cz/digitalnibadatelna/", "https://images.soalitomerice.cz/ximage/a/ImageProperties.xml",
     "https://digi.nacr.cz/prihlasky2/", "https://vademecum.nacr.cz/vademecum/",
@@ -50,7 +56,7 @@ def test_slovakiana_ma_odstup_10_s(brzda):
     ("www.portafontium.eu", "Mozilla/5.0 (compatible; rodokmen;")])             # bez „Mozilla“ vrací 403
 def test_jmeno_podle_webu(brzda, host, zacatek):
     spojeni, poslano = http.client.HTTPSConnection(host), []
-    spojeni.send = poslano.append
+    spojeni.sock = Zasuvka(poslano)
     spojeni.putrequest("GET", "/")
     spojeni.putheader("User-Agent", "cokoli")
     spojeni.endheaders()
@@ -129,7 +135,7 @@ def test_neverejne_dilo_v_krameriu_neni_odmitnuti(brzda):
     assert not brzda._nacti(brzda._cesta("kramerius.nkp.cz")).get("stop")
 
 
-# --- 2.1.0: souběh, poškozený stav, hodiny ---
+# --- 2.0.5: souběh, poškozený stav, hodiny ---
 WEB = "https://archiv.cz/hledej"
 GENETEKA = "https://geneteka.genealodzy.pl/api/getAct.php?w=01mz"
 
@@ -174,7 +180,7 @@ def test_odmitnuti_pri_poskozenem_stavu_zapise_stopku(brzda):
 
 def odeslani(host, adresa, mezi=lambda: None):
     spojeni, poslano = http.client.HTTPConnection(host), []
-    spojeni.send = poslano.append
+    spojeni.sock = Zasuvka(poslano)
     spojeni.putrequest("GET", adresa)
     mezi()
     spojeni.endheaders()
@@ -185,6 +191,33 @@ def test_stopka_mezi_pripravou_a_odeslanim(brzda):
     with pytest.raises(brzda.Zastaveno):
         odeslani("archiv.cz", "/a", mezi=lambda: zapis_stav(brzda, {"stop": RANO + 1800}))
     assert not brzda.cekani
+
+
+def test_stopka_behem_spojovani(brzda, monkeypatch):
+    """Spojení se navazuje až při odesílání a může trvat: stopka zapsaná mezitím platí a na web nejde ani hlavička."""
+    poslano = []
+
+    def spoj(self):
+        self.sock = Zasuvka(poslano)
+        zapis_stav(brzda, {"stop": RANO + 1800})
+    monkeypatch.setattr(http.client.HTTPConnection, "connect", spoj)
+    spojeni = http.client.HTTPConnection("archiv.cz")
+    spojeni.putrequest("GET", "/a")
+    with pytest.raises(brzda.Zastaveno):
+        spojeni.endheaders()
+    assert not poslano and spojeni.sock is None
+
+
+def test_pauza_plati_mezi_odeslanimi(brzda):
+    """Dva dotazy dostaly místo po 2 s, ale první se spojoval déle a odešel až s druhým."""
+    a, b, poslano = http.client.HTTPConnection("archiv.cz"), http.client.HTTPConnection("archiv.cz"), []
+    for spojeni, adresa in ((a, "/a"), (b, "/b")):
+        spojeni.sock = Zasuvka(poslano)
+        spojeni.putrequest("GET", adresa)
+    a.endheaders()
+    odeslano = brzda.cas[0]
+    b.endheaders()
+    assert brzda.cas[0] - odeslano == pytest.approx(2) and len(poslano) == 2
 
 
 @pytest.mark.parametrize("host, adresa", [("127.0.0.1", "http://digi.nacr.cz/a"), ("proxy.firma.cz", "HTTP://digi.nacr.cz/a"),
@@ -279,7 +312,10 @@ def test_jmeno_interpretu_neni_skript(tmp_path, jmeno):
 @pytest.mark.parametrize("prikaz, jde", [
     ('python3 -I -X utf8 tools/slusne.py curl "https://a.cz/?x=1&y=2"', True), ("python tools/slusne.py stav && curl https://a.cz", False),
     ('python tools/slusne.py curl "$(curl https://a.cz)"', False), ("curl https://a.cz/slusne.py", False),
-    ("echo tools/slusne.py | curl https://a.cz", False)])
+    ("echo tools/slusne.py | curl https://a.cz", False),
+    ("python3 tools/slusne.py curl -s https://a.cz/x > x.html 2>&1", True), ('cd "můj projekt" && python3 tools/slusne.py curl https://a.cz', True),
+    ("cd projekt && curl https://a.cz", False), ("python3 tools/slusne.py stav > >(curl https://a.cz)", False),
+    ("cd a; curl https://a.cz && python3 tools/slusne.py stav", False)])
 def test_zminka_o_brzde_nevyjme_cely_prikaz(brzda, prikaz, jde):
     if jde:
         brzda._hlidej_shell(prikaz)

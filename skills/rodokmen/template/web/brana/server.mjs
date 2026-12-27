@@ -18,7 +18,7 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import worker, { visitor } from './worker.js';
 import { LIMITS } from './spolecne.js';
-import { Schranka } from './schranka.mjs';
+import { Schranka, started } from './schranka.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MB = 1024 * 1024;
@@ -200,7 +200,7 @@ export async function settings(environment = process.env, file = join(HERE, 'nas
   };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (started(import.meta.url)) {
   let s;
   try { s = await settings(); } catch (e) { console.error(`CHYBA: ${e.message}`); process.exit(1); }
   await s.inbox.sweep();

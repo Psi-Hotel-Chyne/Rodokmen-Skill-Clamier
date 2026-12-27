@@ -150,7 +150,7 @@ PRIPADY = [
     ("PowerShell", "Invoke-WebRequest https://rodokmen-adelka.netlify.app/ -UseBasicParsing", P),
     ("PowerShell", "python -m http.server 8000", P),
     ("PowerShell", "git commit -m 'Use curl https://x.cz'", P),
-    # 2.1.0: celá cesta k programu, uvozovky a mezera v názvu; název příkazu v textu nic nestahuje
+    # 2.0.5: celá cesta k programu, uvozovky a mezera v názvu; název příkazu v textu nic nestahuje
     ("Bash", "/usr/bin/curl -s https://example.cz/x", Z),
     ("Bash", '"/usr/bin/curl" -s https://example.cz/x', Z),
     ("Bash", f'python "{POM_}/moje síť.py"', Z),
@@ -166,6 +166,20 @@ PRIPADY = [
     ("PowerShell", "(New-Object 'System.Net.WebClient').DownloadFile($a, $b)", Z),
     ("PowerShell", "'iwr https://example.cz/x' | powershell -", Z),
     ("PowerShell", 'Write-Output "Invoke-WebRequest"', P),
+    # apostrof v komentáři nezačíná text; PowerShell a Start-Process s přepínači před příkazem; bash -n nic nespouští
+    ("PowerShell", "# Don't retry\nInvoke-WebRequest -Uri 'https://archiv.cz/x' -OutFile x.jpg", Z),
+    ("PowerShell", "<# it's\n #> iwr 'https://archiv.cz/x'", Z),
+    ("PowerShell", "$t = @'\ndon't\n'@\niwr 'https://archiv.cz/x'", Z),
+    ("Bash", "# don't retry\ncurl -s 'https://archiv.cz/x'", Z),
+    ("Bash", "echo it\\'s; curl -s 'https://archiv.cz/x'", Z),
+    ("PowerShell", 'powershell "iwr https://archiv.cz/x"', Z),
+    ("PowerShell", 'pwsh -NoProfile -ExecutionPolicy Bypass "iwr https://archiv.cz/x"', Z),
+    ("PowerShell", 'Start-Process -NoNewWindow -FilePath "curl.exe" -ArgumentList "https://archiv.cz/x"', Z),
+    ("PowerShell", 'Start-Process -FilePath notepad -ArgumentList "wget.txt"', P),
+    ("PowerShell", "# Invoke-WebRequest tu nikdo nevolá\nGet-ChildItem", P),
+    ("PowerShell", "@'\niwr https://archiv.cz/x\n'@ | Set-Content poznamka.txt", P),
+    ("Bash", f"bash -n '{POM_}/můj skript.sh'", P),
+    ("Bash", f"bash -x '{POM_}/můj skript.sh'", Z),
     ("PowerShell", "Select-String -Pattern 'Invoke-WebRequest|curl.exe' tools\\*.py", P),
     # WebFetch (od 0.12.0, B-656) – na weby archivů zamítnout, jinam pustit
     ("WebFetch", "https://www.mza.cz/actapublica/matrika/detail/3448", Z),

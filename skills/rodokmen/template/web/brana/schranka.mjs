@@ -5,6 +5,7 @@
 // One key = <key>.data (the value) and, when it has any, <key>.meta (JSON: metadata, konec = expiry in ms). A value is
 // written to a temporary file, flushed and renamed, so a reader or a power cut never meets half of it.
 import { randomBytes } from 'node:crypto';
+import { realpathSync } from 'node:fs';
 import { mkdir, open, readFile, readdir, rename, rm, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +14,11 @@ const KEY = /^[A-Za-z0-9_][A-Za-z0-9:_-]{0,199}$/;
 const PREFIX = /^[A-Za-z0-9:_-]{0,200}$/;
 const TMP = '.tmp-';
 const missing = (e) => { if (e.code !== 'ENOENT') throw e; return null; };
+
+/** Was this file started as the program? Node resolves symlinks in import.meta.url but not in argv[1]. */
+export function started(url) {
+  try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(url)); } catch { return false; }
+}
 
 export class Schranka {
   constructor(folder) { this.folder = resolve(folder); this.kv = join(this.folder, 'kv'); }
@@ -86,7 +92,7 @@ export class Schranka {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (started(import.meta.url)) {
   const [folder, cmd, key = '', value = ''] = process.argv.slice(2);
   if (!folder || !['list', 'get', 'put', 'delete'].includes(cmd)) {
     console.error('Použití: node schranka.mjs <složka> list <začátek> | get <klíč> | put <klíč> <hodnota> | delete <klíč>');

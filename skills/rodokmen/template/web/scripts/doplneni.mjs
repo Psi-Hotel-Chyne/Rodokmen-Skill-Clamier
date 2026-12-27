@@ -70,6 +70,10 @@ function overSsh({ ssh, cesta = '/opt/rodokmen', schranka = '/var/lib/rodokmen' 
     bytes: (key) => run('get', key), put: (key, value) => run('put', key, value), delete: (key) => run('delete', key) };
 }
 async function inFolder(dir) {
+  if (!existsSync(join(dir, 'kv'))) {   // open() would make it, and a mistyped folder would look like an empty inbox
+    console.error(`CHYBA: ve složce ${dir} není schránka (chybí v ní složka kv). Zkontroluj cestu za --schranka.`);
+    process.exit(1);
+  }
   const s = await new Schranka(dir).open();
   return { name: 'ze schránky', list: async (prefix) => (await s.list({ prefix })).keys, text: (key) => s.get(key),
     bytes: (key) => s.get(key, 'bytes'), put: (key, value) => s.put(key, value), delete: (key) => s.delete(key) };

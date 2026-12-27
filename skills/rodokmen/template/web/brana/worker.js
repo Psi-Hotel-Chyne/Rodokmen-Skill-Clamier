@@ -274,6 +274,7 @@ export default {
     if (OPEN_FILES.has(path) && (request.method === 'GET' || request.method === 'HEAD')) {
       const res = await env.ASSETS.fetch(request);
       // For a missing file ASSETS answers with the site's 404.html, and its "Kdo jsi?" picker names living relatives.
+      if (!res.ok && res.status !== 304) await res.body?.cancel();   // unread, it would keep the file open on an own server
       if (!res.ok && res.status !== 304) return new Response('Not found', { status: 404, headers: { 'x-robots-tag': ROBOTS, 'cache-control': 'no-store' } });
       const out = new Response(res.body, res);
       out.headers.set('x-robots-tag', ROBOTS); out.headers.set('cache-control', 'public, max-age=86400');

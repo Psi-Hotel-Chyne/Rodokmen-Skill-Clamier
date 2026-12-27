@@ -280,7 +280,7 @@ def _nacti(path):
             raise StavPoskozen(e) from e
     if not isinstance(st, dict):
         raise StavPoskozen("není to objekt JSON")
-    for k in ("stop", "dalsi_dotaz", "dalsi_obrazek", "stazeno", "z_mezipameti", "stazeno_mb", "usetreno_mb"):
+    for k in ("stop", "dalsi_dotaz", "dalsi_obrazek", "odeslano", "stazeno", "z_mezipameti", "stazeno_mb", "usetreno_mb"):
         if k in st and not _cislo(st[k]):
             raise StavPoskozen(f"{k} není číslo")
     for k in ("odmitnuti", "casy"):
@@ -366,6 +366,27 @@ def _over_stopku(skupina):
     path = _cesta(skupina)
     with _Zamek(path + ".lock"):
         _stav_webu(skupina, path)
+
+
+def _pred_odeslanim(host, obrazek):
+    """Poslední krok před odesláním, až je spojení navázané: platí stopka a od minulého dotazu uplynula pauza. Volné místo
+    z pockej() je na začátek spojování; když se spojení protáhne, odešly by jinak dva dotazy těsně za sebou."""
+    skupina, lim = _skupina(host)
+    if not skupina:
+        return
+    path = _cesta(skupina)
+    while True:
+        with _Zamek(path + ".lock"):
+            st = _stav_webu(skupina, path)
+            if obrazek and lim[0] != lim[1]:   # dlaždice jdou po desetinách sekundy, u nich stačí místo ve frontě
+                return
+            ted, minule = time.time(), st.get("odeslano", 0)
+            zbyva = minule + lim[0] - ted if minule <= ted else 0   # minule v budoucnu = hodiny se vrátily
+            if zbyva <= 0:
+                st["odeslano"] = ted
+                _uloz(path, st)
+                return
+        time.sleep(zbyva)
 
 
 def jmeno(host):
@@ -653,16 +674,23 @@ def _zapni():
         if getattr(self, "_slusne_disk", None):
             return None
         if getattr(self, "_slusne_jmeno", False):
-            try:
-                _over_stopku(_skupina(_host(self))[0])   # hlavičky mohly vznikat dlouho po rezervaci slotu
-            except Zastaveno:
-                self.close()
-                raise
             putheader(self, "User-Agent", jmeno(_host(self)))
+            self._slusne_ceka = True
         return endheaders(self, *a, **k)
 
     def send_(self, data, *a, **k):
-        return None if getattr(self, "_slusne_disk", None) else send(self, data, *a, **k)
+        if getattr(self, "_slusne_disk", None):
+            return None
+        if getattr(self, "_slusne_ceka", False):   # začátek dotazu: nejdřív spojení, pak teprve stopka a pauza
+            self._slusne_ceka = False              # dotaz na proxy (CONNECT) uvnitř connect() už projde
+            if self.sock is None and self.auto_open:
+                self.connect()
+            try:
+                _pred_odeslanim(_host(self), self._slusne_obr)
+            except Zastaveno:
+                self.close()
+                raise
+        return send(self, data, *a, **k)
 
     def connect_(self):
         if getattr(self, "_slusne_disk", None):
@@ -717,10 +745,15 @@ _OBAL = re.compile(r"""\s*(?:"[^"]*python[\w.]*"|[^\s"']*python[\w.]*|py(?:\.exe
                    r"""\s+(?:"[^"]*slusne\.py"|'[^']*slusne\.py'|[^\s"']*slusne\.py)(?=\s|$)""", re.I)
 
 
+_CD = re.compile(r"""\s*cd\s+(?:/d\s+)?(?:"[^"]*"|'[^']*'|[^\s"';&|<>()]+)\s*&&""", re.I)   # „cd projekt && python3 tools/slusne.py …“
+
+
 def _jen_obal(text):
+    text = _CD.sub("", text, count=1) if _CD.match(text) else text
     if not _OBAL.match(text):
         return False
-    bez_uvozovek = re.sub(r'"[^"]*"' if os.name == "nt" else r""""[^"]*"|'[^']*'""", "", text)   # cmd nezná apostrofy
+    bez_uvozovek = re.sub(r'"[^"]*"' if os.name == "nt" else r""""[^"]*"|'[^']*'""", "x", text)   # cmd nezná apostrofy
+    bez_uvozovek = re.sub(r"\d?>{1,2}\s*(?:&\d|[^\s;&|<>()]+)", "", bez_uvozovek)   # výstup do souboru nic nespouští
     return not re.search(r"[;&|\n<>]", bez_uvozovek) and not re.search(r"`|\$\(", text)
 
 
@@ -862,6 +895,7 @@ _CURL_HODNOTA = {"--url", "--output", "--header", "--user-agent", "--data", "--d
 _CURL_KRATKE = set("oHAdeuxwbcXTFmrKCDEYyzPQtU")
 _CURL_NE = (   # přepínače (i zkrácené, curl je bere), se kterými brzda neví, kam nebo kolikrát dotaz jde
     (re.compile(r"-K$|--conf"), "-K / --config nejde, adresu v souboru brzda nevidí. Napiš ji přímo do příkazu."),
+    (re.compile(r"--std"), "--stderr nejde, brzda by nepoznala odmítnutí (403, 429, 503). Hlášky curl ulož přesměrováním: 2> soubor."),
     (re.compile(r"-L$|--loc(?!al)|--fol"),
      "-L / --location nejde: přesměrování by šlo bez pauzy a třeba na web, který skripty nepovoluje. Cíl ukáže "
      f"curl -s -o {os.devnull} -w \"%{{redirect_url}}\" <adresa>, pak zavolej curl znovu s ním."))
@@ -950,9 +984,12 @@ def _curl(args):
     # \n jako zpětné lomítko + n: curl ho v -w sám převede na nový řádek a argument nemá skutečný konec řádku –
     # ten by se přes curl.cmd/.bat (i podvržený curl v testu na Windows) nepředal a značka by se usekla
     znacka = r"%{stderr}\n@@slusne %{http_code} %{url_effective}" + (" %header{retry-after}" if verze >= (7, 84) else "") + r"\n"
-    extra = ["-w", vlastni + znacka] if verze >= (7, 63) else ["-w", vlastni] if vlastni else []   # starý curl značku neumí
+    # značka je první: za %{onerror} ve vlastním -w by ji curl u povedeného dotazu vynechal
+    extra = ["-w", znacka + ("%{stdout}" + vlastni if vlastni else "")] if verze >= (7, 63) else ["-w", vlastni] if vlastni else []   # starý curl značku neumí
     if any(a.startswith("--retry") for a in prepinace):   # opakování po 429/503 by šlo mimo brzdu
         extra += ["--retry", "0"]
+    for u in urls:
+        _pred_odeslanim(urlsplit(u).hostname, je_obrazek(u))
     # -q (musí být první): .curlrc by mohl zapnout následování přesměrování nebo přidat adresu
     p = _bez_prepisu(subprocess.run, [real, "-q", *args, *extra], stderr=subprocess.PIPE)
     err = p.stderr.decode("utf-8", "replace").replace("\r\n", "\n")   # curl na Windows píše do stderr \r\n

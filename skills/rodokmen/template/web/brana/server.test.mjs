@@ -3,12 +3,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { request as raw } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { _reset } from './worker.js';
+import worker, { _reset } from './worker.js';
 import { answerHash, deployed } from './spolecne.js';
 import { address, settings, site } from './server.mjs';
 import { Schranka } from './schranka.mjs';
@@ -90,6 +90,30 @@ test('own server: Doplnit lands in the folder, outlives a restart and npm run do
   assert.match(readFileSync(join(got, 'zprava.txt'), 'utf8'), /Strýc hrál na harmoniku\./);
   assert.match(run('--zpracovano', 'vse', '--smazat').stdout, /Smazáno ze schránky: 1/);
   assert.deepEqual((await w.inbox.list()).keys.filter((k) => !k.name.startsWith('limit:')), []);
+  const wrong = spawnSync(process.execPath, [script, '--schranka', w.inbox.kv], { encoding: 'utf8' });   // one level too deep
+  assert.deepEqual([wrong.status, existsSync(join(w.inbox.kv, 'kv'))], [1, false]);
+  assert.match(wrong.stderr, /není schránka/);
+});
+
+test('own server: nginx lets photos through in every language', () => {
+  const conf = readFileSync(new URL('../brana-nginx.sablona.conf', import.meta.url), 'utf8');
+  const photos = new RegExp(conf.match(/location ~ (\S+) \{ client_max_body_size 27m/)[1]);
+  assert.deepEqual(['/doplnit/', '/sk/doplnit/', '/en/doplnit/', '/de/doplnit/'].map((p) => photos.test(p)), [true, true, true, false]);
+});
+
+test('own server: a missing open file leaves nothing open', async () => {
+  _reset();
+  let cancelled = 0;
+  const ASSETS = { fetch: async () => new Response(new ReadableStream({ cancel() { cancelled += 1; } }), { status: 404 }) };
+  assert.equal((await worker.fetch(new Request('https://rodokmen.example/dvere/pohlednice.webp'), { ASSETS })).status, 404);
+  assert.equal(cancelled, 1);
+});
+
+test('own server: the inbox command answers through a linked folder too', async (t) => {
+  const w = await start(t);
+  symlinkSync(fileURLToPath(new URL('.', import.meta.url)), join(w.dir, 'odkaz'), 'junction');
+  const r = spawnSync(process.execPath, [join(w.dir, 'odkaz', 'schranka.mjs'), w.inbox.folder, 'list', 'cek:'], { encoding: 'utf8' });
+  assert.deepEqual([r.status, r.stdout.trim()], [0, '[]'], r.stderr);
 });
 
 test('own server: the form of every language is saved', async (t) => {

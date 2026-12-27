@@ -6,7 +6,7 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
-## 2.1.0 – 27. 12. 2026
+## 2.0.5 – 27. 12. 2026
 
 Sloučení skillu Po předcích (dřív Rodokmen Matrika) 1.8.1 až 1.12.5 od Luny Shirley. Formát dat se nemění. Aktualizuj
 projekt a web sestav a nasaď znovu.
@@ -37,9 +37,10 @@ projekt a web sestav a nasaď znovu.
 - Aktualizace zachová vlastní hooky vedle hlídače sítě a nastavení, kterému nerozumí, nechá být a ohlásí ho.
 - Soukromí: kdo má datum narození jen ve faktech nebo rozmezí přes hranici 100 let, je chráněný na webu, v knize i v GEDCOM. Export
   větve neuvede jméno partnera, který může žít. Žijícího staršího 110 let už `--zijici` neoznačí za zemřelého.
-- Brzda přečte stopku znovu těsně před odesláním dotazu. Když soubor s jejím stavem nejde přečíst, dotazy stojí, dokud ho
+- Brzda přečte stopku znovu až po navázání spojení, těsně před odesláním, a u dotazů tam ohlídá i pauzu. Když soubor s jejím stavem nejde přečíst, dotazy stojí, dokud ho
   neodložíš příkazem `slusne.py odblokuj`. Dřív se tím stopka ztratila.
-- `slusne.py curl` odmítne `-L` a `-w @soubor` a nečte `.curlrc`. Přesměrování mohlo vést na web, který skripty zakazuje.
+- `slusne.py curl` odmítne `-L`, `--stderr` a `-w @soubor` a nečte `.curlrc`. Přesměrování mohlo vést na web, který skripty
+  zakazuje, a bez hlášek curlu by brzda nepoznala odmítnutí.
 - Hlídač sítě pozná i program s celou cestou a skript s mezerou v názvu. Název příkazu v textu už nezamítne.
 - Brzda nepustí skripty ke snímkům hárků na Slovakianě ani ke kartám hrobů na virtualnycintorin.sk. Zakazuje to robots.txt.
 

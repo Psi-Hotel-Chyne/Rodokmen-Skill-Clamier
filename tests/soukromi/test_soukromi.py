@@ -188,6 +188,21 @@ def test_rozmezi_narozeni_neni_umrti_v_gedcomu():
     assert ge.life_years({"y": "* 1950 – † 1990"}, []) == (1950, 1990, True)
 
 
+NAROZENI = [f"* 14. února {LETOS - 60} Brno", f"* před {LETOS - 60} Brno", f"* Brno {LETOS - 60}", f"* Brno čp. 1720, {LETOS - 60}",
+            f"* {LETOS - 102} nebo 3. 4. {LETOS - 98} Lhota", f"* Lhota ({LETOS - 60})"]
+
+
+@pytest.mark.parametrize("osoba, muze", [
+    *[(dict(y="", f=[f]), True) for f in NAROZENI],
+    (dict(y="", f=[f"* 14. února {LETOS - 160} Brno (zápis opraven {LETOS - 60})"]), False),
+    (dict(y=f"* {LETOS - 104}", note="žijící"), True), (dict(y=f"* {LETOS - 104}", note="Dcera Josefa. Žijící v Brně."), True),
+    (dict(y=f"{LETOS - 176}–{LETOS - 106}", note="Zemřel v Brně. Žijící potomci v USA."), False),
+    (dict(y=f"* {LETOS - 136} – po {LETOS - 76}"), False), (dict(y=f"* {LETOS - 70} – po {LETOS - 16}"), True)])
+def test_kdo_muze_zit_poznaji_vsechny_nastroje_stejne(osoba, muze):
+    assert [modul(n).zije(osoba) for n in ("kontrola", "export_struktura", "kniha")] == [muze] * 3
+    assert ("Vzorov" in gedcom({1: dict(n="Dita Malá", y=f"{LETOS - 130}–{LETOS - 60}", st="fam"), 2: dict(n="Jan Vzorový", st="doc", **osoba)})) is not muze
+
+
 def test_odkaz_na_denik_s_textovym_id_na_web_nejde():
     assert modul("export_web").scrub("Křest (deník BA-1). Kmotr (křest 1878, deník 28, BA-2).") == "Křest. Kmotr (křest 1878)."
 
@@ -221,5 +236,10 @@ def test_vetev_neprozradi_zijiciho_partnera():
     assert "Vesel" in gedcom(P, root=2, living=True)
     P[3] = dict(n="Anna Veselá", y=f"{LETOS - 95}–{LETOS - 35}", st="fam")
     assert "Anna Veselá" in gedcom(P, root=2)
+    for eva, root in (("Nová", 1), ("Nová", 2), ("Veselá", 2)):   # druhá žena, strom ji nezná
+        P[2]["f"] = [f"× {LETOS - 41} Lhota, Eva {eva}"]
+        ged = gedcom(P, root=root)
+        assert "Eva" not in ged and f"Sňatek: {LETOS - 41}" in ged
+    P[2]["f"] = [f"× {LETOS - 65} Lhota, Anna Veselá"]
     del P[3]
     assert "Vesel" not in gedcom(P, root=2)   # kdo partner je, strom neví

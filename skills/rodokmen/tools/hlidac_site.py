@@ -24,7 +24,8 @@ def _program(jmeno):
 
 CURL = re.compile(CMD + _program("(?:curl|wget)"), re.I)
 PYTHON = re.compile(CMD + _program(r"(?:python(?:3(?:\.\d+)?)?|py)") + r"(?:\s+-3(?:\.\d+)?(?=\s|$))?", re.I)   # i python3.11
-SHELL = re.compile(CMD + r"(?:" + _program(SHELLY) + r"""(?:\s+-(?!l?c\b)\S+)*\s+|\./)("[^"\n]+\.sh"|'[^'\n]+\.sh'|[^\s"';&|]+\.sh\b)""", re.I)
+VOLBY = r"(?:\s+-(?!l?c\b|[a-z]*n)\S+)*"   # „bash -n x.sh“ jen zkontroluje zápis, nic nespustí
+SHELL = re.compile(CMD + r"(?:" + _program(SHELLY) + VOLBY + r"""\s+|\./)("[^"\n]+\.sh"|'[^'\n]+\.sh'|[^\s"';&|]+\.sh\b)""", re.I)
 SIT_MOD = r"(?:requests|httpx|aiohttp|urllib3|pycurl|socket|urllib\.request|http\.client)\b"
 ZAC = r"(?:^|[;\"'])\s*"   # začátek řádku, příkazu za středníkem nebo kódu v python -c "…"
 
@@ -89,13 +90,16 @@ def cist(path, cwd):
         return ""
 
 
-RETEZEC = re.compile(r'"(?:[^"\\]|\\.)*"|\'[^\']*\'')
-RETEZEC_PS = re.compile(r'"(?:[^"`]|`.|"")*"|\'(?:[^\']|\'\')*\'', re.S)   # PowerShell: „\\“ nic neuvozuje, „`“ ano
+# Komentář a znak za \\ (v PowerShellu `) jsou ve vzorech první: apostrof v „# don't“ nesmí začít text
+RETEZEC = re.compile(r'(?<![^\s;&|()])#[^\n]*|\\.|"(?:[^"\\]|\\.)*"|\'[^\']*\'', re.S)
+RETEZEC_PS = re.compile(r'<#.*?#>|(?<![^\s;&|(){}])#[^\n]*|`.|@"[^\S\n]*\n.*?\n"@|@\'[^\S\n]*\n.*?\n\'@'
+                        r'|"(?:[^"`]|`.|"")*"|\'(?:[^\']|\'\')*\'', re.S)   # PowerShell: „\\“ nic neuvozuje, „`“ ano
+_PARAMETRY = r"(?:\s+-(?!Arg)\w+(?:\s+[^\s\"'-][^\s\"']*)?)*"   # „-NoProfile -ExecutionPolicy Bypass“
 SPUSTI_RETEZEC = re.compile(r"(?:-l?c|-Command|\bcmd(?:\.exe)?\s+/c|\beval|\biex|\bInvoke-Expression|\bNew-Object(?:\s+-TypeName)?"
-                            r"|\bStart-Process(?:\s+-FilePath)?)\s*$", re.I)
+                            r"|\b(?:Start-Process|saps|start|(?:powershell|pwsh)(?:\.exe)?)" + _PARAMETRY + r")\s*$", re.I)
 MISTO_PRIKAZU = re.compile(r"(?:^|[;&|(\n])\s*$")
 PROGRAM = re.compile(_program(r"(?:curl|wget|python(?:3(?:\.\d+)?)?|py|bash|sh|zsh)"), re.I)
-PRED_SKRIPTEM = re.compile(CMD + _program(SHELLY) + r"(?:\s+-(?!l?c\b)\S+)*\s+$", re.I)
+PRED_SKRIPTEM = re.compile(CMD + _program(SHELLY) + VOLBY + r"\s+$", re.I)
 SLOVO = re.compile(r"""[^\S\n]*((?:"[^"]*"|'[^']*'|[^\s"';&|])+)""")
 HEREDOC_TELO = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n(.*?)^\s*\1\s*$", re.S | re.M)
 PY_C = re.compile(r"""^((?:\s+-[IuBEsSOqvbdx]+|\s+-X\s+\S+|\s+-W\s+\S+)*)\s+-c\s*("(?:[^"\\]|\\.)*"|'[^']*'|\S+)""")
@@ -118,11 +122,15 @@ def bez_textu(cmd, ps=False):
     příkazu („"C:\\…\\python.exe" x.py“) a skript za shellem („bash "x.sh"“). ps=True: uvozovky PowerShellu."""
     def nahrad(m):
         t, pred = m.group(0), cmd[:m.start()]
-        if SPUSTI_RETEZEC.search(pred) or (t[0] == '"' and ("$(" in t or "`" in t and not ps)):
+        if t[0] in "#<":              # komentář
+            return re.sub(r"[^\n]", " ", t)
+        if t[0] in "\\`":            # jeden znak zbavený zvláštního významu
+            return t
+        if SPUSTI_RETEZEC.search(pred) or (t[0] == '"' or t[:2] == '@"') and ("$(" in t or "`" in t and not ps):
             return t
         if PROGRAM.fullmatch(t) and MISTO_PRIKAZU.search(pred) or PRED_SKRIPTEM.search(pred):
             return t
-        return t[0] + " " * (len(t) - 2) + t[-1]
+        return t[0] + re.sub(r"[^\n]", " ", t[1:-1]) + t[-1] if t[0] == "@" else t[0] + " " * (len(t) - 2) + t[-1]
     return (RETEZEC_PS if ps else RETEZEC).sub(nahrad, cmd)
 
 
