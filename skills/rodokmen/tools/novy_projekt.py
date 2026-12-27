@@ -425,7 +425,7 @@ KOD_CODEX = ("import pathlib,runpy,sys;d=pathlib.Path.cwd().resolve();"
              "ok=p.is_file() and p.resolve()==p;"
              "ok or print('Hlidac site nenalezen:',ascii(str(p)),file=sys.stderr);"
              "ok and runpy.run_path(str(p),run_name='__main__')")
-KOD_CODEX_DO_2_0 = ("import pathlib,runpy;d=pathlib.Path.cwd();"   # jen k rozpoznání staršího zápisu
+KOD_CODEX_DO_1_13 = ("import pathlib,runpy;d=pathlib.Path.cwd();"   # jen k rozpoznání staršího zápisu
                     "p=next((x for x in (s/'tools'/'hlidac_site.py' for s in (d,*d.parents)) if x.is_file()),None);"
                     "p and runpy.run_path(str(p),run_name='__main__')")
 
@@ -450,7 +450,7 @@ def je_hlidac(x):
     if args:
         return args in (["-I", "-X", "utf8", "-c", KOD], ["-I", "-c", KOD])
     m = re.fullmatch(r'(?:"[^"]+"|\S+) -I(?: -X utf8)? (?:-c "([^"]+)"|\.\./tools/hlidac_site\.py)', prikaz)
-    return bool(m) and m.group(1) in (None, KOD, KOD_CODEX, KOD_CODEX_DO_2_0)
+    return bool(m) and m.group(1) in (None, KOD, KOD_CODEX, KOD_CODEX_DO_1_13)
 
 
 def bez_hlidace(skupiny):
@@ -484,7 +484,7 @@ def hlidac_jinde(dst):
     path, data = nacti_json(dst, ".codex/hooks.json", "hooks")
     if data is not None:
         hooky = data.get("hooks") or {}
-        cizi = [h for h in hooky.get("PreToolUse") or [] if "hlidac_site.py" not in json.dumps(h)]
+        cizi = bez_hlidace(hooky.get("PreToolUse"))
         zapis_json(path, data, {**data, "hooks": {**hooky, "PreToolUse": cizi + [pravidlo("Bash", f'{py} -c "{KOD_CODEX}"')]}})
 
 
@@ -508,39 +508,13 @@ def nastaveni(dst, hlidac):
     zapnuty = hlidac is True or (hlidac is None and nase)
     if zapnuty:   # aktualizace projektu: hook obnovit (cesta k Pythonu i tvar se mohly změnit)
         pre.append({"matcher": MATCHER, "hooks": [hook_hlidace()]})
-    elif hlidac is False:
-        pre[:] = [h for h in pre if h not in nase]
     if not pre:
         del data["hooks"]["PreToolUse"]
     if not data["hooks"]:
         del data["hooks"]
     if json.dumps(data, sort_keys=True) != puvodni or os.path.islink(path):
         zapis(path, (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))   # odkaz nahradí, nepíše přes něj
-    print("Hlídač sítě:", "zapnutý" if zapnuty else "vypnutý (zapnout: --hlidac)", "– platí jen v Claude Code")
-
-
-def nastaveni_codex(dst):
-    """--codex: povolí Codexu v tomto projektu síť a zápis do společných složek (.codex/config.toml). Bez toho jeho sandbox
-    stahování z archivů i společnou brzdu zablokuje. Platí až poté, co uživatel projekt v Codexu označí za důvěryhodný."""
-    sys.path.insert(0, os.path.join(SKILL, "tools"))
-    import cache, sdilena_slozka, slusne
-    slozky = [os.path.abspath(p) for p in (slusne.STAV, cache.KOREN, sdilena_slozka.SLOZKA)]
-    obsah = ("# Codex: síť pro archivy a zápis do složek společných všem rodokmenům (brzda, mezipaměť snímků, přehledy)\n"
-             "[sandbox_workspace_write]\nnetwork_access = true\nwritable_roots = "
-             + json.dumps(slozky, ensure_ascii=False) + "\n")
-    path = os.path.join(dst, ".codex", "config.toml")
-    if mimo(dst, path) or kolize(dst, path):
-        print("POZOR: .codex/config.toml nejde bezpečně zapsat – nastavení pro Codex jsem nedoplnil.")
-        return
-    for p in slozky[:2]:
-        os.makedirs(p, exist_ok=True)
-    sdilena_slozka.zaloz()
-    if os.path.lexists(path):
-        if cti(path) != obsah.encode("utf-8"):
-            print(f"POZOR: {path} už existuje, nechávám ho. Pro Codex v něm má být:\n{obsah}")
-        return
-    zapis(path, obsah.encode("utf-8"))
-    print("Codex: síť a společné složky povolené v .codex/config.toml (platí po restartu Codexu v důvěryhodném projektu).")
+    print("Hlídač sítě:", "zapnutý" if zapnuty else "vypnutý (zapnout: --hlidac)", "– platí pro Claude Code")
 
 
 def _verze(text):

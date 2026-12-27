@@ -145,6 +145,22 @@ def test_aktualizace_necha_cizi_hooky_a_hlidac_nezdvoji(tmp_path):
     assert prikaz_hooku(tmp_path, "codex")   # právě jeden
 
 
+def test_cizi_hook_ve_stejne_skupine_zustane(tmp_path):
+    """Vlastní akce přidaná do skupiny s hlídačem přežije aktualizaci i vypnutí hlídače (Claude Code i Codex)."""
+    muj = {"type": "command", "command": "echo muj"}
+    zaloz(tmp_path, "--hlidac")
+    for soubor in (".claude/settings.json", ".codex/hooks.json"):
+        data = nacti(tmp_path, soubor)
+        data["hooks"]["PreToolUse"][0]["hooks"].append(muj)
+        (tmp_path / soubor).write_text(json.dumps(data), encoding="utf-8")
+    zaloz(tmp_path)
+    for soubor in (".claude/settings.json", ".codex/hooks.json"):
+        akce = [x for h in nacti(tmp_path, soubor)["hooks"]["PreToolUse"] for x in h["hooks"]]
+        assert akce.count(muj) == 1 and len(akce) == 2, soubor
+    zaloz(tmp_path, "--bez-hlidace")
+    assert [h["hooks"] for h in nacti(tmp_path, ".claude/settings.json")["hooks"]["PreToolUse"]] == [[muj]]
+
+
 @pytest.mark.parametrize("obsah", ["{rozbité", "[]"])
 def test_neplatny_json_se_neprepise(tmp_path, obsah):
     (tmp_path / ".agents").mkdir()

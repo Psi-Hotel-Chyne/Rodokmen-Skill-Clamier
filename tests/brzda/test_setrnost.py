@@ -331,3 +331,12 @@ def test_zminka_o_brzde_nevyjme_cely_prikaz(brzda, prikaz, jde):
     else:
         with pytest.raises(SystemExit):
             brzda._hlidej_shell(prikaz)
+
+
+@pytest.mark.parametrize("kod, vystup", [
+    ("try:\n    import httpx\nexcept ImportError:\n    print('jinak')", "jinak"), ("import aiohttp", "")])
+def test_nehlidana_knihovna_je_jako_nenainstalovana(tmp_path, kod, vystup):
+    r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(TOOLS, "slusne.py"), "-c", kod],
+                       capture_output=True, encoding="utf-8", env={**os.environ, "SLUSNE_STAV": str(tmp_path)})
+    assert r.stdout.strip() == vystup and (r.returncode == 0) == bool(vystup)
+    assert vystup or "brzda neuhlídá" in r.stderr

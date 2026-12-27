@@ -1044,13 +1044,14 @@ def _bash(args):
 
 
 class _BezBrzdy:
-    """Síťové knihovny, které nejdou přes http.client: brzda by je neviděla, proto je skript nenačte."""
+    """Síťové knihovny, které nejdou přes http.client: brzda by je neviděla, proto je skript nenačte. ImportError, ne konec:
+    knihovna, která je má jen jako jednu z možností, si vezme jinou."""
     JMENA = {"httpx", "aiohttp", "pycurl", "httpcore", "curl_cffi", "tornado"}
 
     @classmethod
     def find_spec(cls, jmeno, *_):
         if jmeno.partition(".")[0] in cls.JMENA:
-            sys.exit(f"slusne: knihovnu {jmeno} brzda neuhlídá. Použij urllib.request nebo requests.")
+            raise ImportError(f"slusne: knihovnu {jmeno} brzda neuhlídá. Použij urllib.request nebo requests.")
 
 
 def _skript(args):
