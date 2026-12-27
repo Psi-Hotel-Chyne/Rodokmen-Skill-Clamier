@@ -37,8 +37,8 @@ projekt a web sestav a nasaď znovu.
 - Aktualizace zachová vlastní hooky vedle hlídače sítě a nastavení, kterému nerozumí, nechá být a ohlásí ho.
 - Soukromí: kdo má datum narození jen ve faktech nebo rozmezí přes hranici 100 let, je chráněný na webu, v knize i v GEDCOM. Export
   větve neuvede jméno partnera, který může žít. Žijícího staršího 110 let už `--zijici` neoznačí za zemřelého.
-- Brzda přečte stopku znovu až po navázání spojení, těsně před odesláním, a u dotazů tam ohlídá i pauzu. Když soubor s jejím stavem nejde přečíst, dotazy stojí, dokud ho
-  neodložíš příkazem `slusne.py odblokuj`. Dřív se tím stopka ztratila.
+- Brzda přečte stopku znovu až po navázání spojení, těsně před odesláním, a u dotazů tam ohlídá i pauzu. Když soubor s jejím
+  stavem nejde přečíst, dotazy stojí, dokud ho neodložíš příkazem `slusne.py odblokuj`. Dřív se tím stopka ztratila.
 - `slusne.py curl` odmítne `-L`, `--stderr` a `-w @soubor` a nečte `.curlrc`. Přesměrování mohlo vést na web, který skripty
   zakazuje, a bez hlášek curlu by brzda nepoznala odmítnutí.
 - Hlídač sítě pozná i program s celou cestou a skript s mezerou v názvu. Název příkazu v textu už nezamítne.
