@@ -37,7 +37,7 @@ localhost, vlastní web (Netlify, Cloudflare), GitHub a npm se nebrzdí. V prohl
 tam aspoň 10 s mezi stránkami, žádné souběžné dotazy ani smyčky přes celé svazky (SKILL.md, Šetrně k archivům).
 Stav je v ~/.cache/rodokmen_slusne/ (Windows %LOCALAPPDATA%\\rodokmen_slusne), jen malé soubory JSON.
 """
-import datetime, email.utils, http.client, io, json, math, os, posixpath, random, re, shutil, socket, subprocess, sys, tempfile
+import contextlib, datetime, email.utils, http.client, io, json, math, os, posixpath, random, re, shutil, socket, subprocess, sys, tempfile
 import threading, time
 from urllib.parse import unquote, urlsplit
 
@@ -348,8 +348,8 @@ def _ohlas(skupina, st, hlaska=None):
         print(hlaska or _hlaska(skupina, st), file=sys.stderr)
 
 
-def _stav_webu(skupina, path):
-    """Stav webu (volá se pod zámkem). Zastavený web nebo nečitelný stav -> hláška a Zastaveno."""
+def _stav_webu(skupina, path, zapsat=True):
+    """Stav webu. Zastavený web nebo nečitelný stav -> hláška a Zastaveno. Zapisovat smí jen volání pod zámkem."""
     try:
         st = _nacti(path)
     except StavPoskozen as e:
@@ -360,7 +360,8 @@ def _stav_webu(skupina, path):
     # stopka by po jejich srovnání zmizela.
     if st.get("stop", 0) > ted and vznik - ted > OKNO:
         st.update(stop=st["stop"] - (vznik - ted), odmitnuti=[t - (vznik - ted) for t in st["odmitnuti"]])
-        _uloz(path, st, jiste=True)
+        if zapsat:
+            _uloz(path, st, jiste=True)
     if st.get("stop", 0) > ted:
         _ohlas(skupina, st)
         raise Zastaveno(KOD)
@@ -368,29 +369,30 @@ def _stav_webu(skupina, path):
 
 
 def _over_stopku(skupina):
-    """Těsně před odesláním: nezapsal mezitím stopku jiný proces nebo vlákno?"""
-    path = _cesta(skupina)
-    with _Zamek(path + ".lock"):
-        _stav_webu(skupina, path)
+    """Po čekání: nezapsal mezitím stopku jiný proces nebo vlákno? Bez zámku (stav se vyměňuje celý najednou): čekáním na něj
+    by se dotazy zpozdily a pak odešly naráz."""
+    _stav_webu(skupina, _cesta(skupina), zapsat=False)
 
 
-def _pred_odeslanim(host, obrazek):
+def _pred_odeslanim(host, obrazek, zapsat=True):
     """Poslední krok před odesláním, až je spojení navázané: platí stopka a od minulého dotazu uplynula pauza. Volné místo
-    z pockej() je na začátek spojování; když se spojení protáhne, odešly by jinak dva dotazy těsně za sebou."""
+    z pockej() je na začátek spojování; když se spojení protáhne, odešly by jinak dva dotazy těsně za sebou.
+    zapsat=False (curl): odchází hned ve své chvíli z pockej(), stačí počkat na opožděný dotaz někoho jiného."""
     skupina, lim = _skupina(host)
     if not skupina:
         return
     path = _cesta(skupina)
+    if obrazek and lim[0] != lim[1]:   # dlaždice jdou po desetinách sekundy, u nich stačí místo ve frontě
+        return _over_stopku(skupina)
     while True:
-        with _Zamek(path + ".lock"):
-            st = _stav_webu(skupina, path)
-            if obrazek and lim[0] != lim[1]:   # dlaždice jdou po desetinách sekundy, u nich stačí místo ve frontě
-                return
+        with _Zamek(path + ".lock") if zapsat else contextlib.nullcontext():
+            st = _stav_webu(skupina, path, zapsat)
             ted, minule = time.time(), st.get("odeslano", 0)
             zbyva = minule + lim[0] - ted if minule <= ted else 0   # minule v budoucnu = hodiny se vrátily
             if zbyva <= 0:
-                st["odeslano"] = ted
-                _uloz(path, st)
+                if zapsat:
+                    st["odeslano"] = ted
+                    _uloz(path, st)
                 return
         time.sleep(zbyva)
 
@@ -997,7 +999,7 @@ def _curl(args):
     if any(a.startswith("--retry") for a in prepinace):   # opakování po 429/503 by šlo mimo brzdu
         extra += ["--retry", "0"]
     for u in urls:
-        _pred_odeslanim(urlsplit(u).hostname, je_obrazek(u))
+        _pred_odeslanim(urlsplit(u).hostname, je_obrazek(u), zapsat=False)
     # -q (musí být první): .curlrc by mohl zapnout následování přesměrování nebo přidat adresu
     p = _bez_prepisu(subprocess.run, [real, "-q", *args, *extra], stderr=subprocess.PIPE)
     err = p.stderr.decode("utf-8", "replace").replace("\r\n", "\n")   # curl na Windows píše do stderr \r\n
