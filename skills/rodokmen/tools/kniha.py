@@ -404,19 +404,29 @@ def stav(p):
     return s if s in ST_ZNAK else "unk"
 
 
+# „Žijící – údaje jen základní.“ na začátku poznámky, nebo „… Žijící v Brně.“ jako další věta; „Žijící potomci v USA“ osobu neoznačí
+ZIJICI = re.compile(r"(?i:^\W*žij[íú]c)|(?<=[.;:(!?,–\n-])\W*Žij[íú]c\w*(?!\w|\s+(?:potomc|potomk|příbuzní|sourozenc|dět|synov|dcery|vnuci|vnučky|vnuk\w*i|pravnu|členov|bratři|sestry|nositel))")
+
+
 def zije(p):
-    """Žijící: poznámka „Žijící/Žijúci“, nebo bez úmrtí a narozen v posledních 100 letech (jako export_web.py)."""
-    if re.search(r"Žij[íú]c", p.get("note", "") + " " + p.get("y", "")):
+    """Může žít: poznámka „Žijící/Žijúci“, nebo narození v posledních 100 letech bez úmrtí. Stejná funkce je
+    v kontrola.py, export_struktura.py a kniha.py (hlídá test_soukromi.py)."""
+    y, fakta = str(p.get("y") or ""), [str(f).strip() for f in p.get("f") or []]
+    if ZIJICI.search(p.get("note") or "") or re.search(r"(?i)žij[íú]c", y):
         return True
-    y = p.get("y", "")
-    if "†" in y:   # „† 1940“: známe jen úmrtí
-        return False
     rozmezi = y.strip().startswith("*")   # „* 1950–1955“ = narození mezi roky, ne úmrtí
     otevreny = re.search(r"\d{4}\s*[–-]\s*$", y)   # „1960–“: konec neznámý, může žít
-    if not otevreny and (not rozmezi and ("–" in y or "-" in y.strip("* ")) or any(str(f).lstrip().startswith("†") for f in p.get("f", []))):
+    if "†" in y or not otevreny and (not rozmezi and ("–" in y or "-" in y.strip("* ")) or any(f.startswith("†") for f in fakta)):
         return False
-    m = re.search(r"\b(1[5-9]\d\d|20\d\d)\b", y)
-    return bool(m) and int(m.group(1)) > datetime.date.today().year - 100
+    rok = r"\b(?:1[5-9]\d\d|20\d\d)\b"
+    if not re.search(rok, y):   # rok jen ve faktu „* 4. března 1970 Lhota“: první rok i s rozmezím za ním; číslo domu a poznámka v závorce ne
+        fakt = next((f for f in fakta if f.startswith("*")), "")
+        ciste = re.sub(r"\([^)]*\)|\bč(?:p|ís)?\.\s*(?:p\.\s*)?\d+", " ", fakt)
+        m = re.search(rok + r"(?:\s*(?:[–/-]|až|nebo|a)\s*(?:\d{1,2}\.\s*){0,2}" + rok + ")*", ciste) or re.search(r"\(.*", fakt)
+        y, rozmezi = m[0] if m else "", True
+    roky = [int(x) for x in re.findall(rok, y)]
+    konec = rozmezi and not re.search(r"[–-]\s*po\b", y)   # „* 1890 – po 1950“: druhý rok není narození, jen že tehdy žil
+    return bool(roky) and (max(roky) if konec else roky[0]) > datetime.date.today().year - 100   # rozmezí: může být z jeho konce
 
 
 def side_zije(x, P):

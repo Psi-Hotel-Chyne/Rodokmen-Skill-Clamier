@@ -58,6 +58,12 @@ def web_json(p, **zmeny):
     (dict(y=f"* {LETOS - 130}"), False),
     (dict(y="", note="Žijící – údaje jen základní."), True),
     (dict(y=""), False),
+    (dict(y="", note="Žijúci – údaje len základné."), True),
+    (dict(y="", f=[f"* 4. 3. {LETOS - 60} Lhota čp. 5"]), True),
+    (dict(y="", f=[f"* 4. 3. {LETOS - 130} Lhota (křestní list z roku {LETOS - 60})"]), False),
+    (dict(y="", f=[f"* 4. 3. {LETOS - 60} Lhota", f"† {LETOS - 5}"]), False),
+    (dict(y=f"* {LETOS - 102}–{LETOS - 98}"), True),
+    (dict(y=f"* {LETOS - 112}–{LETOS - 108}"), False),
     (dict(y=str(LETOS - 60), f=["× 1980 Praha, vdova po † Josefovi"]), True),
 ])
 def test_same_rule_in_book_check_and_site(osoba, zije):
@@ -178,9 +184,62 @@ def test_rozmezi_narozeni_neni_umrti(nastroj):
 
 def test_rozmezi_narozeni_neni_umrti_v_gedcomu():
     ge = modul("ged_export")
-    assert ge.life_years({"y": "* 1950–1955"}, []) == (1950, None, False)
+    assert ge.life_years({"y": "* 1950–1955"}, []) == (1955, None, False)
     assert ge.life_years({"y": "* 1950 – † 1990"}, []) == (1950, 1990, True)
+
+
+NAROZENI = [f"* 14. února {LETOS - 60} Brno", f"* před {LETOS - 60} Brno", f"* Brno {LETOS - 60}", f"* Brno čp. 1720, {LETOS - 60}",
+            f"* {LETOS - 102} nebo 3. 4. {LETOS - 98} Lhota", f"* Lhota ({LETOS - 60})"]
+
+
+@pytest.mark.parametrize("osoba, muze", [
+    *[(dict(y="", f=[f]), True) for f in NAROZENI],
+    (dict(y="", f=[f"* 14. února {LETOS - 160} Brno (zápis opraven {LETOS - 60})"]), False),
+    (dict(y=f"* {LETOS - 104}", note="žijící"), True), (dict(y=f"* {LETOS - 104}", note="Dcera Josefa. Žijící v Brně."), True),
+    (dict(y=f"{LETOS - 176}–{LETOS - 106}", note="Zemřel v Brně. Žijící potomci v USA."), False),
+    (dict(y=f"* {LETOS - 136} – po {LETOS - 76}"), False), (dict(y=f"* {LETOS - 70} – po {LETOS - 16}"), True)])
+def test_kdo_muze_zit_poznaji_vsechny_nastroje_stejne(osoba, muze):
+    assert [modul(n).zije(osoba) for n in ("kontrola", "export_struktura", "kniha")] == [muze] * 3
+    assert ("Vzorov" in gedcom({1: dict(n="Dita Malá", y=f"{LETOS - 130}–{LETOS - 60}", st="fam"), 2: dict(n="Jan Vzorový", st="doc", **osoba)})) is not muze
 
 
 def test_odkaz_na_denik_s_textovym_id_na_web_nejde():
     assert modul("export_web").scrub("Křest (deník BA-1). Kmotr (křest 1878, deník 28, BA-2).") == "Křest. Kmotr (křest 1878)."
+
+
+def gedcom(P, **volby):
+    ge = modul("ged_export")
+    ge.load_people = lambda: dict(P=P, SIDE=[], SAME={})
+    ge.jload = lambda jmeno, vychozi: vychozi
+    return ge.Export(with_images=False, now=LETOS, **volby).build()
+
+
+@pytest.mark.parametrize("osoba, zijici, mrtvy", [
+    (dict(y=f"* {LETOS - 111}", note="Žijící – údaje jen základní."), True, False),
+    (dict(y=f"* {LETOS - 111}"), True, True), (dict(y=f"* {LETOS - 112}–{LETOS - 108}"), False, False)])
+def test_stolety_zijici_neni_v_gedcomu_mrtvy(osoba, zijici, mrtvy):
+    assert ("1 DEAT" in gedcom({1: dict(n="Anna Vzorová", **osoba)}, living=zijici)) is mrtvy
+
+
+@pytest.mark.parametrize("osoba", [dict(y=f"* {LETOS - 102}–{LETOS - 98}"), dict(y="", f=[f"* {LETOS - 102}–{LETOS - 98} Lhota"]),
+                                   dict(y=f"* {LETOS - 105}", note="Žijúci – údaje len základné.")])
+def test_kdo_muze_zit_je_v_gedcomu_chraneny(osoba):
+    assert "Vzorová" not in gedcom({1: dict(n="Anna Vzorová", **osoba)})
+
+
+def test_vetev_neprozradi_zijiciho_partnera():
+    P = {1: dict(n="Dita Vzorová", y=f"* {LETOS - 50}", st="fam"),
+         2: dict(n="Josef Vzor", y=f"{LETOS - 96}–{LETOS - 40}", st="fam", f=[f"× {LETOS - 65} Lhota, Anna Veselá"]),
+         3: dict(n="Anna Veselá", y=f"* {LETOS - 86}", st="fam", note="Žijící – údaje jen základní.")}
+    vetev = gedcom(P, root=2)
+    assert "Josef" in vetev and "Vesel" not in vetev and f"Sňatek: {LETOS - 65}" in vetev
+    assert "Vesel" in gedcom(P, root=2, living=True)
+    P[3] = dict(n="Anna Veselá", y=f"{LETOS - 95}–{LETOS - 35}", st="fam")
+    assert "Anna Veselá" in gedcom(P, root=2)
+    for eva, root in (("Nová", 1), ("Nová", 2), ("Veselá", 2)):   # druhá žena, strom ji nezná
+        P[2]["f"] = [f"× {LETOS - 41} Lhota, Eva {eva}"]
+        ged = gedcom(P, root=root)
+        assert "Eva" not in ged and f"Sňatek: {LETOS - 41}" in ged
+    P[2]["f"] = [f"× {LETOS - 65} Lhota, Anna Veselá"]
+    del P[3]
+    assert "Vesel" not in gedcom(P, root=2)   # kdo partner je, strom neví
