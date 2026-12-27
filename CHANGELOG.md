@@ -6,6 +6,20 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 2.0.6 – 27. 12. 2026
+
+Opravy z nezávislé revize. Formát dat se nemění. Aktualizuj projekt a web sestav a nasaď znovu.
+
+**Opravy**
+- Soukromí: liší-li se rok narození v `y` a ve faktu, platí pozdější. Počítá se i datum v závorce (`* Brno (1966)`,
+  `(křest 1966)`), poznámka jako „zápis opraven 1966“ ne. „Bratr Karel, žijící v Praze“ ani „Žijící potomci v USA“ už za
+  žijícího neoznačí předka.
+- GEDCOM: v poznámce o sňatku zůstane jméno partnera, jen když s partnerem ve stromu sedí křestní jméno i příjmení.
+- Aktualizace projektu ze starší verze, kterou něco přeruší, se příště dokončí jako převod a starý soubor uloží do zálohy.
+  Nečitelný soubor v projektu ji zastaví dřív, než se cokoli změní.
+- Brzda: vrácené hodiny počítače neprodlouží stopku a část adresy za `#` nerozhoduje o tom, jestli jde o obrázek.
+- Hlídač sítě posoudí včas i dlouhý příkaz a nezastaví příkaz, který `python` má jen v textu nebo v komentáři.
+
 ## 2.0.5 – 27. 12. 2026
 
 Sloučení skillu Po předcích (dřív Rodokmen Matrika) 1.8.1 až 1.12.5 od Luny Shirley. Formát dat se nemění. Aktualizuj
