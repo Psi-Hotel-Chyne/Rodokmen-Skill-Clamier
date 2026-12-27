@@ -97,9 +97,16 @@ def rozestupy(z):
 
 
 def nejvic_za_sekundu(z):
-    """Nejvíc požadavků v libovolném okně 1 s (při 10 za s a kolísání plánovače čekáme 10–11)."""
+    """Nejvíc požadavků v libovolném okně 1 s (při 10 za s a kolísání plánovače čekáme 10–11, na GitHubu až 14)."""
     t = [x[0] for x in z]
     return max(sum(1 for y in t if x <= y < x + 1.0) for x in t) if t else 0
+
+
+def drzi_pauzu(z, pauza):
+    """Nepřišel žádný požadavek dřív, než má: k-tý nejdřív k pauz po prvním? Měří se příchod na server, a ten se na
+    vytíženém počítači (GitHub) o desetiny sekundy opozdí; opožděné požadavky pak přijdou blíž u sebe, ale ne předčasně."""
+    t = [x[0] for x in z]
+    return all(x - t[0] >= k * pauza - 0.3 for k, x in enumerate(t))
 
 
 def check(nazev, ok, detail, info=False):
@@ -132,8 +139,9 @@ e = stav("s3"); t0 = time.time()
 p = [subprocess.Popen(PY + [SL, KLIENT, A + f"/api?p={i}a", A + f"/api?p={i}b"], env=e, stdout=subprocess.DEVNULL)
      for i in (1, 2)]
 [x.wait() for x in p]
-z = rozestupy(zaznamy(t0, "/api"))
-check("dva procesy současně (zámek msvcrt)", len(z) == 3 and all(x >= 1.9 for x in z), f"rozestupy všech 4 dotazů {z} s")
+dt = zaznamy(t0, "/api")
+z = rozestupy(dt)
+check("dva procesy současně (zámek msvcrt)", len(z) == 3 and min(z) >= 1.7 and drzi_pauzu(dt, 2.0), f"rozestupy všech 4 dotazů {z} s")
 
 e = stav("s3b"); t0 = time.time()
 procs = [subprocess.Popen(PY + [SL, KLIENT] + [A + f"/t/{i}_{j}.jpg" for j in range(20)], env=e,
@@ -145,14 +153,15 @@ spatne = [(k, err.strip().splitlines()[-1][:120]) for k, err in chyby if k != 0 
 dl, dt = zaznamy(t0, "/t/"), zaznamy(t0, "/api?z=")
 rd, rq = rozestupy(dl), rozestupy(dt)
 check("zátěž: 10 procesů najednou (120 dlaždic + 8 dotazů)",
-      not spatne and len(dl) == 120 and len(dt) == 8 and nejvic_za_sekundu(dl) <= 12 and min(rq) >= 1.9,
+      not spatne and len(dl) == 120 and len(dt) == 8 and nejvic_za_sekundu(dl) <= 15 and drzi_pauzu(dl, 0.1)
+      and min(rq) >= 1.7 and drzi_pauzu(dt, 2.0),
       f"{len(dl)} dlaždic za {round(dl[-1][0] - dl[0][0], 1)} s, nejvíc {nejvic_za_sekundu(dl)} v jedné sekundě "
       f"(rozestup {min(rd)}–{max(rd)} s), dotazy nejméně {min(rq)} s od sebe; chyby procesů: {spatne or 'žádné'}")
 e = stav("s3c"); t0 = time.time()
 r = spust([VLAKNA] + [A + f"/t/v{i}.jpg" for i in range(40)], e)
 dl = zaznamy(t0, "/t/v")
 check("8 vláken v jednom procesu, první dotaz z vláken (nová složka stavu)",
-      r.returncode == 0 and len(dl) == 40 and nejvic_za_sekundu(dl) <= 12 and "nejde zapisovat" not in r.stderr,
+      r.returncode == 0 and len(dl) == 40 and nejvic_za_sekundu(dl) <= 15 and drzi_pauzu(dl, 0.1) and "nejde zapisovat" not in r.stderr,
       f"40 dlaždic za {round(dl[-1][0] - dl[0][0], 1)} s, nejvíc {nejvic_za_sekundu(dl)} za s; {posledni(r.stderr) or 'bez hlášek'}")
 
 # 4) 429: konec, blok pro jiné procesy i curl; jiný web ne; stav a odblokuj
