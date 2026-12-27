@@ -6,6 +6,15 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 2.0.7 – 27. 12. 2026
+
+Oprava soukromí v exportu do GEDCOM. Formát dat se nemění. Aktualizuj projekt.
+
+**Opravy**
+- GEDCOM: předek, u kterého ani v linii k výchozí osobě není žádný rok, se do 4. generace (praprarodiče) vyveze jen jako
+  „Žijící osoba“ a jeho sourozenci bez data se vynechají. Dřív to platilo jen do prarodičů. Stačí jeden sňatek nebo zápis
+  s dost starým rokem u něj nebo u jeho potomka v linii a vyveze se celý.
+
 ## 2.0.6 – 27. 12. 2026
 
 Opravy z nezávislé revize. Formát dat se nemění. Aktualizuj projekt a web sestav a nasaď znovu.

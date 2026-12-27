@@ -614,6 +614,25 @@ class Export:
         by, dy, _ = life_years(p, evs)
         return by or (dy - 60 if dy else None)
 
+    def latest_birth(self, k):
+        """Nejpozdější možný rok narození osoby k, v jejíž linii k výchozí osobě žádné narození ani úmrtí není: 20 let na
+        generaci od letoška, níž jen podle sňatku nebo zápisu někoho z linie. Bez dokladu stáří tak předek může žít."""
+        if self.P[k].get("st") == "fam":   # jen z vyprávění: stáří nic nedokládá
+            return self.now
+        gen = min(x.bit_length() for x in [k] + self.aliases.get(k, [])) - 1
+        est = self.now - 20 * gen
+        c, gen = k, 0
+        while c:
+            o = self.SAME.get(c, c)
+            if o in self.P and not placeholder(self.P[o]):
+                marr = [e["year"] for e in (parse_fact(f, self.places) for f in self.P[o].get("f", []) if isinstance(f, str))
+                        if e and e["tag"] == "MARR" and e["year"]]
+                roky = marr + [y for y in map(self.rec_year, self.records_of(o)) if y]
+                if roky:
+                    est = min(est, min(roky) - 20 * gen)
+            c, gen = c >> 1, gen + 1
+        return est
+
     # --- příprava osob ---
     def prepare(self):
         self.info = {}
@@ -641,8 +660,8 @@ class Export:
                     cb = self.own_birth(c)
                     est = cb - 20 * gen if cb else None
                     c, gen = c >> 1, gen + 1
-                if est is None and k < 8:     # výchozí osoba, rodiče, prarodiče bez jakéhokoli roku = mohou žít
-                    est = self.now
+                if est is None:
+                    est = self.latest_birth(k)
             prot = not self.living and is_protected(p, events, self.now, est)
             recent = not self.living and (dy or died_after(p, events) or by or est or 0) > self.now - RECENT_YEARS
             self.info[k] = dict(events=events, free=free, marr=marr, protected=prot, recent=recent, died=died,

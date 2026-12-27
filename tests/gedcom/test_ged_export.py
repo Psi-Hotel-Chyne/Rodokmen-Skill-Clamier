@@ -490,6 +490,39 @@ def test_ochrana_bez_roku():
     shutil.rmtree(os.path.dirname(d), ignore_errors=True)
 
 
+BEZ_ROKU_OSOBY = """P = {
+ 1: dict(n="Petr Vzor", y="", st="doc", f=[], r=[]),
+ 8: dict(n="Matěj Vzor", y="", st="doc", f=[], r=[]),
+ 9: dict(n="Dorota Stará", y="", st="doc", f=["× 1850 Holice, Matěj Vzor"], r=[]),
+ 10: dict(n="Josef Malý", y="", st="doc", f=[], r=["krest_1861"]),
+ 21: dict(n="Anna Malá", y="", st="doc", f=[], r=[]),
+ 31: dict(n="Marie Dolní", y="", st="doc", f=[], r=[]),
+ 32: dict(n="Jakub Vzor", y="", st="doc", f=[], r=[]),
+ 64: dict(n="Vít Vzor", y="", st="fam", f=[], r=[]),
+}
+SAME = {}
+SIDE = [dict(k=8, n="Zafirina Vzorová", t="sestra", r=[]), dict(k=9, n="Barbora Stará", t="sestra", r=[])]
+"""
+
+
+def test_linie_bez_roku():
+    """V celé linii není žádné narození ani úmrtí: předek může žít, dokud stáří nedoloží generace, sňatek nebo zápis."""
+    d = projekt(False)
+    open(os.path.join(d, "data", "osoby.py"), "w", encoding="utf-8").write(BEZ_ROKU_OSOBY)
+    json.dump([dict(klic="krest_1861", svazek="s1", snimek=1, druh="N", datum="2. 5. 1861", nazev="Křest dcery",
+                    shrnuti="Anna, dcera Josefa.", odkaz="https://example.org/1")],
+              open(os.path.join(d, "data", "zaznamy.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    export(d)
+    ged, recs, files = nacti_zip(os.path.join(d, "pracovni", "rodokmen.zip"))
+    skryti = {k for k in (1, 8, 9, 10, 21, 31, 32, 64) if gi.first(recs[f"@I{k}@"], "NAME") == "Žijící osoba"}
+    ok("linie bez roků: do 4. generace a předek z vyprávění chráněni", {1, 8, 31, 64} <= skryti, skryti)
+    ok("linie bez roků: 5. generace, sňatek 1850 a zápis 1861 (i u předka) stačí k vývozu",
+       not {9, 10, 21, 32} & skryti, skryti)
+    ok("sestra předka neznámého stáří vynechána, sestra předka ze sňatku 1850 zůstala",
+       "Zafirina" not in str(ged) and "Barbora" in str(ged))
+    shutil.rmtree(os.path.dirname(d), ignore_errors=True)
+
+
 ZIJICI_OSOBY = """P = {
  1: dict(n="Petr Vzor", y="* 1980", st="fam", f=[], r=[], note="Žijící – údaje jen základní."),
  2: dict(n="Jan Vzor", y="* 1950–1955", st="fam", f=["bydlí v Holicích"], r=[]),
@@ -725,6 +758,7 @@ if __name__ == "__main__":
     test_povolani_a_umrti()
     test_misto_snatku()
     test_ochrana_bez_roku()
+    test_linie_bez_roku()
     test_zijici_s_neurcitym_rokem()
     test_import_bez_argumentu()
     test_ukazka()
