@@ -15,7 +15,7 @@ Archivy blokují IP adresu po sérii rychlých dotazů (MZA, ZA Opava…). Nást
                                                                       --den = do dalšího dne
 
 Pravidla (pro každý web zvlášť, společně pro všechny procesy i projekty na počítači – mají jednu IP adresu):
-  - dotazy (stránky, hledání, API) nejvýš 1 za 2 s (Porta fontium 1 za 10 s i snímky, Geneteka 1 za 120 s),
+  - dotazy (stránky, hledání, API) nejvýš 1 za 2 s (Porta fontium a Slovakiana 1 za 10 s i snímky, Geneteka 1 za 120 s),
     obrázky a dlaždice nejvýš 10 za s;
     omezuje se frekvence, ne souběh (vlákna stahování dlaždic nevadí),
   - po odpovědi 429/503/403 (i na obrázek), po stránce „zablokováno“ nebo po 3 nepovedených spojeních za sebou
@@ -37,8 +37,9 @@ localhost, vlastní web (Netlify, Cloudflare), GitHub a npm se nebrzdí. V prohl
 tam aspoň 10 s mezi stránkami, žádné souběžné dotazy ani smyčky přes celé svazky (SKILL.md, Šetrně k archivům).
 Stav je v ~/.cache/rodokmen_slusne/ (Windows %LOCALAPPDATA%\\rodokmen_slusne), jen malé soubory JSON.
 """
-import datetime, email.utils, http.client, io, json, os, re, shutil, socket, subprocess, sys, tempfile, threading, time
-from urllib.parse import urlsplit
+import datetime, email.utils, http.client, io, json, math, os, posixpath, random, re, shutil, socket, subprocess, sys, tempfile
+import threading, time
+from urllib.parse import unquote, urlsplit
 
 DOTAZ, OBRAZEK = 2.0, 0.1            # výchozí rozestup v sekundách
 LIMITY = {                           # konec názvu webu: (dotaz, obrázek)
@@ -49,11 +50,11 @@ LIMITY = {                           # konec názvu webu: (dotaz, obrázek)
     "mza.cz": (4.0, 4.0),            # MZA Brno – skriptem jen hledání knih (ZAKAZ níže), blokuje i za rychlé dotazy na katalog
     "aron.vychodoceskearchivy.cz": (2.0, 2.0),   # ARON: celý sken (2–4 MB) jedním požadavkem; dlaždice imgx.… dál 0,1 s
     "portafontium.eu": (10.0, 10.0), # SOA Plzeň – robots.txt „Crawl-delay: 10“ (snímek IIIF je jeden požadavek)
-    "slovakiana.sk": (10.0, 10.0),   # robots.txt „Crawl-delay: 10“ (12/2026)
+    "slovakiana.sk": (10.0, 10.0),   # Slovakiana (SNA) – robots.txt „Crawl-delay: 10“, platí i pro API wcm.… a snímky content.…
     "geneteka.genealodzy.pl": (120.0, 120.0),   # robots.txt „Crawl-delay: 120“
 }
 ZAKAZ = {                            # konec názvu webu: (cesty povolené skriptům, hláška pro ostatní)
-    suffix: (re.compile(r"/actapublica/matrika/hledani"),
+    suffix: (re.compile(r"/actapublica/matrika/hledani(?:/|$)"),
              "MZA od 2. 11. 2026 nepovoluje stahování skriptem. Skriptem jen hledání knih "
              "(https://www.mza.cz/actapublica/matrika/hledani?typ=obec&search_by_obec=<obec>&page=<n>); detail knihy "
              "a snímky jen v prohlížeči Acta Publica – přiblížit zápis a uložit snímek obrazovky (reference/portaly.md, "
@@ -123,9 +124,13 @@ PROSTE = ("overpass-api.de", "overpass.kumi.systems")
 STOPKA = 30 * 60                     # po 1. odmítnutí; po dalším během OKNO je pro ten den konec (_konec_stopky)
 OKNO = 24 * 3600
 NOC = 8 * 3600
+REZERVA = 30                         # delší čekání než tolik sekund se nerezervuje dopředu
+CEKANI = 10 * 60                     # nejdelší čekání jednoho dotazu, když volné místo pokaždé zabere jiný proces
+ZAMEK_S = 30                         # jak dlouho zkoušet zámek stavu, který drží jiný proces
 BAN_TEXT = {"archives.cz": re.compile(rb"zablokov[a\xc3\xa1]n|byl[a ]+zablokov|blocked", re.I)}
 OBRAZEK_RE = re.compile(r"\.(jpe?g|png|gif|webp|tiff?|jp2|bmp)(\?|$)|_files/|/tilegroup|/ximage/|zoomify|iipsrv|"
                         r"isrv8\.cgi|/iiif/|/tile|/image/|/thumb|//img\.|/referencedfiles/", re.I)   # ARON: celý sken
+OBRAZEK_DOTAZ = re.compile(r"iipsrv|isrv8\.cgi|[?&]zoomify=", re.I)   # obrazová rozhraní, která mají cestu až za otazníkem
 STAV = os.environ.get("SLUSNE_STAV") or os.path.join(
     os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), ".cache"), "rodokmen_slusne")
 KOD = 3
@@ -174,39 +179,59 @@ def _skupina(host):
 
 
 def je_obrazek(url):
-    return bool(OBRAZEK_RE.search(url or ""))
+    """Rozhoduje cesta: „/search?q=foto.jpg“ je hledání, ne obrázek, a má pauzu stránky."""
+    cesta, otaznik, dotaz = (url or "").partition("#")[0].partition("?")   # část za # na server neodchází
+    return bool(OBRAZEK_RE.search(cesta) or OBRAZEK_DOTAZ.search(otaznik + dotaz))
 
 
 class _Zamek:
-    """Zámek souboru, společný všem procesům (flock, na Windows msvcrt)."""
+    """Zámek souboru, společný všem procesům (flock, na Windows msvcrt). Zkouší se po setinách sekundy: čekání uvnitř
+    msvcrt trvá celé sekundy a zpožděné dotazy by pak odešly naráz. Když zámek nejde získat, dotaz neodejde."""
     _vlakna = threading.Lock()
 
     def __init__(self, path):
         self.path = path
 
+    def _nejde(self, duvod):
+        print(f"slusne: zámek stavu {self.path} nejde získat ({duvod}). Bez něj brzda nehlídá pauzy ani stopky, "
+              "proto na web nic neposílám.", file=sys.stderr)
+        raise Zastaveno(KOD)
+
     def __enter__(self):
-        self._vlakna.acquire()
+        if not self._vlakna.acquire(timeout=2 * ZAMEK_S):
+            self._nejde("drží ho jiné vlákno")
         self.f = None
-        if self.path.startswith("pamet:"):
-            return self
         try:
-            self.f = open(self.path, "a+b")
-        except OSError:
+            if not self.path.startswith("pamet:"):
+                self.f = open(self.path, "a+b")
+                self._zamkni()
+        except BaseException:
+            if self.f:
+                self.f.close()
             self._vlakna.release()
             raise
+        return self
+
+    def _zamkni(self):
         if os.name == "nt":
             import msvcrt
-            while True:
-                try:
-                    self.f.seek(0)
-                    msvcrt.locking(self.f.fileno(), msvcrt.LK_LOCK, 1)
-                    break
-                except OSError:
-                    time.sleep(0.05)
         else:
             import fcntl
-            fcntl.flock(self.f.fileno(), fcntl.LOCK_EX)
-        return self
+        konec = time.monotonic() + ZAMEK_S
+        while True:
+            try:
+                if os.name == "nt":
+                    self.f.seek(0)
+                    msvcrt.locking(self.f.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    fcntl.flock(self.f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return
+            except OSError as e:
+                if not isinstance(e, (PermissionError, BlockingIOError)):   # jen tyto dvě znamenají „drží ho někdo jiný“
+                    self._nejde(e)
+                if time.monotonic() > konec:
+                    self._nejde(f"už {ZAMEK_S} s ho drží jiný proces")
+            time.sleep(random.uniform(0.005, 0.02))
 
     def __exit__(self, *exc):
         try:
@@ -228,23 +253,69 @@ def _cesta(skupina):
 _pamet = {}
 
 
+class StavPoskozen(Exception):
+    """Soubor stavu existuje, ale nejde přečíst: může v něm být stopka, takže prázdným stavem se nahradit nesmí."""
+
+
+def _cislo(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
 def _nacti(path):
+    """Stav z disku; chybějící soubor = {}, nečitelný nebo s nesmyslnými hodnotami = StavPoskozen."""
     if path.startswith("pamet:"):
         return dict(_pamet.get(path, {}))
+    for pokus in range(40):
+        try:
+            with open(path, encoding="utf-8") as f:
+                st = json.load(f)
+            break
+        except FileNotFoundError:
+            return {}
+        except PermissionError as e:   # Windows: jiný proces soubor právě vyměňuje
+            if pokus == 39:
+                raise StavPoskozen(e) from e
+            time.sleep(0.025)
+        except (OSError, ValueError) as e:
+            raise StavPoskozen(e) from e
+    if not isinstance(st, dict):
+        raise StavPoskozen("není to objekt JSON")
+    for k in ("stop", "dalsi_dotaz", "dalsi_obrazek", "odeslano", "stazeno", "z_mezipameti", "stazeno_mb", "usetreno_mb"):
+        if k in st and not _cislo(st[k]):
+            raise StavPoskozen(f"{k} není číslo")
+    for k in ("odmitnuti", "casy"):
+        if k in st and not (isinstance(st[k], list) and all(map(_cislo, st[k]))):
+            raise StavPoskozen(f"{k} není seznam časů")
+    return st
+
+
+def _znacka_stopky(path):
+    """Konec stopky podle času souboru <stav>.stop, 0 = žádná. Použije se jen tam, kde samotný stav nejde přečíst."""
     try:
-        with open(path, encoding="utf-8") as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return {}
+        do = os.stat(path + ".stop").st_mtime
+    except OSError:
+        return 0
+    return do if do > time.time() else 0
 
 
-def _uloz(path, data):
+def _hlaska_poskozeni(skupina, path, e):
+    do = _znacka_stopky(path)
+    return (f"slusne: stav webu {skupina} nejde přečíst ({path}: {e}), dotazy na něj proto stojí.\n"
+            + (f"Podle značky má stopku do {_cas(do)}. Potom" if do else "Značka žádnou stopku neukazuje:")
+            + f" spusť python3 -I tools/slusne.py odblokuj {skupina} (poškozený soubor odloží a začne nový).")
+
+
+def _uloz(path, data, jiste=False):
+    """jiste=True: vynutit zápis na disk (stopka má přežít i výpadek proudu)."""
     if path.startswith("pamet:"):
         _pamet[path] = dict(data)
         return
     tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f)
+        if jiste:
+            f.flush()
+            os.fsync(f.fileno())
     for pokus in range(40):   # atomicky – souběžné procesy nikdy nenačtou rozepsaný soubor
         try:
             os.replace(tmp, path)
@@ -271,15 +342,63 @@ def _hlaska(skupina, st):
 _ohlaseno = set()
 
 
-def _ohlas(skupina, st):
+def _ohlas(skupina, st, hlaska=None):
     if skupina not in _ohlaseno:   # z vláken stahování jen jednou
         _ohlaseno.add(skupina)
-        print(_hlaska(skupina, st), file=sys.stderr)
+        print(hlaska or _hlaska(skupina, st), file=sys.stderr)
+
+
+def _stav_webu(skupina, path):
+    """Stav webu (volá se pod zámkem). Zastavený web nebo nečitelný stav -> hláška a Zastaveno."""
+    try:
+        st = _nacti(path)
+    except StavPoskozen as e:
+        _ohlas(skupina, {}, _hlaska_poskozeni(skupina, path, e))
+        raise Zastaveno(KOD) from None
+    ted, vznik = time.time(), max(st.get("odmitnuti") or [0])
+    if st.get("stop", 0) > ted and vznik > ted:   # hodiny počítače se vrátily: stopka nemá trvat déle, než byla uložená
+        st.update(stop=st["stop"] - (vznik - ted), odmitnuti=[t - (vznik - ted) for t in st["odmitnuti"]])
+        _uloz(path, st, jiste=True)
+    if st.get("stop", 0) > ted:
+        _ohlas(skupina, st)
+        raise Zastaveno(KOD)
+    return st
+
+
+def _over_stopku(skupina):
+    """Těsně před odesláním: nezapsal mezitím stopku jiný proces nebo vlákno?"""
+    path = _cesta(skupina)
+    with _Zamek(path + ".lock"):
+        _stav_webu(skupina, path)
+
+
+def _pred_odeslanim(host, obrazek):
+    """Poslední krok před odesláním, až je spojení navázané: platí stopka a od minulého dotazu uplynula pauza. Volné místo
+    z pockej() je na začátek spojování; když se spojení protáhne, odešly by jinak dva dotazy těsně za sebou."""
+    skupina, lim = _skupina(host)
+    if not skupina:
+        return
+    path = _cesta(skupina)
+    while True:
+        with _Zamek(path + ".lock"):
+            st = _stav_webu(skupina, path)
+            if obrazek and lim[0] != lim[1]:   # dlaždice jdou po desetinách sekundy, u nich stačí místo ve frontě
+                return
+            ted, minule = time.time(), st.get("odeslano", 0)
+            zbyva = minule + lim[0] - ted if minule <= ted else 0   # minule v budoucnu = hodiny se vrátily
+            if zbyva <= 0:
+                st["odeslano"] = ted
+                _uloz(path, st)
+                return
+        time.sleep(zbyva)
 
 
 def jmeno(host):
     """Jméno, kterým se nástroj webu představí."""
-    return UA_PROSTE if (host or "").lower() in PROSTE else UA
+    return UA_PROSTE if (host or "").lower().rstrip(".") in PROSTE else UA
+
+
+_CELA_ADRESA = re.compile(r"(?i)[a-z][a-z0-9+.-]*://")   # „/hledej?u=http://…“ celá adresa není
 
 
 def zakaz(host, url):
@@ -287,10 +406,22 @@ def zakaz(host, url):
     host = (host or "").lower().strip("[]").rstrip(".")
     for suffix, (povoleno, hlaska) in ZAKAZ.items():
         if host == suffix or host.endswith("." + suffix):
-            cesta = urlsplit(url).path if "://" in url else url.split("?")[0]
-            if not povoleno.match(cesta or "/"):
+            cesta = urlsplit(url).path if _CELA_ADRESA.match(url) else re.split(r"[?#]", url, maxsplit=1)[0]
+            if not povoleno.match(posixpath.normpath(unquote(cesta) or "/")):   # i „hledani/../detail/1“ je detail
                 print(f"slusne: {hlaska}", file=sys.stderr)
                 raise Zastaveno(KOD)
+
+
+def _volno(st, ted, obrazek, lim):
+    """(klíč fronty, čas nejbližšího volného místa). Stejná pauza „i snímky“ = jedna fronta."""
+    klic = "dalsi_obrazek" if obrazek and lim[0] != lim[1] else "dalsi_dotaz"
+    cas = st.get(klic, 0)
+    if lim[0] == lim[1]:   # starší verze měla pro obrázky vlastní frontu i tady: převzít ji
+        cas = max(cas, st.get("dalsi_obrazek", 0))
+    pauza = lim[1 if obrazek else 0]
+    if cas > ted + REZERVA + max(lim):   # tak daleko rezervace nesahá: hodiny se vrátily
+        cas = ted + pauza
+    return klic, max(ted, cas)
 
 
 def pockej(url_nebo_host, obrazek=None):
@@ -303,41 +434,31 @@ def pockej(url_nebo_host, obrazek=None):
         return
     if obrazek is None:
         obrazek = je_obrazek(url_nebo_host)
-    klic = "dalsi_obrazek" if obrazek else "dalsi_dotaz"
-    path = _cesta(skupina)
+    path, cekano = _cesta(skupina), 0
     while True:
         with _Zamek(path + ".lock"):
-            st = _nacti(path)
+            st = _stav_webu(skupina, path)
             ted = time.time()
-            if st.get("stop", 0) > ted:
-                _ohlas(skupina, st)
-                raise Zastaveno(KOD)
-            slot = max(ted, st.get(klic, 0))
-            if slot - ted <= 30:
-                st[klic] = slot + lim[1 if obrazek else 0]
-                st.pop("stop", None)
-                _uloz(path, st)
-                break
-        # dlouhé čekání (Geneteka) bez rezervace: příkaz ukončený časovým limitem by jinak další dotaz odsunul o 2 minuty
+            klic, slot = _volno(st, ted, obrazek, lim)
+            pauza = lim[1 if obrazek else 0]
+            dlouho = slot - ted > REZERVA   # Geneteka: bez rezervace, příkaz ukončený časovým limitem by jinak další dotaz odsunul
+            if lim[0] == lim[1]:
+                st.pop("dalsi_obrazek", None)
+            st[klic] = slot if dlouho else slot + pauza
+            st.pop("stop", None)
+            _uloz(path, st)
+        if not dlouho:
+            break
+        if cekano + slot - ted > CEKANI:
+            print(f"slusne: na {skupina} čeká víc procesů a za {cekano / 60:.0f} min se na tento dotaz nedostalo. Nic jsem "
+                  "neposlal; zkus to, až ostatní skončí.", file=sys.stderr)
+            raise Zastaveno(KOD)
         print(f"slusne: {skupina} chce delší pauzu mezi dotazy, čekám {slot - ted:.0f} s", file=sys.stderr, flush=True)
         time.sleep(slot - ted)
+        cekano += slot - ted
     if slot > ted:
         time.sleep(slot - ted)
-        if _stopka_mezitim(path):   # archiv mezitím odmítl jiný proces nebo vlákno
-            with _Zamek(path + ".lock"):
-                st = _nacti(path)
-            if st.get("stop", 0) > time.time():
-                _ohlas(skupina, st)
-                raise Zastaveno(KOD)
-
-
-def _stopka_mezitim(path):
-    """Bez zámku: na Windows se na něj čeká po celé sekundě a zpožděné dotazy by pak odešly naráz. Konec stopky proto
-    drží i čas souboru <stav>.stop; po odblokování může být starší, rozhoduje vždy stav pod zámkem."""
-    try:
-        return os.stat(path + ".stop").st_mtime > time.time()
-    except OSError:
-        return _pamet.get(path, {}).get("stop", 0) > time.time()
+        _over_stopku(skupina)   # archiv mezitím mohl odmítnout jiný proces nebo vlákno
 
 
 def _konec_stopky(ted, poradi):
@@ -366,7 +487,10 @@ def zastav(host, duvod, pauza=0, den=False):
         return
     path = _cesta(skupina)
     with _Zamek(path + ".lock"):
-        st = _nacti(path)
+        try:
+            st = _nacti(path)
+        except StavPoskozen:   # co v souboru bylo, neví nikdo: platí aspoň konec stopky podle značky
+            st = {"stop": _znacka_stopky(path)}
         ted = time.time()
         nove = st.get("stop", 0) <= ted   # už zastavený web = odpověď na souběžný dotaz, ne nové odmítnutí
         if nove:
@@ -380,7 +504,7 @@ def zastav(host, duvod, pauza=0, den=False):
             delsi = True
             st.update(stop=_konec_stopky(ted, 2), duvod=duvod)
         if nove or delsi:
-            _uloz(path, st)
+            _uloz(path, st, jiste=True)
             if not path.startswith("pamet:"):
                 open(path + ".stop", "w").close()
                 os.utime(path + ".stop", (st["stop"], st["stop"]))
@@ -396,7 +520,11 @@ def _spojeni_selhalo(host, e):
     path = _cesta(skupina)
     with _Zamek(path + ".lock"):
         ted = time.time()
-        casy = [t for t in _nacti(path + ".selhani").get("casy", []) if t > ted - STOPKA] + [ted]
+        try:
+            casy = _nacti(path + ".selhani").get("casy", [])
+        except StavPoskozen:   # jen počítadlo: začít znovu
+            casy = []
+        casy = [t for t in casy if t > ted - STOPKA] + [ted]
         _uloz(path + ".selhani", {"casy": casy})
     if len(casy) >= 3:
         _zapomen_selhani(path)
@@ -437,7 +565,22 @@ def kontroluj_odpoved(host, status, telo=None, cesta=None, retry_after=None):
 
 # --- brzda pro http.client: pokryje urllib, requests i vlastní skripty bez úprav --------------------------------
 def _host(conn):
-    return getattr(conn, "_tunnel_host", None) or conn.host
+    """Web, na který dotaz opravdu jde: cíl tunelu, u HTTP přes proxy host z celé adresy, jinak protějšek spojení."""
+    return getattr(conn, "_slusne_host", None) or getattr(conn, "_tunnel_host", None) or conn.host
+
+
+def _host_z_adresy(conn, url):
+    """Host z celé adresy („GET http://web/…“ se posílá přes proxy); None = adresa je jen cesta."""
+    if not _CELA_ADRESA.match(url):
+        return None
+    try:
+        host = urlsplit(url).hostname
+    except ValueError:
+        host = None
+    if not host:
+        sys.exit(f"slusne: z adresy {url!r} nejde poznat web, dotaz neposílám.")
+    primo = getattr(conn, "_tunnel_host", None) or conn.host
+    return primo if not _skupina(host)[0] else host   # volný web v adrese nesmí schovat archiv, se kterým se mluví
 
 
 try:   # sdílená mezipaměť obrázků (tools/cache.py); bez ní brzda funguje dál, jen bez úspory
@@ -450,7 +593,7 @@ finally:
 
 
 def _plna_url(conn, url):
-    if "://" in url:
+    if _CELA_ADRESA.match(url):
         return url
     https = isinstance(conn, getattr(http.client, "HTTPSConnection", ()))
     port = getattr(conn, "_tunnel_port", None) or conn.port
@@ -473,7 +616,7 @@ def zapocti(host, velikost, z_disku=True):
             st[mb] = round(st.get(mb, 0) + velikost / 1024 ** 2, 2)
             st.setdefault("pocitano_od", time.strftime("%Y-%m-%d"))
             _uloz(path, st)
-    except OSError:
+    except (OSError, StavPoskozen):
         pass
 
 
@@ -508,11 +651,13 @@ def _zapni():
     PRIMO = (C, getattr(http.client, "HTTPSConnection", C))   # odpověď z disku jen pro urllib (ne urllib3 a spol.)
 
     def putrequest(self, method, url, *a, **k):
+        self._slusne_host = _host_z_adresy(self, url)
         self._slusne_obr = je_obrazek(url)
         self._slusne_cesta = url
         self._slusne_jmeno = bool(_skupina(_host(self))[0])
         self._slusne_disk = self._slusne_ulozit = None
         zakaz(_host(self), url)
+        zakaz(self.host, url)   # celá adresa jiného webu poslaná přímo archivu
         if _mezipamet and method == "GET" and self._slusne_obr and _skupina(_host(self))[0]:
             plna = _plna_url(self, url)
             ulozeny = _mezipamet.najdi_url(plna) if type(self) in PRIMO else None
@@ -534,10 +679,22 @@ def _zapni():
             return None
         if getattr(self, "_slusne_jmeno", False):
             putheader(self, "User-Agent", jmeno(_host(self)))
+            self._slusne_ceka = True
         return endheaders(self, *a, **k)
 
     def send_(self, data, *a, **k):
-        return None if getattr(self, "_slusne_disk", None) else send(self, data, *a, **k)
+        if getattr(self, "_slusne_disk", None):
+            return None
+        if getattr(self, "_slusne_ceka", False):   # začátek dotazu: nejdřív spojení, pak teprve stopka a pauza
+            self._slusne_ceka = False              # dotaz na proxy (CONNECT) uvnitř connect() už projde
+            if self.sock is None and self.auto_open:
+                self.connect()
+            try:
+                _pred_odeslanim(_host(self), self._slusne_obr)
+            except Zastaveno:
+                self.close()
+                raise
+        return send(self, data, *a, **k)
 
     def connect_(self):
         if getattr(self, "_slusne_disk", None):
@@ -584,28 +741,74 @@ def _zapni():
 _primo = threading.local()   # volání skutečného curl a bash z této brzdy se nepřepisuje
 
 
+_SHELL_SIT = re.compile(r"(?:^|[\s;&|(\"'/\\])(?:curl|wget)(?:\.exe)?\s", re.I)
+
+
+# jediný příkaz „python … slusne.py …“; za středníkem, rourou nebo v $(…) už může stát cokoli mimo brzdu
+_OBAL = re.compile(r"""\s*(?:"[^"]*python[\w.]*"|[^\s"']*python[\w.]*|py(?:\.exe)?)(?:\s+-\S+(?:\s+utf8)?)*"""
+                   r"""\s+(?:"[^"]*slusne\.py"|'[^']*slusne\.py'|[^\s"']*slusne\.py)(?=\s|$)""", re.I)
+
+
+_CD = re.compile(r"""\s*cd\s+(?:/d\s+)?(?:"[^"]*"|'[^']*'|[^\s"';&|<>()]+)\s*&&""", re.I)   # „cd projekt && python3 tools/slusne.py …“
+
+
+def _jen_obal(text):
+    text = _CD.sub("", text, count=1) if _CD.match(text) else text
+    if not _OBAL.match(text):
+        return False
+    bez_uvozovek = re.sub(r'"[^"]*"' if os.name == "nt" else r""""[^"]*"|'[^']*'""", "x", text)   # cmd nezná apostrofy
+    bez_uvozovek = re.sub(r"\d?>{1,2}\s*(?:&\d|[^\s;&|<>()]+)", "", bez_uvozovek)   # výstup do souboru nic nespouští
+    return not re.search(r"[;&|\n<>]", bez_uvozovek) and not re.search(r"`|\$\(", text)
+
+
+def _hlidej_shell(prikaz):
+    """os.system a shell=True: curl a wget v textu příkazu by šly mimo brzdu."""
+    text = (subprocess.list2cmdline(map(str, prikaz)) if isinstance(prikaz, (list, tuple))
+            else os.fsdecode(prikaz) if isinstance(prikaz, bytes) else str(prikaz))
+    if _SHELL_SIT.search(text) and not _jen_obal(text):
+        sys.exit("slusne: curl a wget v příkazu pro shell brzda neuhlídá. Zavolej subprocess.run([\"curl\", …]) se seznamem "
+                 "argumentů, nebo stahuj přes urllib.")
+
+
+def _je_python(jmeno):
+    return bool(re.fullmatch(r"(?:pythonw?[\d.]*|py)(?:\.exe)?", os.path.basename(str(jmeno)), re.I))
+
+
+def _python_volby(args):
+    """Argumenty interpretu → (volby Pythonu, zbytek od skriptu, „-“, „-c“ nebo „-m“). Zná i tvary „-Ic kód“ a „-mmodul“."""
+    volby, i = [], 0
+    while i < len(args):
+        a = str(args[i])
+        if a == "-" or not a.startswith("-"):
+            return volby, list(args[i:])
+        volby.append(args[i])
+        for j, c in enumerate(a[1:] if not a.startswith("--") else "", 1):
+            if c in "cm":
+                volby[-1:] = [a[:j]] if j > 1 else []
+                return volby, ["-" + c, *([a[j + 1:]] if a[j + 1:] else []), *args[i + 1:]]
+            if c in "XW":
+                if j == len(a) - 1 and i + 1 < len(args):   # hodnota je další argument
+                    i += 1
+                    volby.append(args[i])
+                break
+        i += 1
+    return volby, []
+
+
 def _prepis(argv):
     jm = os.path.basename(str(argv[0])).lower()
     jm = jm[:-4] if jm.endswith(".exe") else jm
     me = [sys.executable, "-I", "-X", "utf8", os.path.abspath(__file__)]
     if jm == "curl":
         return me + ["curl", *argv[1:]]
+    if jm == "wget":
+        return me + ["wget"]
     if jm in ("bash", "sh") and len(argv) > 1:
         return me + ["bash", *argv[1:]]
-    if re.fullmatch(r"python[\d.]*|pythonw[\d.]*|py", jm):
-        i = 1
-        while i < len(argv):
-            a = str(argv[i])
-            if a in ("-X", "-W"):
-                i += 2
-                continue
-            if a == "-m":
-                return argv
-            if a in ("-c", "-") or not a.startswith("-"):
-                break
-            i += 1
-        if i < len(argv) and os.path.basename(str(argv[i])) != "slusne.py":
-            return argv[:i] + [os.path.abspath(__file__)] + argv[i:]
+    if _je_python(jm):
+        volby, zbytek = _python_volby(argv[1:])
+        if zbytek and zbytek != ["-m"] and zbytek != ["-c"] and os.path.basename(str(zbytek[0])) != "slusne.py":
+            return [argv[0], *volby, os.path.abspath(__file__), *zbytek]
     return argv
 
 
@@ -616,11 +819,20 @@ def _hlidej_podprocesy():
     init = P.__init__
 
     def init_(self, args, *a, **k):
-        if isinstance(args, (list, tuple)) and args and not k.get("shell") and not getattr(_primo, "ano", False):
-            args = _prepis(list(args))
+        if not getattr(_primo, "ano", False):
+            if k.get("shell") or isinstance(args, (str, bytes)):
+                _hlidej_shell(args)
+            elif isinstance(args, (list, tuple)) and args:
+                args = _prepis(list(args))
         init(self, args, *a, **k)
 
     P.__init__, P._slusne = init_, True
+    system = os.system
+
+    def system_(prikaz):
+        _hlidej_shell(prikaz)
+        return system(prikaz)
+    os.system = system_
 
 
 def _bez_prepisu(fce, *a, **k):
@@ -673,85 +885,117 @@ def _bash_cesta():
 
 
 # přepínače curlu, které berou hodnotu (ta pak není adresa); krátké se dají slučovat („-sSLo soubor“)
-_CURL_HODNOTA = {"--output", "--header", "--user-agent", "--data", "--data-raw", "--data-binary", "--data-urlencode",
+_CURL_HODNOTA = {"--url", "--output", "--header", "--user-agent", "--data", "--data-raw", "--data-binary", "--data-urlencode",
                  "--data-ascii", "--json", "--referer", "--user", "--proxy", "--write-out", "--cookie", "--cookie-jar",
                  "--request", "--upload-file", "--form", "--form-string", "--max-time", "--range", "--config",
                  "--connect-timeout", "--retry", "--retry-delay", "--retry-max-time", "--limit-rate", "--continue-at",
                  "--output-dir", "--resolve", "--connect-to", "--cacert", "--capath", "--cert", "--key", "--dump-header",
                  "--speed-limit", "--speed-time", "--max-filesize", "--max-redirs", "--time-cond", "--interface",
-                 "--proto", "--proto-redir", "--stderr", "--trace", "--trace-ascii", "--etag-save", "--etag-compare"}
-_CURL_KRATKE = set("oHAdeuxwbcXTFmrKCDEYyz")
+                 "--proto", "--proto-redir", "--stderr", "--trace", "--trace-ascii", "--etag-save", "--etag-compare",
+                 "--proxy-user", "--proxy-header", "--preproxy", "--noproxy", "--socks4", "--socks4a", "--socks5", "--socks5-hostname",
+                 "--url-query", "--request-target", "--netrc-file", "--oauth2-bearer", "--ciphers", "--tls-max", "--cert-type",
+                 "--key-type", "--pass", "--pinnedpubkey", "--crlfile", "--dns-servers", "--doh-url", "--unix-socket", "--rate",
+                 "--local-port", "--keepalive-time", "--parallel-max", "--trace-config", "--variable"}
+_CURL_KRATKE = set("oHAdeuxwbcXTFmrKCDEYyzPQtU")
+_CURL_NE = (   # přepínače (i zkrácené, curl je bere), se kterými brzda neví, kam nebo kolikrát dotaz jde
+    (re.compile(r"-K$|--conf"), "-K / --config nejde, adresu v souboru brzda nevidí. Napiš ji přímo do příkazu."),
+    (re.compile(r"--std"), "--stderr nejde, brzda by nepoznala odmítnutí (403, 429, 503). Hlášky curl ulož přesměrováním: 2> soubor."),
+    (re.compile(r"-L$|--loc(?!al)|--fol"),
+     "-L / --location nejde: přesměrování by šlo bez pauzy a třeba na web, který skripty nepovoluje. Cíl ukáže "
+     f"curl -s -o {os.devnull} -w \"%{{redirect_url}}\" <adresa>, pak zavolej curl znovu s ním."))
 _HOLY_HOST = re.compile(r"(?i)^[a-z0-9-]+(\.[a-z0-9-]+)+\.?(:\d+)?([/?#].*)?$")   # www.mza.cz/… bez https://
 
 
-def _curl_adresy(args):
-    """Adresy v příkazu curl: [(index, adresa pro brzdu)]; adresa bez schématu dostane http:// (curl ji tak bere)."""
-    out, i = [], 0
-    while i < len(args):
-        a = args[i]
-        if a == "--url" and i + 1 < len(args):
-            u = args[i + 1]
-            out.append((i + 1, u if "://" in u else "http://" + u))
-            i += 2
+def _curl_prepinace(args):
+    """Argumenty curl → [(argument, je to hodnota přepínače?)]. Sloučené krátké přepínače a „--volba=hodnota“ rozdělí:
+    „-sSo soubor“ → -s -S -o soubor, „-oimg“ → -o img. Jen tak jde poznat, co je přepínač a co jméno souboru."""
+    out, hodnota = [], False
+    for a in args:
+        if hodnota:
+            out.append((a, True))
+            hodnota = False
+        elif a == "--":   # přepínače brzdy se přidávají na konec, za „--“ by je curl bral jako adresy
             continue
-        if a.startswith("--url="):
-            u = a[6:]
-            out.append((i, u if "://" in u else "http://" + u))
         elif a.startswith("--"):
-            if a in _CURL_HODNOTA:
-                i += 1
-        elif a.startswith("-") and len(a) > 1:
-            k = a[1:]
-            for j, c in enumerate(k):
+            jmeno_, rovna_se, zbytek = a.partition("=")
+            if rovna_se and jmeno_ in _CURL_HODNOTA:
+                out += [(jmeno_, False), (zbytek, True)]
+            else:
+                out.append((a, False))
+                hodnota = a in _CURL_HODNOTA
+        elif re.match(r"-[^-]", a):
+            for j, c in enumerate(a[1:], 1):
+                out.append(("-" + c, False))
                 if c in _CURL_KRATKE:
-                    if j == len(k) - 1:
-                        i += 1   # hodnota je další argument
-                    break        # jinak je hodnota přilepená („-ofile“)
-        elif re.match(r"(?i)https?://", a):
-            out.append((i, a))
-        elif _HOLY_HOST.match(a):
-            out.append((i, "http://" + a))
-        i += 1
+                    if j < len(a) - 1:
+                        out.append((a[j + 1:], True))
+                    else:
+                        hodnota = True
+                    break
+        else:
+            out.append((a, False))
+    return out
+
+
+def _curl_adresy(polozky):
+    """Adresy v příkazu curl; adresa bez schématu dostane http:// (curl ji tak bere)."""
+    out, pred = [], ""
+    for a, hodnota in polozky:
+        if (pred == "--url") if hodnota else re.match(r"(?i)https?://", a) or _HOLY_HOST.match(a):
+            out.append(a if "://" in a else "http://" + a)
+        pred = a
     return out
 
 
 def _curl(args):
     real, verze = _najdi_curl()
-    args = [a for a in args if a != "--"]   # přepínače brzdy se přidávají na konec, za „--“ by je curl bral jako adresy
-    urls = [u for _, u in _curl_adresy(args)]
+    polozky = _curl_prepinace(args)
+    prepinace = [a for a, hodnota in polozky if not hodnota]
+    for vzor, hlaska in _CURL_NE:
+        if any(vzor.match(a) for a in prepinace):
+            print("slusne: " + hlaska, file=sys.stderr)
+            return 2
+    urls = _curl_adresy(polozky)
     if len(urls) > 1:   # curl by je poslal hned za sebou, brzda by nestihla čekat ani zastavit
         print("slusne: jeden curl = jedna adresa. Víc snímků stahuj postupně (každý zvlášť přes brzdu).", file=sys.stderr)
         return 2
-    globoff = any(a in ("-g", "--globoff") or (re.match(r"-[a-zA-Z]+$", a) and "g" in a) for a in args)
-    if urls and not globoff and re.search(r"[\[\]{}]", urls[0]):   # rozsah [1-200] / {a,b} = mnoho dotazů naráz
+    if urls and "-g" not in prepinace and "--globoff" not in prepinace and re.search(r"[\[\]{}]", urls[0]):   # mnoho dotazů naráz
         print("slusne: rozsahy [..] a {..} v adrese nejdou (curl by je stáhl všechny naráz). Stahuj snímky postupně, "
               "nebo je-li závorka v adrese doslova, přidej -g.", file=sys.stderr)
         return 2
+    # vlastní -w vyjmout, brzda ho spojí se svou značkou (curl použije jen poslední -w)
+    args, vlastni, ceka = [], "", False
+    for a, hodnota in polozky:
+        if hodnota and ceka:
+            vlastni = a
+            if a.startswith("@"):
+                print("slusne: -w @soubor nejde, brzda by nepoznala odmítnutí (403, 429, 503). Napiš formát přímo do -w.",
+                      file=sys.stderr)
+                return 2
+        elif not hodnota and a in ("-w", "--write-out"):
+            ceka = True
+            continue
+        else:
+            args.append(a)
+        ceka = False
     if urls and _skupina(urlsplit(urls[0]).hostname)[0]:
-        if any(re.match(r"(?i)(-\w*H|--header=)?\s*user-agent\s*:", a) for a in args):
+        if any(re.match(r"(?i)\s*user-agent\s*:", a) for a, hodnota in polozky if hodnota):
             print("slusne: jméno nástroje se nemění – vynech hlavičku User-Agent.", file=sys.stderr)
             return 2
-        args = [*args, "-A", jmeno(urlsplit(urls[0]).hostname)]   # platí poslední -A
+        args += ["-A", jmeno(urlsplit(urls[0]).hostname)]   # platí poslední -A
     for u in urls:
         pockej(u)
-    # vlastní -w: brzda ho spojí se svou značkou (curl použije jen poslední -w); -w @soubor a starý curl beze značky
     # \n jako zpětné lomítko + n: curl ho v -w sám převede na nový řádek a argument nemá skutečný konec řádku –
     # ten by se přes curl.cmd/.bat (i podvržený curl v testu na Windows) nepředal a značka by se usekla
     znacka = r"%{stderr}\n@@slusne %{http_code} %{url_effective}" + (" %header{retry-after}" if verze >= (7, 84) else "") + r"\n"
-    w_poz = [i for i, a in enumerate(args) if a in ("-w", "--write-out") or a.startswith("--write-out=")]
-    vlastni = None
-    if w_poz:
-        i = w_poz[-1]
-        vlastni = args[i][len("--write-out="):] if args[i].startswith("--write-out=") else (args[i + 1] if i + 1 < len(args) else "")
-        if not vlastni.startswith("@"):
-            args = [a for j, a in enumerate(args) if j not in w_poz and not (j - 1 in w_poz and not args[j - 1].startswith("--write-out="))]
-    if verze < (7, 63) or (vlastni or "").startswith("@"):
-        extra = []
-    else:
-        extra = ["-w", (vlastni or "") + znacka]
-    if any(a.startswith("--retry") for a in args):   # opakování po 429/503 by šlo mimo brzdu
+    # značka je první: za %{onerror} ve vlastním -w by ji curl u povedeného dotazu vynechal
+    extra = ["-w", znacka + ("%{stdout}" + vlastni if vlastni else "")] if verze >= (7, 63) else ["-w", vlastni] if vlastni else []   # starý curl značku neumí
+    if any(a.startswith("--retry") for a in prepinace):   # opakování po 429/503 by šlo mimo brzdu
         extra += ["--retry", "0"]
-    p = _bez_prepisu(subprocess.run, [real, *args, *extra], stderr=subprocess.PIPE)
+    for u in urls:
+        _pred_odeslanim(urlsplit(u).hostname, je_obrazek(u))
+    # -q (musí být první): .curlrc by mohl zapnout následování přesměrování nebo přidat adresu
+    p = _bez_prepisu(subprocess.run, [real, "-q", *args, *extra], stderr=subprocess.PIPE)
     err = p.stderr.decode("utf-8", "replace").replace("\r\n", "\n")   # curl na Windows píše do stderr \r\n
     kody = re.findall(r"^@@slusne (\d+) (\S*) ?(.*)$", err, re.M)
     sys.stderr.write(re.sub(r"\n?@@slusne \d+ .*\n", "", err))
@@ -759,7 +1003,7 @@ def _curl(args):
         kontroluj_odpoved(urlsplit(url).hostname, int(kod), cesta=urlsplit(url).path, retry_after=retry_after)
     if p.returncode in (7, 28, 35, 56) and urls:   # nepřipojil se / timeout / spojení přerušeno
         _spojeni_selhalo(urlsplit(urls[0]).hostname, ConnectionError(f"curl kód {p.returncode}"))
-    elif p.returncode == 0 and urls and _skupina(urlsplit(urls[0]).hostname)[0]:   # i když kód odpovědi neznáme (starý curl, -w @soubor)
+    elif p.returncode == 0 and urls and _skupina(urlsplit(urls[0]).hostname)[0]:   # i když kód odpovědi neznáme (starý curl)
         _zapomen_selhani(_cesta(_skupina(urlsplit(urls[0]).hostname)[0]))
     return p.returncode
 
@@ -779,7 +1023,11 @@ def _bash(args):
         with open(os.path.join(shim, "curl"), "w", encoding="utf-8", newline="\n") as f:
             py, me_ = sys.executable.replace("\\", "/"), me.replace("\\", "/")   # Git Bash: lomítka místo zpětných
             f.write(f'#!/bin/sh\nexec "{py}" -I -X utf8 "{me_}" curl "$@"\n')
-        os.chmod(os.path.join(shim, "curl"), 0o755)
+        for jm in ("wget", "python", "python3"):   # wget odmítne, Python spuštěný ze skriptu pustí přes brzdu
+            with open(os.path.join(shim, jm), "w", encoding="utf-8", newline="\n") as f:
+                f.write(f'#!/bin/sh\nexec "{py}" -I -X utf8 "{me_}" {"wget" if jm == "wget" else "--python"} "$@"\n')
+        for jm in ("curl", "wget", "python", "python3"):
+            os.chmod(os.path.join(shim, jm), 0o755)
         # Git\bin\bash.exe (z PowerShellu jiný bash není) si PATH přestaví a skutečný curl by byl před náhradním.
         # BASH_ENV načte každý neinteraktivní bash (i vnořený `bash -c`) až potom, takže náhradní curl vrátí dopředu.
         with open(os.path.join(shim, "env.sh"), "w", encoding="utf-8", newline="\n") as f:
@@ -795,14 +1043,29 @@ def _bash(args):
         shutil.rmtree(shim, ignore_errors=True)
 
 
+class _BezBrzdy:
+    """Síťové knihovny, které nejdou přes http.client: brzda by je neviděla, proto je skript nenačte."""
+    JMENA = {"httpx", "aiohttp", "pycurl", "httpcore", "curl_cffi", "tornado"}
+
+    @classmethod
+    def find_spec(cls, jmeno, *_):
+        if jmeno.partition(".")[0] in cls.JMENA:
+            sys.exit(f"slusne: knihovnu {jmeno} brzda neuhlídá. Použij urllib.request nebo requests.")
+
+
 def _skript(args):
     import runpy
+    sys.meta_path.insert(0, _BezBrzdy)
     if args[0] in ("-", "-c"):   # kód ze vstupu (heredoc) nebo z argumentu
         kod = sys.stdin.read() if args[0] == "-" else (args[1] if len(args) > 1 else "")
         sys.argv = [args[0], *args[2 if args[0] == "-c" else 1:]]
         exec(compile(kod, "<stdin>" if args[0] == "-" else "<string>", "exec"), {"__name__": "__main__"})
         return 0
     if args[0] == "-m":
+        if len(args) < 2:
+            sys.exit("slusne.py -m <modul> [argumenty]")
+        if not sys.flags.isolated:   # jako „python -m“: moduly z aktuální složky
+            sys.path.insert(0, os.getcwd())
         sys.argv = args[1:]
         runpy.run_module(args[1], run_name="__main__", alter_sys=True)
     else:
@@ -821,7 +1084,12 @@ def _stav():
     nic, ted = True, time.time()
     for f in sorted(os.listdir(d)) if d else []:
         if f.endswith(".json"):
-            st = _nacti(os.path.join(d, f))
+            try:
+                st = _nacti(os.path.join(d, f))
+            except StavPoskozen as e:
+                nic = False
+                print("  STOJÍ " + _hlaska_poskozeni(f[:-5], os.path.join(d, f), e)[len("slusne: "):].replace("\n", "\n    "))
+                continue
             odm = [t for t in st.get("odmitnuti", []) if t > ted - OKNO]
             if st.get("stop", 0) > ted:
                 nic = False
@@ -836,7 +1104,13 @@ def _stav():
 
 def _stav_mezipameti(d):
     """Kolik obrázků se stáhlo z archivu a kolikrát se místo dalšího stažení vzaly z disku (tools/cache.py)."""
-    weby = [(f[:-5], _nacti(os.path.join(d, f))) for f in sorted(os.listdir(d)) if f.endswith(".json")] if d else []
+    weby = []
+    for f in sorted(os.listdir(d)) if d else []:
+        if f.endswith(".json"):
+            try:
+                weby.append((f[:-5], _nacti(os.path.join(d, f))))
+            except StavPoskozen:   # vypíše ho _stav
+                pass
     weby = [(w, st) for w, st in weby if st.get("z_mezipameti") or st.get("stazeno")]
     if not weby:
         return
@@ -866,7 +1140,14 @@ def _odblokuj(web=None):
         if f.endswith(".json") and (not web or f[:-5] in (web, _skupina(web)[0])):
             path = os.path.join(d, f)
             with _Zamek(path + ".lock"):
-                st = _nacti(path)
+                try:
+                    st = _nacti(path)
+                except StavPoskozen:
+                    os.replace(path, path + ".poskozeny")
+                    print(f"odblokováno: {f[:-5]} (nečitelný stav je odložený v {path}.poskozeny)")
+                    st = {}
+                if os.path.exists(path + ".stop"):
+                    os.remove(path + ".stop")
                 if st.pop("stop", None):
                     print("odblokováno:", f[:-5])
                     st["odmitnuti"] = st.get("odmitnuti", [])[:-1]   # byla to naše chyba – do prodlužování se nepočítá
@@ -899,12 +1180,18 @@ def main(argv):
         zastav(web, "ručně: " + (" ".join(rest[1:]) or "archiv odmítl prohlížeč"), den=den)
     if cmd == "curl":
         return _curl(rest)
+    if cmd == "wget":
+        print("slusne: wget brzda neumí, použij curl -o soubor adresa.", file=sys.stderr)
+        return 2
+    if cmd == "--python":   # náhradní python v PATH skriptu z _bash: „python3 --version“ projde beze změny
+        return _bez_prepisu(subprocess.run, _prepis([sys.executable, *rest])).returncode
     if cmd in ("bash", "sh"):
         return _bash(rest)
-    if re.match(r"(python3?|py)(\.exe)?$", os.path.basename(cmd)):   # „slusne.py python3 x.py“ = „slusne.py x.py“
+    if _je_python(cmd):   # „slusne.py python3 x.py“ = „slusne.py x.py“
+        rest = _python_volby(rest)[1]   # „-I -X utf8“ patří interpretu
+        if not rest:
+            sys.exit("slusne.py python3 <skript.py> [argumenty]")
         cmd, rest = rest[0], rest[1:]
-        if cmd == "-I" and rest:
-            cmd, rest = rest[0], rest[1:]
     return _skript([cmd, *rest])
 
 

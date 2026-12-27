@@ -13,7 +13,7 @@ TMP = tempfile.mkdtemp(prefix="test_curl_")
 FAKE = os.path.join(TMP, "fakecurl.py")
 LOG = os.path.join(TMP, "log")
 with open(FAKE, "w", encoding="utf-8") as f:
-    f.write(r'''import sys, os, json
+    f.write(r'''import sys, os, json, re
 a = sys.argv[1:]
 if a == ["--version"]:
     print("curl 8.5.0 (fake)"); sys.exit(0)
@@ -26,8 +26,9 @@ if w:
     w = w.replace("%{http_code}", os.environ.get("FAKE_KOD", "200")).replace("%{url_effective}", url)
     w = w.replace("%header{retry-after}", os.environ.get("FAKE_RETRY", ""))
     w = w.replace("\\n", "\n")   # jako skutečný curl: \n v -w (zpětné lomítko + n) = nový řádek
-    for i, part in enumerate(w.split("%{stderr}")):
-        (sys.stdout if i == 0 else sys.stderr).write(part)
+    w, kam = w.split("%{onerror}")[0] if url and os.environ.get("FAKE_EXIT", "0") == "0" else w, sys.stdout
+    for part in re.split(r"(%\{std(?:err|out)\})", w):
+        kam = {"%{stderr}": sys.stderr, "%{stdout}": sys.stdout}.get(part) or (kam.write(part), kam)[1]
 sys.exit(int(os.environ.get("FAKE_EXIT", "0")))
 ''')
 if os.name == "nt":
@@ -75,8 +76,25 @@ over("s -g závorku pustí", k == 0 and len(v) == 1, f"kód {k}")
 k, out, err, v = curl("-s", "-o", "out.jpg", "https://img.example.cz/x.jpg")
 over("hodnota -o („out.jpg“) není druhá adresa", k == 0 and len(v) == 1, f"kód {k}")
 
-k, out, err, v = curl("-sSLo", "pracovni/x.jpg", "https://img.example.cz/x.jpg")
-over("sloučené -sSLo bere další argument jako soubor", k == 0 and len(v) == 1, f"kód {k}")
+k, out, err, v = curl("-sSo", "pracovni/x.jpg", "https://img.example.cz/x.jpg")
+over("sloučené -sSo bere další argument jako soubor", k == 0 and len(v) == 1, f"kód {k}")
+over("-q je první, aby curl nečetl .curlrc", v[0][0] == "-q", str(v))
+for a in (["-sSLo", "x.jpg"], ["--location"], ["--location-trusted"], ["--locat"], ["--follow"]):
+    k, out, err, v = curl(*a, "https://img.example.cz/x.jpg")
+    over(f"přesměrování mimo brzdu odmítne ({a[0]})", k == 2 and not v and "redirect_url" in err, f"kód {k}")
+k, out, err, v = curl("-s", "--local-port", "4000", "https://img.example.cz/x.jpg")
+over("--local-port není --location", k == 0 and len(v) == 1, f"kód {k}")
+k, out, err, v = curl("-s", "-oimg", "https://img.example.cz/[1-3].jpg")
+over("„g“ v názvu souboru (-oimg) není přepínač -g", k == 2 and not v, f"kód {k}")
+for a in (["-w", "@fmt"], ["-sw@fmt"], ["--write-out=@fmt"]):
+    k, out, err, v = curl(*a, "https://img.example.cz/x.jpg", kod="429", stav="w")
+    over(f"-w ze souboru odmítne ({a[0]})", k == 2 and not v, f"kód {k}")
+
+for a in (["--stderr", "log.txt"], ["--stderr=log.txt"]):
+    k, out, err, v = curl(*a, "https://img.example.cz/x.jpg", kod="429", stav="w")
+    over(f"hlášky curl do souboru odmítne ({a[0]})", k == 2 and not v, f"kód {k}")
+k, out, err, v = curl("-s", "-w", "%{onerror}chyba", "https://img.example.cz/x", kod="429", stav="o")
+over("-w s %{onerror} odmítnutí neskryje", k == 3 and "zastaven" in err and "chyba" not in out, f"kód {k}")
 
 k, out, err, v = curl("-s", "-o", "x.jpg", "-w", "%{http_code}", "https://img.example.cz/x", kod="429", stav="b")
 over("vlastní -w: výstup uživateli zůstane", out == "429", repr(out))
@@ -96,7 +114,7 @@ k, out, err, v = curl("-s", "--retry", "5", "https://img.example.cz/x.jpg", stav
 over("--retry se vypne (opakování by šlo mimo brzdu)", k == 0 and v[0][-2:] == ["--retry", "0"], str(v))
 
 k, out, err, v = curl("-s", "-A", "Mozilla/5.0 (Windows NT 10.0)", "https://img.example.cz/x.jpg", stav="f")
-over("archivu se představí jedním jménem, i když -A říká jiné", k == 0 and "rodokmen-matrika" in
+over("archivu se představí jedním jménem, i když -A říká jiné", k == 0 and "rodokmen; +https://github.com/" in
      v[0][max(i for i, a in enumerate(v[0]) if a == "-A") + 1], str(v))
 k, out, err, v = curl("-s", "https://overpass-api.de/api/interpreter", stav="f")
 over("Overpass dostane jméno bez „Mozilla“ (jinak vrací 406)", k == 0 and v[0][v[0].index("-A") + 1].startswith("rodokmen "), str(v))
