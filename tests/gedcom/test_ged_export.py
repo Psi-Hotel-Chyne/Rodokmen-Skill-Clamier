@@ -554,7 +554,7 @@ CIZI_JMENA_OSOBY = """P = {
 }
 SAME = {}
 SIDE = [dict(k=4, n="Karel Nový (1855–1900)", t="bratr, předek Věry Dlouhé")]
-ZIJICI = [dict(id="vera", n="Věra Dlouhá", rodice=[2, 3])]
+ZIJICI = [dict(id="vera", n="Věra Dlouhá", rodice=[2, 3]), dict(id="jan", n="Jan Nový", rodice=[2, 3])]
 """
 
 
@@ -564,7 +564,7 @@ def test_cizi_jmena_v_textech():
     open(os.path.join(d, "data", "osoby.py"), "w", encoding="utf-8").write(CIZI_JMENA_OSOBY)
     json.dump([dict(klic="krest_syna_1880", svazek="s1", snimek=1, druh="N", datum="1880", nazev="Křest syna", shrnuti="Přečetla Věra Dlouhá.")],
               open(os.path.join(d, "data", "zaznamy.json"), "w", encoding="utf-8"), ensure_ascii=False)
-    json.dump([dict(img="foto_jan.jpg", osoby=[4], popis="Z alba Iva Nového")],
+    json.dump([dict(img="foto_jan", osoby=[4], popis="Z alba Iva Nového")],
               open(os.path.join(d, "data", "dokumenty.json"), "w", encoding="utf-8"), ensure_ascii=False)
     os.makedirs(os.path.join(d, "vyrezy"), exist_ok=True)
     open(os.path.join(d, "vyrezy", "foto_jan.jpg"), "wb").write(b"\xff\xd8\xff\xd9")
@@ -573,8 +573,8 @@ def test_cizi_jmena_v_textech():
     for jmeno in ("Kvido", "Zor", "Ivo", "Iva", "Věr"):
         ok(f"GEDCOM: jméno „{jmeno}“ z poznámek nikde není", jmeno not in ged)
     ok("GEDCOM: poznámka u sňatku člověka z posledních 100 let vynechána", "vikář" not in ged)
-    ok("GEDCOM: neškodná poznámka, řemeslo, druhá žena a jmenovec předka zůstaly",
-       all(x in ged for x in ("kostel sv. Víta", "kovář", "Běla Tichá", "bratranec Jana Nového", "Karel Nový")))
+    ok("GEDCOM: neškodná poznámka, řemeslo, druhá žena a jmenovec předka i fotka bez popisu zůstaly",
+       all(x in ged for x in ("Rodinná fotka nebo dokument", "kostel sv. Víta", "kovář", "Běla Tichá", "bratranec Jana Nového", "Karel Nový")))
     ok("GEDCOM: souhrn počítá vynechané poznámky", re.search(r"vynechané poznámky (\d+)", out) and int(re.search(r"vynechané poznámky (\d+)", out)[1]) >= 8, out)
     export(d, "--prepsat", "--zijici")
     ged = str(nacti_zip(os.path.join(d, "pracovni", "rodokmen.zip"))[0])
