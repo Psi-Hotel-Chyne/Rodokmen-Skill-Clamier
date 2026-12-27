@@ -32,7 +32,7 @@ def spust(*args, **k):
 def projekt(tmp_path, osoby, zaznamy=(), nastroj="kontrola.py"):
     for d in ("data", "tools"):
         (tmp_path / d).mkdir()
-    for f in ("kontrola.py", "export_web.py", "ged_export.py", "ged_import.py", "export_struktura.py"):
+    for f in ("kontrola.py", "export_web.py", "ged_export.py", "ged_import.py", "export_struktura.py", "osoby_data.py"):
         shutil.copy(TOOLS / f, tmp_path / "tools")
     (tmp_path / "data" / "osoby.py").write_text(osoby, encoding="utf-8")
     (tmp_path / "data" / "zaznamy.json").write_text(json.dumps(list(zaznamy), ensure_ascii=False), encoding="utf-8")

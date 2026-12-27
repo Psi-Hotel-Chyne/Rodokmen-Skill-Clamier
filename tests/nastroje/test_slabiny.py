@@ -15,6 +15,7 @@ def spust(tmp_path, P, SAME=None, args=()):
     tools = tmp_path / "tools"
     tools.mkdir(exist_ok=True)
     shutil.copy(TOOL, tools / "slabiny.py")
+    shutil.copy(TOOL.parent / "osoby_data.py", tools / "osoby_data.py")
     text = "P = " + repr(P) + "\n"
     if SAME is not None:
         text += "SAME = " + repr(SAME) + "\n"

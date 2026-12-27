@@ -11,6 +11,7 @@ def priprav(tmp_path, osoby=None, zaznamy=None, prepisy=None):
     tools = tmp_path / "tools"
     tools.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(TOOL, tools / "okoli.py")
+    shutil.copyfile(TOOL.parent / "osoby_data.py", tools / "osoby_data.py")
     if osoby is not None:
         data = tmp_path / "data"
         data.mkdir(parents=True, exist_ok=True)
@@ -171,6 +172,7 @@ def test_prazdny_projekt_a_spatne_argumenty(tmp_path):
     tools = tmp_path / "tools"
     tools.mkdir()
     shutil.copyfile(TOOL, tools / "okoli.py")
+    shutil.copyfile(TOOL.parent / "osoby_data.py", tools / "osoby_data.py")
     tool = tools / "okoli.py"
     for prikaz in ("kmotri", "domy"):
         r = spust(tool, prikaz)

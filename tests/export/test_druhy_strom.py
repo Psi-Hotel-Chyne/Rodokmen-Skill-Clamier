@@ -41,7 +41,8 @@ def test_export_vetve_a_korene():
 def kontrola(tmp_path, partneri, strom):
     for d in ("tools", "data"):
         (tmp_path / d).mkdir()
-    shutil.copy(os.path.join(TOOLS, "kontrola.py"), tmp_path / "tools" / "kontrola.py")
+    for f in ("kontrola.py", "osoby_data.py"):
+        shutil.copy(os.path.join(TOOLS, f), tmp_path / "tools" / f)
     (tmp_path / "data" / "osoby.py").write_text(
         f"P = {P!r}\nZIJICI = {ZIJICI!r}\nPARTNERI = {partneri!r}\nDRUHY_STROM = {strom!r}\n", encoding="utf-8")
     zapis = dict(klic="krest", svazek="s", snimek=1, druh="N", datum="1920", nazev="Křest", shrnuti="x", odkaz="https://example.invalid/x")

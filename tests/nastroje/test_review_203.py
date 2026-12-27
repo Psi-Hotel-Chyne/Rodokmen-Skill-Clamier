@@ -27,7 +27,8 @@ def nacti(jmeno):
 def projekt(tmp_path, nastroj, P, SAME=None, zaznamy=(), mista=None, args=()):
     for d in ("data", "tools"):
         (tmp_path / d).mkdir(exist_ok=True)
-    shutil.copy(TOOLS / nastroj, tmp_path / "tools")
+    for f in (nastroj, "osoby_data.py"):
+        shutil.copy(TOOLS / f, tmp_path / "tools")
     (tmp_path / "data" / "osoby.py").write_text(f"P = {P!r}\nSAME = {SAME or {}!r}\n", encoding="utf-8")
     (tmp_path / "data" / "zaznamy.json").write_text(json.dumps(list(zaznamy)), encoding="utf-8")
     (tmp_path / "data" / "mista.json").write_text(json.dumps(mista or {}), encoding="utf-8")

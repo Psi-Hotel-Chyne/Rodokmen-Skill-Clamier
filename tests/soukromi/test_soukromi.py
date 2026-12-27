@@ -213,7 +213,7 @@ def test_odkaz_na_denik_s_textovym_id_na_web_nejde():
 
 def gedcom(P, **volby):
     ge = modul("ged_export")
-    ge.load_people = lambda: dict(P=P, SIDE=[], SAME={})
+    ge.load_people = lambda: dict(P=P, SIDE=[], SAME={}, ZIJICI=[])
     ge.jload = lambda jmeno, vychozi: vychozi
     return ge.Export(with_images=False, now=LETOS, **volby).build()
 
