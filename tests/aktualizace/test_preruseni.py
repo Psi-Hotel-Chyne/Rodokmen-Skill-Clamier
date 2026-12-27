@@ -64,7 +64,48 @@ def test_preruseny_zapis_necha_vlastni_upravu(np, tmp_path, monkeypatch, kde):
     assert not list(projekt.rglob("*.tmp"))
 
 
-@pytest.mark.parametrize("kde", ["skill/template/web/src/pages", "projekt/.skill_sablona/web/src/pages"])
+def test_preruseny_prevod_stareho_projektu_se_dokonci(np, tmp_path, monkeypatch):
+    """Projekt bez .skill_sablona/: po přerušení se zbylé soubory převedou se zálohou, ne jako konflikt."""
+    projekt = tmp_path / "projekt"
+    stary = projekt / "tools" / "example.py"
+    stary.parent.mkdir(parents=True)
+    stary.write_bytes(b"stary nastroj\n")
+    puvodni = np.zapis
+
+    def pad(p, *a, **k):
+        if os.path.normpath(p) == str(stary):
+            raise KeyboardInterrupt
+        return puvodni(p, *a, **k)
+    with monkeypatch.context() as m:
+        m.setattr(np, "zapis", pad)
+        with pytest.raises(KeyboardInterrupt):
+            np.spust(projekt)
+    assert stary.read_bytes() == b"stary nastroj\n" and (projekt / ".skill_sablona").is_dir()
+    np.spust(projekt)
+    assert stary.read_bytes() == b"1\n2\n3\n4\n5\n"
+    assert any(p.read_bytes() == b"stary nastroj\n" for p in (projekt / "pracovni").rglob("example.py"))
+    assert not (projekt / ".skill_sablona" / np.PREVOD).exists()
+
+
+def test_necitelny_soubor_projektu_zastavi_pred_zmenou(np, tmp_path, monkeypatch):
+    projekt = tmp_path / "projekt"
+    np.spust(projekt)
+    (tmp_path / "skill" / "tools" / "example.py").write_bytes(b"nove\n")
+    (tmp_path / "skill" / "template" / "web" / "src" / "pages" / "test.astro").write_bytes(b"nove\n")
+    pred, otevri = obsah(projekt), open
+
+    def zakazano(cesta, *a, **k):
+        if os.path.normpath(str(cesta)) == str(projekt / "tools" / "example.py"):
+            raise PermissionError(13, "Permission denied", str(cesta))
+        return otevri(cesta, *a, **k)
+    with monkeypatch.context() as m:
+        m.setattr(np, "open", zakazano, raising=False)
+        with pytest.raises(SystemExit) as e:
+            np.spust(projekt)
+    assert "nejde přečíst" in str(e.value) and obsah(projekt) == pred
+
+
+@pytest.mark.parametrize("kde", ["skill/template/web/src/pages", "projekt/.skill_sablona/web/src/pages", "projekt/web/src/pages"])
 def test_necitelna_slozka_neni_smazana_stranka(np, tmp_path, monkeypatch, kde):
     projekt = tmp_path / "projekt"
     np.spust(projekt)
