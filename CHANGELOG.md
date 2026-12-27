@@ -6,7 +6,7 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
-## Připravuje se
+## 1.13.1 – 27. 12. 2026
 
 Opravy podle dvou pečlivých hlášení. **Díky: Clamier (Psi-Hotel-Chyne)** za rozbor i za většinu kódu a testů (#10, #11).
 
