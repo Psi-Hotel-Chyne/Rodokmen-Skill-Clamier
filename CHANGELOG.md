@@ -6,6 +6,13 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 2.0.9 – 27. 12. 2026
+
+Oprava brzdy. Formát dat se nemění. Aktualizuj projekt.
+
+- Brzda: když se hodiny počítače posunou dopředu, stopka archivu neskončí dřív. Její délka se měří od spuštění počítače.
+  Po restartu platí čas konce stopky jako dosud.
+
 ## 2.0.8 – 27. 12. 2026
 
 Rychlejší kniha. Vzhled ani formát dat se nemění. Aktualizuj projekt.

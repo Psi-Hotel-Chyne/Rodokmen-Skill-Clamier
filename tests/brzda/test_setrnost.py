@@ -25,6 +25,8 @@ def brzda(tmp_path, monkeypatch):
         slusne.cas[0] += s
     monkeypatch.setattr(slusne.time, "time", lambda: slusne.cas[0])
     monkeypatch.setattr(slusne.time, "sleep", spi)
+    slusne.skutecne_hodiny = slusne._hodiny   # umělé hodiny běží s umělým časem; vrácené zpět vypadají jako po restartu
+    monkeypatch.setattr(slusne, "_hodiny", lambda: ["zkouška", 1e6 + slusne.cas[0] - RANO, slusne.cas[0]])
     return slusne
 
 
@@ -253,6 +255,40 @@ def test_vracene_hodiny_neprodlouzi_stopku(brzda):
     with pytest.raises(brzda.Zastaveno):
         brzda.pockej(WEB)
     assert brzda._nacti(brzda._cesta("archiv.cz"))["stop"] - brzda.cas[0] == pytest.approx(brzda.STOPKA)
+
+
+@pytest.mark.parametrize("posun", [86400, 7 * 3600, -12 * 3600])
+def test_posunute_hodiny_nezmeni_delku_stopky(brzda, monkeypatch, posun):
+    """Mutace: _nacti bez _srovnej_hodiny; bez ted[0] == z[0]; posun s opačným znaménkem."""
+    bezi, start = [100.0], ["a"]
+    monkeypatch.setattr(brzda, "_hodiny", lambda: [start[0], bezi[0], brzda.cas[0]])
+    with pytest.raises(brzda.Zastaveno):
+        brzda.zastav("archiv.cz", "HTTP 429")
+    bezi[0], brzda.cas[0] = 100 + 600, RANO + 600 + posun
+    with pytest.raises(brzda.Zastaveno):
+        brzda.pockej(WEB)
+    st = brzda._nacti(brzda._cesta("archiv.cz"))
+    assert st["stop"] - brzda.cas[0] == pytest.approx(1200) and st["odmitnuti"] == [pytest.approx(RANO + posun)]
+    bezi[0], brzda.cas[0] = bezi[0] + 1201, brzda.cas[0] + 1201
+    brzda.pockej(WEB)   # po půlhodině je volno
+
+
+def test_po_restartu_plati_cas_stopky(brzda, monkeypatch):
+    monkeypatch.setattr(brzda, "_hodiny", lambda: ["a", 100.0, brzda.cas[0]])
+    with pytest.raises(brzda.Zastaveno):
+        brzda.zastav("archiv.cz", "HTTP 429")
+    monkeypatch.setattr(brzda, "_hodiny", lambda: ["b", 900.0, brzda.cas[0]])
+    brzda.cas[0] += 86400
+    brzda.pockej(WEB)
+
+
+def test_skutecne_hodiny(brzda):
+    """Značka spuštění drží i v jiném procesu, jinak by se posun nikdy nepoznal."""
+    kod = f"import sys; sys.path.insert(0, {TOOLS!r}); import slusne; print(*slusne._hodiny()[:2])"
+    r = subprocess.run([sys.executable, "-I", "-c", kod], capture_output=True, text=True, timeout=60)
+    start, bezi = r.stdout.split()
+    tady = brzda.skutecne_hodiny()
+    assert start == tady[0] != "" and 0 <= tady[1] - float(bezi) < 60
 
 
 def test_predbihani_ma_konec(brzda, monkeypatch):

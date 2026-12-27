@@ -37,7 +37,7 @@ localhost, vlastní web (Netlify, Cloudflare), GitHub a npm se nebrzdí. V prohl
 tam aspoň 10 s mezi stránkami, žádné souběžné dotazy ani smyčky přes celé svazky (SKILL.md, Šetrně k archivům).
 Stav je v ~/.cache/rodokmen_slusne/ (Windows %LOCALAPPDATA%\\rodokmen_slusne), jen malé soubory JSON.
 """
-import datetime, email.utils, http.client, io, json, math, os, posixpath, random, re, shutil, socket, subprocess, sys, tempfile
+import datetime, email.utils, functools, http.client, io, json, math, os, posixpath, random, re, shutil, socket, subprocess, sys, tempfile
 import threading, time
 from urllib.parse import unquote, urlsplit
 
@@ -261,10 +261,51 @@ def _cislo(x):
     return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
 
 
+@functools.lru_cache(maxsize=None)   # během jednoho procesu se nezmění
+def _start_systemu():
+    """Značka tohoto spuštění počítače, kterou změna hodin nemění; "" = nejde zjistit."""
+    try:
+        if os.name == "nt":   # tahle větev registru vzniká při každém startu znovu, čas jejího zápisu pak zůstává
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION") as k:
+                return str(winreg.QueryInfoKey(k)[2])
+        if sys.platform == "darwin":
+            return _bez_prepisu(subprocess.run, ["/usr/sbin/sysctl", "-n", "kern.bootsessionuuid"],
+                                capture_output=True, text=True, timeout=5).stdout.strip()
+        with open("/proc/sys/kernel/random/boot_id", encoding="ascii") as f:
+            return f.read().strip()
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return ""
+
+
+def _hodiny():
+    """[spuštění počítače, sekundy od něj, čas]. Sekundy běží i ve spánku a posun hodin počítače je nemění."""
+    if hasattr(time, "clock_gettime"):   # Linux: CLOCK_MONOTONIC ve spánku stojí, CLOCK_BOOTTIME ne
+        bezi = time.clock_gettime(getattr(time, "CLOCK_BOOTTIME", time.CLOCK_MONOTONIC))
+    else:
+        bezi = time.monotonic()
+    return [_start_systemu(), bezi, time.time()]
+
+
+def _srovnej_hodiny(st):
+    """Posunuly se od zápisu stopky hodiny počítače? Přepočte stopku a odmítnutí na dnešní hodiny, aby stopka trvala stejně
+    dlouho. Po restartu to poznat nejde, pak platí čas ze souboru."""
+    z = st.get("hodiny")
+    if not (isinstance(z, list) and len(z) == 3 and z[0] and isinstance(z[0], str) and _cislo(z[1]) and _cislo(z[2])):
+        return st
+    ted = _hodiny()
+    posun = (ted[2] - z[2]) - (ted[1] - z[1])
+    if ted[0] == z[0] and ted[1] >= z[1] and abs(posun) > 60:   # menší rozdíl je běžné dorovnávání hodin
+        st.update(hodiny=ted, odmitnuti=[t + posun for t in st.get("odmitnuti", [])])
+        if "stop" in st:
+            st["stop"] += posun
+    return st
+
+
 def _nacti(path):
     """Stav z disku; chybějící soubor = {}, nečitelný nebo s nesmyslnými hodnotami = StavPoskozen."""
     if path.startswith("pamet:"):
-        return dict(_pamet.get(path, {}))
+        return _srovnej_hodiny(dict(_pamet.get(path, {})))
     for pokus in range(40):
         try:
             with open(path, encoding="utf-8") as f:
@@ -286,7 +327,7 @@ def _nacti(path):
     for k in ("odmitnuti", "casy"):
         if k in st and not (isinstance(st[k], list) and all(map(_cislo, st[k]))):
             raise StavPoskozen(f"{k} není seznam časů")
-    return st
+    return _srovnej_hodiny(st)
 
 
 def _znacka_stopky(path):
@@ -504,6 +545,7 @@ def zastav(host, duvod, pauza=0, den=False):
             delsi = True
             st.update(stop=_konec_stopky(ted, 2), duvod=duvod)
         if nove or delsi:
+            st["hodiny"] = _hodiny()
             _uloz(path, st, jiste=True)
             if not path.startswith("pamet:"):
                 open(path + ".stop", "w").close()
