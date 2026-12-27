@@ -24,6 +24,7 @@ Ukázka má místo historie data/ukazka_pridano.json ({druh: {id: den}}); skute�
 Test: python -I -X utf8 -m pytest tests/export/test_export_pridano.py
 """
 import datetime, json, os, subprocess
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data  # noqa: E402 – čte osoby.py jen jako data
 
 FILES = ("data/osoby.py", "data/zaznamy.json", "data/dokumenty.json", "data/domy.json", "data/casova_osa.json",
          "data/vzpominky.json")
@@ -71,8 +72,7 @@ def _placeholder(p):   # stejné pravidlo jako placeholder() v export_web.py: ta
 def items(path, text):
     """Co obsahuje jedna verze souboru: {druh: {id: hodnota}}; u osob hodnota (jméno, stav), jinak None."""
     if path.endswith(".py"):
-        ns = {}
-        exec(compile(text, path, "exec"), ns)
+        ns = osoby_data.nacti(text, path)
         same = ns.get("SAME") or {}
         people = {k: (p.get("n", ""), p.get("st", "unk")) for k, p in (ns.get("P") or {}).items()
                   if isinstance(p, dict) and not _placeholder(p) and k not in same}

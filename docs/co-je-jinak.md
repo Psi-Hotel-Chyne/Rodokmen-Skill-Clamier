@@ -133,7 +133,7 @@ slovensky (`/sk/`) a anglicky (`/en/`). Výzkumný deník na web nejde, protože
 | **Archiv** | Co přibylo (z historie gitu), Co hledáme s přehledem pokrytí, Zápisy, Fotky |
 
 Navíc v hlavičce: **Kdo jsi?** (návštěvník si vybere sebe a příbuzenská slova se přepočítají z jeho pohledu)
-a **Doplnit** (+): příbuzný pošle vzpomínku, opravu nebo fotku do schránky, odkud ji Claude stáhne
+a **Doplnit** (+): příbuzný pošle vzpomínku, opravu, nový záznam nebo fotku do schránky, odkud ji Claude stáhne
 (`npm run doplneni`) a zapracuje.
 
 Posuvník v kartě domu přepíná mezi výřezem staré mapy a dnešním leteckým snímkem stejného místa. Ve skutečném

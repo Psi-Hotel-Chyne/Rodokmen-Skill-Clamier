@@ -12,7 +12,16 @@ export const OPEN_FILES = new Set(['/dvere/titul.woff2', '/dvere/titul-ext.woff2
   '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/site.webmanifest']);
 
 /** Doplnit: at most 5 files of 10 MB, 25 MB in all; text lengths; submissions per device per hour and per day. */
-export const LIMITS = { files: 5, fileBytes: 10 * MB, totalBytes: 25 * MB, text: 10000, short: 200, perHour: 5, perDay: 50 };
+export const LIMITS = { files: 5, fileBytes: 10 * MB, totalBytes: 25 * MB, text: 10000, short: 200, people: 500, perHour: 5, perDay: 50 };
+
+/** Doplnit, "Nový záznam": what the record is (the form's choices; scripts/doplneni.mjs names them for the owner). */
+export const RECORD_KINDS = { narozeni: 'narození nebo křest', snatek: 'svatba', umrti: 'úmrtí nebo pohřeb', clovek: 'člověk, který na webu chybí', jiny: 'něco jiného' };
+
+/** A one-line field: no line breaks or invisible characters, so a value cannot pass for another line of the message. */
+export const oneLine = (s) => String(s ?? '').replace(/[\s\p{C}]+/gu, ' ').trim();
+
+/** The page of a person or place, without the language; '' for any other address. */
+export const pageOf = (path) => String(path ?? '').replace(/^\/(?:sk|en)(?=\/)/, '').match(/^\/(?:osoba|misto)\/[a-z0-9-]+\/$/)?.[0] ?? '';
 
 /** Same normalisation as the old login page: no diacritics, lower case, only a-z and 0-9. */
 export const normalise = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');

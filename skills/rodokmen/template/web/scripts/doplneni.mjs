@@ -10,6 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { RECORD_KINDS, oneLine } from '../brana/spolecne.js';
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -48,13 +49,16 @@ const mb = (n) => (n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} kB` : `${
 const when = (iso) => new Date(iso).toLocaleString('cs-CZ', { timeZone: 'Europe/Prague', dateStyle: 'medium', timeStyle: 'short' });
 
 function letter(m, saved) {
+  const z = m.zaznam;
   const rows = [
-    ['Číslo', m.id], ['Přišlo', `${when(m.prislo)} (pražský čas)`], ['Stránka', m.stranka], ['Týká se', m.tyka_se],
-    ['Od', sender(m)], ['Čí je', m.vztah], ['Kontakt', m.kontakt],
+    ['Číslo', m.id], ['Přišlo', `${when(m.prislo)} (pražský čas)`], ['Stránka', m.stranka],
+    ['Nový záznam', z && (RECORD_KINDS[z.druh] ?? '?')], ['Týká se', m.tyka_se],
+    ['Kdy', z?.kdy], ['Kde', z?.kde], ['Kdo další', z?.lide], ['Odkud to ví', z?.pramen],
+    ['Od', m.od ? `${sender(m)}, vybráno v „Kdo jsi?“, neověřeno` : sender(m)], ['Čí je', m.vztah], ['Kontakt', m.kontakt],
     ['Soubory', saved.map((s) => `${s.file} (${s.nazev || 'bez názvu'}, ${mb(s.velikost)})`).join('; ')],
     ['Zařízení', `${m.zarizeni} (stejné číslo = stejný telefon nebo počítač)`],
-  ].filter(([, v]) => v);
-  return `Doplnění z rodinného webu\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n---\n\n${m.text}\n`;
+  ].filter(([, v]) => v).map(([k, v]) => [k, oneLine(v)]);
+  return `Doplnění z rodinného webu\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n---\n\n${m.text || '(bez textu)'}\n`;
 }
 
 const done = new Set(list('stazeno:').map((k) => k.slice('stazeno:'.length)));
@@ -76,7 +80,7 @@ for (const id of fresh) {
   }
   writeFileSync(join(out, 'zprava.txt'), letter(m, saved), 'utf8');
   kv(['put', `stazeno:${id}`, day]);
-  console.log(`${relative(join(WEB, '..'), out)}  ${sender(m)}: ${m.tyka_se || m.stranka}${saved.length ? `, ${saved.length} soubor(y)` : ''}`);
+  console.log(`${relative(join(WEB, '..'), out)}  ${sender(m)}: ${m.zaznam ? 'nový záznam, ' : ''}${oneLine(m.tyka_se) || m.stranka}${saved.length ? `, ${saved.length} soubor(y)` : ''}`);
 }
 console.log(fresh.length ? `Staženo nových doplnění: ${fresh.length}.` : 'Nic nového.');
 

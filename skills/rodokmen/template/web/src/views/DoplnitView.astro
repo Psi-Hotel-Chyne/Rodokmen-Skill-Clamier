@@ -1,14 +1,15 @@
 ---
 // /doplnit/: the form behind the (+) in the header. Opened from a person or village page it comes
 // with ?o=<that page's Czech path> and the script fills in "O kom nebo o čem". The sender is the "Kdo jsi?" viewer of
-// this device, or nobody; nothing is typed about the sender. Below the form: the titles still waiting to be sorted,
-// fetched from the gate (/doplnit/cekaji.json, brana/worker.js), never their text or files.
+// this device, or nobody; nothing is typed about the sender. Two kinds: a memory or correction in free text, or a new
+// record with its own fields (?co=zaznam opens it); CSS shows the fields of the chosen one, so it works without the script.
+// Below the form: what still waits to be sorted, fetched from the gate (/doplnit/cekaji.json, brana/worker.js), nothing typed.
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
 import { site } from '../lib/site';
 import { allSlugs, who, yearsOf } from '../lib/people';
 import { href, useT, type Lang } from '../i18n';
-import { LIMITS } from '../../brana/spolecne.js';
+import { LIMITS, RECORD_KINDS } from '../../brana/spolecne.js';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -20,6 +21,7 @@ const people = allSlugs().map((s) => who(s)).filter((w) => !!w).map((w) => {
   const y = yearsOf(w!, lang);
   return { label: y ? `${w!.name} (${y})` : w!.name, path: `/osoba/${w!.slug}/` };
 }).sort(byName);
+const kinds = Object.keys(RECORD_KINDS) as (keyof typeof RECORD_KINDS)[];
 const villages = site.places.map((p) => ({ label: p.name, path: `/misto/${p.slug}/` })).sort(byName);
 ---
 <Base lang={lang} path="/doplnit/" title={t('dop.open')}>
@@ -31,6 +33,12 @@ const villages = site.places.map((p) => ({ label: p.name, path: `/misto/${p.slug
       data-err-many={t('dop.err_many')} data-err-big={t('dop.err_big')} data-err-total={t('dop.err_total')} data-err-type={t('dop.err_type')}>
       <input type="hidden" name="stranka" value={href(lang, '/')} />
       <input type="hidden" name="od" value="" />
+      <input type="hidden" name="cesta" value="" />
+      <fieldset class="dop-mode">
+        <legend class="sr">{t('dop.mode')}</legend>
+        <label><input type="radio" name="co" value="vzpominka" checked /><span>{t('dop.mode_mem')}</span></label>
+        <label><input type="radio" name="co" value="zaznam" /><span>{t('dop.mode_rec')}</span></label>
+      </fieldset>
       <div class="dop-from" data-me={t('dop.from')} aria-live="polite">
         <span class="dop-av" aria-hidden="true">?</span>
         <span class="dop-from-t">{t('dop.from_none')}</span>
@@ -38,21 +46,37 @@ const villages = site.places.map((p) => ({ label: p.name, path: `/misto/${p.slug
       </div>
 
       <div class="dop-card">
+        <fieldset class="dop-field dop-kinds only-rec">
+          <legend class="dop-l">{t('dop.rec_kind')}</legend>
+          <div class="dop-kind-row">{kinds.map((k) => <label><input type="radio" name="druh" value={k} data-rec-required /><span>{t(`dop.kind_${k}`)}</span></label>)}</div>
+        </fieldset>
         <label class="dop-field"><span class="dop-l">{t('dop.about')}</span>
-          <input name="tyka_se" list="dop-kdo" maxlength={LIMITS.short} placeholder={t('dop.about_ph')} autocomplete="off" />
+          <input name="tyka_se" data-rec-required list="dop-kdo" maxlength={LIMITS.short} placeholder={t('dop.about_ph')} autocomplete="off" />
         </label>
         <datalist id="dop-kdo">
           {people.map((o) => <option value={o.label} data-path={o.path} />)}
           {villages.map((o) => <option value={o.label} data-path={o.path} />)}
         </datalist>
 
+        <div class="dop-pair only-rec">
+          <label class="dop-field"><span class="dop-l">{t('dop.rec_when')} <small>{t('dop.optional')}</small></span>
+            <input name="kdy" maxlength={LIMITS.short} placeholder={t('dop.rec_when_ph')} autocomplete="off" /></label>
+          <label class="dop-field"><span class="dop-l">{t('dop.rec_where')} <small>{t('dop.optional')}</small></span>
+            <input name="kde" list="dop-obce" maxlength={LIMITS.short} placeholder={t('dop.rec_where_ph')} autocomplete="off" /></label>
+        </div>
+        <datalist id="dop-obce">{villages.map((o) => <option value={o.label} />)}</datalist>
+        <label class="dop-field only-rec"><span class="dop-l">{t('dop.rec_people')} <small>{t('dop.optional')}</small></span>
+          <input name="lide" maxlength={LIMITS.people} placeholder={t('dop.rec_people_ph')} autocomplete="off" /></label>
+        <label class="dop-field only-rec"><span class="dop-l">{t('dop.rec_source')}</span>
+          <input name="pramen" data-rec-required maxlength={LIMITS.short} placeholder={t('dop.rec_source_ph')} autocomplete="off" /></label>
+
         <div class="dop-field">
-          <label class="dop-l" for="dop-text">{t('dop.text')}</label>
-          <div class="dop-hint" id="dop-hint">
+          <label class="dop-l" for="dop-text"><span class="only-mem">{t('dop.text')}</span><span class="only-rec">{t('dop.rec_text')} <small>{t('dop.optional')}</small></span></label>
+          <div class="dop-hint only-mem" id="dop-hint">
             <p>{t('dop.hint')}</p>
             <ul><li>{t('dop.hint_who')}</li><li>{t('dop.hint_when')}</li><li>{t('dop.hint_how')}</li><li>{t('dop.hint_photo')}</li></ul>
           </div>
-          <textarea id="dop-text" name="text" required maxlength={LIMITS.text} rows="7" aria-describedby="dop-hint"></textarea>
+          <textarea id="dop-text" name="text" maxlength={LIMITS.text} rows="7" aria-describedby="dop-hint"></textarea>
         </div>
 
         <div class="dop-field">
@@ -67,6 +91,7 @@ const villages = site.places.map((p) => ({ label: p.name, path: `/misto/${p.slug
         </div>
       </div>
 
+      <p class="dop-note only-rec">{t('dop.rec_note')}</p>
       <p class="dop-err" role="alert" hidden></p>
       <button class="btn dop-send" type="submit" data-sending={t('dop.sending')}>{t('dop.send')}</button>
     </form>
@@ -76,7 +101,7 @@ const villages = site.places.map((p) => ({ label: p.name, path: `/misto/${p.slug
       <ul class="dop-list" data-lang={lang} data-prefix={prefix}
         data-sent-m={t('dop.sent_m')} data-sent-f={t('dop.sent_f')} data-sent-none={t('dop.sent_none')}
         data-about-none={t('dop.about_none')} data-files={JSON.stringify(t.forms('dop.n_files'))}
-        data-empty={t('dop.waiting_empty')} data-error={t('dop.waiting_error')}>
+        data-record={t('dop.rec_tag')} data-empty={t('dop.waiting_empty')} data-error={t('dop.waiting_error')}>
         <li class="muted">{t('dop.waiting_loading')}</li>
       </ul>
     </section>
@@ -103,6 +128,25 @@ const villages = site.places.map((p) => ({ label: p.name, path: `/misto/${p.slug
   .dop-pick { margin-left: auto; flex: none; min-height: 36px; padding: 0 var(--sp-3); border: 1px solid var(--rule-strong); border-radius: var(--r-pill);
     background: var(--paper); color: var(--ink); font: 600 var(--fs-small)/1 var(--font-sans); cursor: pointer; }
   .dop-pick:hover { border-color: var(--accent); }
+
+  /* The two kinds: one control, the chosen half filled. The fields of the other kind are hidden, not only dimmed. */
+  .dop-f fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .dop-f:has(input[name="co"][value="zaznam"]:checked) .only-mem, .dop-f:not(:has(input[name="co"][value="zaznam"]:checked)) .only-rec { display: none; }
+  .dop-mode { display: grid; grid-template-columns: 1fr 1fr; background: var(--sunk); border-radius: var(--r-2); }
+  .dop-mode label, .dop-kind-row label { position: relative; display: grid; cursor: pointer; }
+  .dop-f input[type="radio"] { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .dop-mode span { display: grid; place-items: center; min-height: var(--target); margin: 3px; padding: var(--sp-1) var(--sp-2); border-radius: var(--r-1);
+    font: 600 var(--fs-ui)/1.25 var(--font-sans); color: var(--ink-2); text-align: center; }
+  .dop-mode input:checked + span { background: var(--surface); color: var(--accent); box-shadow: 0 0 0 1px var(--rule-strong); }
+  .dop-kinds legend { padding: 0; margin-bottom: var(--sp-2); }
+  .dop-kind-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+  .dop-kind-row span { display: grid; place-items: center; min-height: var(--target); padding: 0 var(--sp-3); border: 1px solid var(--rule-strong); border-radius: var(--r-pill);
+    background: var(--paper); font: 500 var(--fs-ui)/1.25 var(--font-sans); color: var(--ink); }
+  .dop-kind-row label:hover span { border-color: var(--accent); }
+  .dop-kind-row input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .dop-f input[type="radio"]:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .dop-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+  .dop-note { margin: 0; font: 400 var(--fs-small)/1.45 var(--font-sans); color: var(--ink-2); }
 
   .dop-card { display: grid; gap: var(--sp-5); padding: var(--sp-5); background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r-2); box-shadow: var(--e-1, none); }
   .dop-field { display: grid; gap: var(--sp-2); }
@@ -151,6 +195,7 @@ const villages = site.places.map((p) => ({ label: p.name, path: `/misto/${p.slug
   .dop-list :global(.dl-meta time) { white-space: nowrap; color: var(--ink-3); }
   @media (max-width: 767.98px) {
     .dop-card { padding: var(--sp-4); }
+    .dop-pair { grid-template-columns: 1fr; gap: var(--sp-5); }
     .dop-send { justify-self: stretch; }
   }
 </style>

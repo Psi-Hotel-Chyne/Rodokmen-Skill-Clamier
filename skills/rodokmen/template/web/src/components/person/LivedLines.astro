@@ -3,6 +3,7 @@
 // data/kontext.json "udalosti" to the person's own dates and places), each linking to its card on the era page.
 // Rendered inside PersonSummary, so the person page and the tree card show the same lines.
 import { livedLines } from '../../lib/context';
+import { safeUrl } from '../../lib/safe-url';
 import { esc } from '../../lib/plain';
 import { useT, type Lang } from '../../i18n';
 
@@ -10,7 +11,7 @@ interface Props { lang: Lang; slug: string }
 const { lang, slug } = Astro.props;
 const t = useT(lang);
 const { lines, sources } = livedLines(slug, lang);
-const src = sources.map((s) => (s.url ? `<a href="${esc(s.url)}" rel="noopener noreferrer">${esc(s.label)}</a>` : esc(s.label))).join(' · ');
+const src = sources.map((s) => (safeUrl(s.url) ? `<a href="${esc(s.url)}" rel="noopener noreferrer">${esc(s.label)}</a>` : esc(s.label))).join(' · ');
 ---
 {lines.length > 0 && (
   <div class="lived-ev measure">

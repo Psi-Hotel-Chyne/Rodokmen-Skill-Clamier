@@ -7,6 +7,7 @@ Použití (z kořene projektu): python3 -I tools/mezery.py [--do <generace>]
 Osoby se stavem „unk“ (otec neuveden apod.) se nepočítají.
 """
 import os, sys
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data  # noqa: E402 – čte osoby.py jen jako data
 if sys.argv[1:2] in (["-h"], ["--help"]):
     sys.exit(__doc__.strip())
 for _s in (sys.stdout, sys.stderr):
@@ -14,8 +15,7 @@ for _s in (sys.stdout, sys.stderr):
         _s.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ns = {}
-exec(open(os.path.join(ROOT, "data", "osoby.py"), encoding="utf-8-sig").read(), ns)
+ns = osoby_data.soubor(os.path.join(ROOT, "data", "osoby.py"))
 P = {k: v for k, v in ns.get("P", {}).items() if isinstance(k, int)}
 DO = int(sys.argv[sys.argv.index("--do") + 1]) if "--do" in sys.argv else max((k.bit_length() for k in P), default=4)
 

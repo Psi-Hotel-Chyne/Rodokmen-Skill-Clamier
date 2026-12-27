@@ -13,7 +13,7 @@ import RecordTemplate from '../components/person/RecordTemplate.astro';
 import PathNav from '../components/person/PathNav.astro';
 import MentionItem from '../components/person/MentionItem.astro';
 import '../styles/person.css';
-import { site, type RecordEntry } from '../lib/site';
+import { DOPLNIT, site, type RecordEntry } from '../lib/site';
 import { familySlugs, lineVars, personRelJson, recordsOf, templateRecords, who, yearsOf } from '../lib/people';
 import { mentionsOf } from '../lib/mentions';
 import { dateWords } from '../lib/dates';
@@ -154,6 +154,7 @@ const templates = templateRecords(p);
               ))}
             </ul>
           ) : <p class="muted">{t('person.no_records')}</p>}
+          {DOPLNIT && <p class="rec-add" data-pagefind-ignore><a class="btn ghost" href={link.add(lang, `/osoba/${p.slug}/`, true)}>+ {t('person.add_record')}</a></p>}
         </div>
       </details>
     </section>

@@ -21,6 +21,7 @@ nástroj nic nezmění a vypíše je (pak --sloucit, nebo --prepsat). Python skr
     Hromadně pro celý strom: ged_import.py <strom.ged> "Výchozí osoba" --ged-id --zapsat.
 """
 import ast, json, os, re, sys
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data  # noqa: E402 – čte osoby.py jen jako data
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(encoding="utf-8", errors="replace")
@@ -71,9 +72,7 @@ def bajty_pozice(src):
 
 
 def nacti_osoby(src):
-    ns = {}
-    exec(compile(src, "data/osoby.py", "exec"), ns)
-    return ns
+    return osoby_data.nacti(src)
 
 
 def odkaz(osoba, klice):

@@ -80,7 +80,7 @@ a stránku každého člověka i obce, česky, slovensky a anglicky. Příjmení
 co od té doby přibylo.
 
 U lidí, které ještě někdo pamatuje, se web sám zeptá na vzpomínku. Tlačítkem **Doplnit** ji příbuzní pošlou, stejně jako
-opravu nebo fotku, a Claude ji zapracuje.
+opravu, nový záznam nebo fotku. Claude vám každý návrh ukáže a zapracuje ho, až když řeknete ano.
 
 <p align="center">
   <picture>
@@ -230,7 +230,7 @@ Co čekat:
 
 </details>
 
-**Aktuální verze: 1.12.5 (26. 12. 2026).** Opravy z původního skillu jsou převzaté po verzi 0.12.5 včetně. Změny
+**Aktuální verze: 1.13.0 (27. 12. 2026).** Opravy z původního skillu jsou převzaté po verzi 0.12.5 včetně. Změny
 po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
 
 ## Jak to probíhá

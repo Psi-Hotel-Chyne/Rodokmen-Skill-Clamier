@@ -36,6 +36,7 @@ MyHeritage ukázal jako žijícího). Povolání (OCCU) je jen řemeslo v 1. pá
 Na konci vypíše souhrn: co v exportu je, co vynechal a co se nepodařilo převést.
 """
 import calendar, datetime, json, os, re, shutil, sys, unicodedata, zipfile
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data  # noqa: E402 – čte osoby.py jen jako data
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(TOOLS)
@@ -86,8 +87,7 @@ def jload(name, default):
 
 
 def load_people():
-    ns = {}
-    exec(open(os.path.join(DATA, "osoby.py"), encoding="utf-8-sig").read(), ns)
+    ns = osoby_data.soubor(os.path.join(DATA, "osoby.py"))
     for name, default in (("P", {}), ("SIDE", []), ("SAME", {})):
         ns.setdefault(name, default)
     return ns

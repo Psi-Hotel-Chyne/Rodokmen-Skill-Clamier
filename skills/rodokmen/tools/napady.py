@@ -12,6 +12,7 @@ Jsou to jen NÁMĚTY z dat – každý ověř v zápisu (data bývají nejistá)
 jako krátký příběh (viz reference/pribehy.md).
 """
 import datetime, os, re, sys
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data  # noqa: E402 – čte osoby.py jen jako data
 if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo pádu
     sys.exit(__doc__.strip())
 from collections import defaultdict
@@ -27,8 +28,7 @@ EPIDEMIE = {1771: "hladomor", 1772: "hladomor a tyfus", 1805: "tyfus", 1831: "ch
 
 
 def load():
-    ns = {}
-    exec(open(os.path.join(ROOT, "data", "osoby.py"), encoding="utf-8-sig").read(), ns)
+    ns = osoby_data.soubor(os.path.join(ROOT, "data", "osoby.py"))
     return ns["P"], ns.get("LINES", {}), ns.get("SAME", {})
 
 

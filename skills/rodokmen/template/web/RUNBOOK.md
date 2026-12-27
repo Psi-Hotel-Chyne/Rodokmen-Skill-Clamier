@@ -58,7 +58,7 @@ kontrola čte `dist/`, takže nejdřív sestav: `npm run data && npm run build &
 | Hledání | tlačítko v `src/components/SiteHeader.astro`, formulář `src/components/SearchBox.astro`, okno v `Base.astro`, stránka `/hledat/` (`src/views/HledatView.astro`), chování `src/scripts/search.ts`; index zapisuje po každém sestavení `integrations/pagefind.mjs`. Stránka se do indexu hlásí přes `data-pagefind-body` a svůj druh uvádí v `data-pagefind-meta="typ:person\|story\|place\|record"` (skupiny výsledků) |
 | Slovenské a anglické verze dlouhých textů | `preklady/` (příběhy `pribeh*.sk.md`, `zajimavosti.sk.json`, `jmena.sk.json`, `doby.sk.json`, `vzpominky.sk.json`, `kontext.sk.json`; anglické stejně s `.en.`); čte je `src/lib/translations.ts`, stavy a počty `src/lib/preklady-core.mjs`; poznámka na přeložených stránkách `src/components/TrNote.astro`. Viz „Překlady“ |
 | Brána rodinného přihlášení (Cloudflare) | `brana/worker.js`, společné funkce `brana/spolecne.js` (Cloudflare dovolí z hlavního souboru vyvézt jen obsluhu požadavků), testy `brana/worker.test.mjs`, nastavení `wrangler.jsonc`; převod starých adres zapisuje `integrations/redirects.mjs` do `dist/presmerovani.json`. Viz „Rodinné přihlášení“ |
-| Doplnit (vzpomínka, fotka nebo oprava od rodiny) | (+) v `src/components/SiteHeader.astro` otevře `/doplnit/`: `src/views/DoplnitView.astro` (formulář a co čeká), chování `src/scripts/doplnit.ts`, poděkování `src/views/DekujemeView.astro` (`/doplnit/dekujeme/`); brána ukládá do Cloudflare KV, stahuje `scripts/doplneni.mjs`. Viz „Schránka Doplnit“ |
+| Doplnit (vzpomínka, oprava, nový záznam nebo fotka od rodiny) | (+) v `src/components/SiteHeader.astro` otevře `/doplnit/`: `src/views/DoplnitView.astro` (formulář a co čeká), chování `src/scripts/doplnit.ts`, poděkování `src/views/DekujemeView.astro` (`/doplnit/dekujeme/`); brána ukládá do Cloudflare KV, stahuje `scripts/doplneni.mjs`. Viz „Schránka Doplnit“ |
 | Export (mimo git, zapisuje `npm run data`) | `src/data/site.json`, `src/generated/*.md`, `public/img/`, `public/zdroje/` |
 | Data a obrázky dob (v gitu; ručně nebo vlastním skriptem) | `src/data/doby.json`, `public/doby/`, `public/domy/`, `public/osa/` |
 | Písma | npm balíky `@fontsource-variable/literata` a `/source-sans-3` (jen soubory s tloušťkou), zapojené v `astro.config.mjs` (z vlastního webu, žádná cizí adresa); v `src/fonts/` jsou česky zmenšené soubory Latin Extended-A a řez „Literata Title“ pro nadpisy stránek (token `--font-title`). Vyrábí je `python3 -I web/tools/fonts_cz.py` (fontTools), po aktualizaci balíku s písmem spusť znovu |
@@ -216,13 +216,14 @@ datovém centru zvlášť, takže to hádání jen zdrží. Pravidla WAF na adre
 
 (+) v hlavičce vedle „Kdo jsi?“ otevře `/doplnit/` (anglicky „Add“). Ze stránky osoby nebo obce začne rovnou o ní (`?o=`),
 jinde „O kom nebo o čem“ nabídne všechny osoby a obce, nebo volný text. Odesílatel je ten, kdo je na zařízení vybraný
-v „Kdo jsi?“, nebo nikdo; jméno, vztah ani kontakt nikdo nepíše. Formulář má krátkou nápovědu, co napsat (kdo, kdy a kde,
-odkud to víš, co je na fotce), text a až 5 fotek nebo dokumentů (JPG, PNG, HEIC, PDF; každý do 10 MB, dohromady 25 MB).
+v „Kdo jsi?“, nebo nikdo; jméno, vztah ani kontakt nikdo nepíše. Nahoře si vybere **Vzpomínka nebo oprava** (krátká nápověda
+a volný text), nebo **Nový záznam**: co to je, koho se týká a odkud to ví (povinné), kdy, kde, kdo další a co je v něm napsáno.
+Rovnou na nový záznam vede „Přidat záznam“ na stránce osoby v „Jak to víme“ (`?co=zaznam`). K obojímu jde přidat až 5 fotek nebo dokumentů (JPG, PNG, HEIC, PDF; každý do 10 MB, dohromady 25 MB).
 Brána ho přijme jen z přihlášeného zařízení a uloží do úložiště Cloudflare KV `doplneni-<název webu>` (vazba `DOPLNENI`
 ve `wrangler.jsonc`). Odesílatel uvidí poděkování.
 
-„Čeká na zpracování“ pod formulářem ukazuje, co ještě není zpracované, **jen nadpisy**: o kom, od koho, kolik souborů
-a který den. Každé doplnění má malý klíč `cek:<id>`, v jehož metadatech je jen tohle; `/doplnit/cekaji.json` (jen po
+„Čeká na zpracování“ pod formulářem ukazuje, co ještě není zpracované, a **nic z toho, co kdo napsal**: stránku osoby nebo obce
+(kdo na webu není, je „Bez určení“), od koho, jestli jde o nový záznam, kolik souborů a který den. Každé doplnění má malý klíč `cek:<id>`, v jehož metadatech je jen tohle; `/doplnit/cekaji.json` (jen po
 přihlášení) tyto klíče vypíše a zprávy ani soubory nečte. Kód: stránka `src/views/DoplnitView.astro`, chování
 `src/scripts/doplnit.ts`, brána `brana/worker.js`, testy `brana/worker.test.mjs`.
 

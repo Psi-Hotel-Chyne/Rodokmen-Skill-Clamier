@@ -7,6 +7,7 @@ import { splitFigures, type StoryFigure } from './story-figures';
 import { link } from './links';
 import { who, yearsOf } from './people';
 import { esc, plainHtml } from './plain';
+import { safeUrl } from './safe-url';
 import { storyMarkdown } from './translations';
 import type { Lang } from '../i18n';
 
@@ -42,6 +43,7 @@ function inline(text: string, lang: Lang, seen: Set<string>): string {
         const yrs = w.living ? '' : yearsOf(w, lang);
         return `<a class="plink" href="${link.person(lang, w.slug)}" data-slug="${w.slug}"${yrs ? ` title="${esc(yrs)}"` : ''}>${text}</a>`;
       }
+      if (!safeUrl(url)) return text;
       return /^https?:/.test(url) ? `<a href="${esc(url)}" rel="noopener" target="_blank">${text}</a>` : `<a href="${esc(url)}">${text}</a>`;
     });
 }

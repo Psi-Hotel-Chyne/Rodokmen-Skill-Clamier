@@ -28,7 +28,7 @@ for _s in (sys.stdout, sys.stderr):
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
-import sazba  # noqa: E402
+import osoby_data, sazba  # noqa: E402
 
 ROOT = os.path.dirname(TOOLS)
 KN = os.path.join(ROOT, "kniha")
@@ -360,8 +360,7 @@ def cti_md(path):
 
 
 def nacti(konf):
-    ns = {}
-    exec(open(os.path.join(ROOT, "data", "osoby.py"), encoding="utf-8").read(), ns)
+    ns = osoby_data.soubor(os.path.join(ROOT, "data", "osoby.py"))
     j = lambda n, dflt: jload(os.path.join(ROOT, "data", n), dflt)
     d = dict(P=ns["P"], SIDE=ns.get("SIDE", []), LINES=ns.get("LINES", {}), SAME=ns.get("SAME", {}),
              ISSUES=ns.get("ISSUES", []), Z={z["klic"]: z for z in j("zaznamy.json", [])}, SVAZKY=j("svazky.json", {}),

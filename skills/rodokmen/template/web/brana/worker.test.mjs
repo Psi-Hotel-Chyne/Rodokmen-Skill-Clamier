@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { _reset } from './worker.js';
-import { LIMITS, OPEN_FILES, ROBOTS, answerHash, fingerprints, network, normalise, safeBack, sniff } from './spolecne.js';
+import { LIMITS, OPEN_FILES, ROBOTS, answerHash, fingerprints, network, normalise, oneLine, pageOf, safeBack, sniff } from './spolecne.js';
 
 const FILES = {
   '/': '<h1>Domů</h1>',
@@ -304,7 +304,7 @@ const kvEnv = async () => ({ ...(await env()), DOPLNENI: fakeKV() });
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
 const HEIC = new Uint8Array([0, 0, 0, 0x18, ...new TextEncoder().encode('ftypheic'), 0, 0, 0, 0]);
 const PDF = new TextEncoder().encode('%PDF-1.7\n');
-const fields = (extra = {}) => ({ stranka: '/osoba/petr-novak-1976/', tyka_se: 'Petr Novák', od: 'jana-novakova-1953', text: 'Strýc hrál na harmoniku.', ...extra });
+const fields = (extra = {}) => ({ stranka: '/osoba/petr-novak-1976/', cesta: '/osoba/petr-novak-1976/', tyka_se: 'Petr Novák', od: 'jana-novakova-1953', text: 'Strýc hrál na harmoniku.', ...extra });
 function contribution(cookie, { lang = 'cs', files = [], ...extra } = {}, headers = {}) {
   const fd = new FormData();
   for (const [k, v] of Object.entries(fields(extra))) fd.append(k, v);
@@ -432,13 +432,13 @@ test('the waiting list needs the login: without it, the login page and no titles
   }
 });
 
-test('the waiting list shows titles only: who, about whom, when, how many files; never the text or files', async () => {
+test('the waiting list shows who, which page, when and how many files; never anything typed', async () => {
   _reset();
   const e = await kvEnv();
   const c = await loginCookie(e);
   await worker.fetch(contribution(c, { files: [new File([JPEG], 'tajna-fotka.jpg'), new File([PDF], 'rodny-list.pdf')] }), e);
-  await worker.fetch(contribution(c, { od: '', tyka_se: 'Holice', stranka: '/misto/holice/', text: 'Oprava čísla domu.' }), e);
-  await worker.fetch(contribution(c, { od: '../../evil', text: 'x' }), e);
+  await worker.fetch(contribution(c, { od: '', tyka_se: 'Holice', cesta: '/misto/holice/', text: 'Oprava čísla domu.' }), e);
+  await worker.fetch(contribution(c, { od: '../../evil', tyka_se: 'Sprostý vzkaz všem', cesta: 'javascript:x', text: 'x' }), e);
   const before = e.DOPLNENI.calls.length;
   const res = await waitingList(e, c);
   assert.equal(res.status, 200);
@@ -447,13 +447,58 @@ test('the waiting list shows titles only: who, about whom, when, how many files;
   const body = await res.text();
   const list = JSON.parse(body);
   assert.equal(list.length, 3);
-  for (const row of list) assert.deepEqual(Object.keys(row).sort(), ['id', 'od', 'prislo', 'soubory', 'stranka', 'tyka_se']);
-  const petr = list.find((r) => r.tyka_se === 'Petr Novák' && r.soubory === 2);
+  for (const row of list) assert.deepEqual(Object.keys(row).sort(), ['cesta', 'id', 'od', 'prislo', 'soubory', 'zaznam']);
+  const petr = list.find((r) => r.cesta === '/osoba/petr-novak-1976/' && r.soubory === 2);
   assert.equal(petr.od, 'jana-novakova-1953');
-  assert.equal(list.find((r) => r.tyka_se === 'Holice').od, '');
+  assert.equal(list.find((r) => r.cesta === '/misto/holice/').od, '');
+  assert.equal(list.filter((r) => r.cesta === '').length, 1, 'an address that is no page of the site is dropped');
   assert.ok(list.every((r) => r.od !== '../../evil'), 'a made-up sender id is dropped');
-  assert.doesNotMatch(body, /harmoniku|Oprava čísla|tajna-fotka|rodny-list|zprava:|soubor:|zarizeni/);
+  assert.doesNotMatch(body, /harmoniku|Oprava čísla|Sprostý|Petr Novák|tajna-fotka|rodny-list|zprava:|soubor:|zarizeni/);
   assert.deepEqual(e.DOPLNENI.calls.slice(before), [['list', 'cek:']], 'the list reads only the cek: keys, never a message or a file');
+});
+
+test('titles stored before the list stopped showing typed words come out without them', async () => {
+  _reset();
+  const e = await kvEnv();
+  await e.DOPLNENI.put('cek:20261201-101010-abcdef', '', { metadata: { id: '20261201-101010-abcdef', prislo: '2026-12-01T10:10:10Z', od: '', tyka_se: 'napsaný text', stranka: '/en/osoba/petr-novak-1976/', soubory: 1 } });
+  const body = await (await waitingList(e, await loginCookie(e))).text();
+  assert.doesNotMatch(body, /napsaný/);
+  assert.equal(JSON.parse(body)[0].cesta, '/osoba/petr-novak-1976/');
+});
+
+const RECORD = { co: 'zaznam', druh: 'narozeni', tyka_se: 'Karel Novák', cesta: '', text: '', kdy: '3. 5. 1921', kde: 'Holice', lide: 'otec Jan', pramen: 'rodný list' };
+
+test('a new record is stored with its own fields, and needs its kind, person and source but no text', async () => {
+  _reset();
+  const e = await kvEnv();
+  const c = await loginCookie(e);
+  for (const missing of ['druh', 'tyka_se', 'pramen']) {
+    const res = await worker.fetch(contribution(c, { ...RECORD, [missing]: ' ' }), e);
+    assert.equal(res.status, 400, missing);
+    assert.match(await res.text(), /odkud to víš/);
+  }
+  assert.equal((await worker.fetch(contribution(c, { ...RECORD, druh: '__proto__' }), e)).status, 400, 'only the kinds on the form');
+  assert.equal((await worker.fetch(contribution(c, { ...RECORD, pramen: 'x'.repeat(LIMITS.short + 1) }), e)).status, 400);
+  assert.equal((await worker.fetch(contribution(c, { ...RECORD, lide: 'x'.repeat(LIMITS.people + 1) }), e)).status, 400);
+  assert.deepEqual(stored(e.DOPLNENI), []);
+  assert.equal((await worker.fetch(contribution(c, { ...RECORD, kde: 'Holice\nOd: Babička' }), e)).status, 303);
+  const msg = JSON.parse(e.DOPLNENI.store.get(stored(e.DOPLNENI).find((k) => k.startsWith('zprava:'))).value);
+  assert.deepEqual(msg.zaznam, { druh: 'narozeni', kdy: '3. 5. 1921', kde: 'Holice Od: Babička', lide: 'otec Jan', pramen: 'rodný list' }, 'one field cannot pass for another line of the message');
+  const [row] = JSON.parse(await (await waitingList(e, c)).text());
+  assert.deepEqual([row.zaznam, row.cesta], [true, '']);
+});
+
+test('a memory carries no record fields, even when they are posted', async () => {
+  _reset();
+  const e = await kvEnv();
+  assert.equal((await worker.fetch(contribution(await loginCookie(e), { ...RECORD, co: 'vzpominka', text: 'Hrál na housle.' }), e)).status, 303);
+  assert.equal(JSON.parse(e.DOPLNENI.store.get(stored(e.DOPLNENI).find((k) => k.startsWith('zprava:'))).value).zaznam, undefined);
+});
+
+test('one-line fields and page addresses are cleaned', () => {
+  assert.equal(oneLine(' a\r\n b\u2028c\u202e '), 'a b c');
+  assert.equal(pageOf('/sk/misto/holice/'), '/misto/holice/');
+  for (const p of ['/osoba/../x/', '//osoba/a/', '/strom/', 'https://x/osoba/a/', null]) assert.equal(pageOf(p), '');
 });
 
 test('a sorted submission leaves the waiting list', async () => {

@@ -13,12 +13,12 @@
 // Answers are counted per network (POKUSY in wrangler.jsonc); without that binding the gate only slows wrong ones down.
 // Behind the gate: the "Doplnit" form (/doplnit/, the (+) in the header) posts here; submissions go to the KV namespace
 // DOPLNENI. The worker never reads a submission back: next to each one it writes a small "cek:<id>" key whose metadata
-// holds only who sent it, about whom and how many files, and /doplnit/cekaji.json lists those (titles of what still
-// waits to be sorted). The owner downloads submissions with `npm run doplneni` (scripts/doplneni.mjs), which also clears
+// holds only who sent it, which page of the site it is about and how many files, never a typed word, and
+// /doplnit/cekaji.json lists those (what still waits to be sorted). The owner downloads submissions with `npm run doplneni` (scripts/doplneni.mjs), which also clears
 // "cek:" keys once they are sorted.
 
 import { COVER, STYLE } from './dvere.js';
-import { LIMITS, ROBOTS, answerHash, fingerprints, hex, network, normalise, safeBack, sniff, OPEN_FILES } from './spolecne.js';
+import { LIMITS, RECORD_KINDS, ROBOTS, answerHash, fingerprints, hex, network, normalise, oneLine, pageOf, safeBack, sniff, OPEN_FILES } from './spolecne.js';
 
 const COOKIE = 'rodokmen';
 const YEAR = 60 * 60 * 24 * 365;
@@ -99,7 +99,7 @@ const LANG = { cs: ['Česky', '/?jazyk=cs'], sk: ['Slovensky', '/sk/'], en: ['En
 const TEXT = {
   cs: { title: 'Příběh naší rodiny', lead: 'Rodinný web, jen pro rodinu.', enter: 'Vstoupit', wrong: 'To není ono, zkuste to znovu.', many: 'Moc pokusů najednou. Zkuste to znovu za minutu.',
     help: 'Nevíte? Zeptejte se toho, kdo vám odkaz poslal.', langs: 'Jazyk', back: 'Zpět', notSent: 'Neodesláno', nothingSaved: 'Nic se neuložilo.',
-    off: 'Posílání doplnění zatím není zapnuté.', missing: 'Chybí text.',
+    off: 'Posílání doplnění zatím není zapnuté.', missing: 'Chybí text.', missing_record: 'U nového záznamu vyplň, co to je, koho se týká a odkud to víš.',
     too_long: 'Text je moc dlouhý. Nejvýš 10 000 znaků.',
     too_many: 'Najednou jde poslat nejvýš 5 souborů.',
     too_big: 'Soubory jsou moc velké. Každý může mít nejvýš 10 MB, všechny dohromady 25 MB.',
@@ -107,7 +107,7 @@ const TEXT = {
     too_often: 'Teď toho přišlo moc najednou. Zkus to prosím znovu za hodinu.' },
   sk: { title: 'Príbeh našej rodiny', lead: 'Rodinný web, len pre rodinu.', enter: 'Vstúpiť', wrong: 'To nie je ono, skúste to znova.', many: 'Priveľa pokusov naraz. Skúste to znova o minútu.',
     help: 'Neviete? Opýtajte sa toho, kto vám odkaz poslal.', langs: 'Jazyk', back: 'Späť', notSent: 'Neodoslané', nothingSaved: 'Nič sa neuložilo.',
-    off: 'Posielanie doplnení zatiaľ nie je zapnuté.', missing: 'Chýba text.',
+    off: 'Posielanie doplnení zatiaľ nie je zapnuté.', missing: 'Chýba text.', missing_record: 'Pri novom zázname vyplň, čo to je, koho sa týka a odkiaľ to vieš.',
     too_long: 'Text je príliš dlhý. Najviac 10 000 znakov.',
     too_many: 'Naraz sa dá poslať najviac 5 súborov.',
     too_big: 'Súbory sú príliš veľké. Každý môže mať najviac 10 MB, všetky spolu 25 MB.',
@@ -115,7 +115,7 @@ const TEXT = {
     too_often: 'Teraz toho prišlo priveľa naraz. Skús to, prosím, znova o hodinu.' },
   en: { title: 'Příběh naší rodiny', lead: 'A family website, for the family only.', enter: 'Enter', wrong: 'That is not it, please try again.', many: 'Too many tries at once. Please try again in a minute.',
     help: 'Not sure? Ask whoever sent you the link.', langs: 'Language', back: 'Back', notSent: 'Not sent', nothingSaved: 'Nothing was saved.',
-    off: 'Sending additions is not switched on yet.', missing: 'The text is missing.',
+    off: 'Sending additions is not switched on yet.', missing: 'The text is missing.', missing_record: 'For a new record, please fill in what it is, who it is about and how you know.',
     too_long: 'The text is too long. 10,000 characters at most.',
     too_many: 'You can send 5 files at most at a time.',
     too_big: 'The files are too large. 10 MB each at most, 25 MB all together.',
@@ -198,9 +198,14 @@ async function contribute(request, env, url, lang, who) {
   const back = safeBack(form.get('stranka'));
   const field = (k) => (typeof form.get(k) === 'string' ? form.get(k).trim() : '');
   // od = the "Kdo jsi?" viewer id picked on this device, or nothing; the name is looked up from it, never typed.
-  const f = { od: VIEWER_ID.test(field('od')) ? field('od') : '', tyka_se: field('tyka_se'), text: field('text') };
-  if (!f.text) return refused(lang, 'missing', 400, back);
-  if (f.text.length > LIMITS.text || f.tyka_se.length > LIMITS.short) return refused(lang, 'too_long', 400, back);
+  const f = { od: VIEWER_ID.test(field('od')) ? field('od') : '', tyka_se: oneLine(field('tyka_se')), text: field('text') };
+  if (field('co') === 'zaznam') {
+    f.zaznam = { druh: Object.hasOwn(RECORD_KINDS, field('druh')) ? field('druh') : '' };
+    for (const k of ['kdy', 'kde', 'lide', 'pramen']) f.zaznam[k] = oneLine(field(k));
+    if (!f.zaznam.druh || !f.tyka_se || !f.zaznam.pramen) return refused(lang, 'missing_record', 400, back);
+  } else if (!f.text) return refused(lang, 'missing', 400, back);
+  const { kdy = '', kde = '', lide = '', pramen = '' } = f.zaznam ?? {};
+  if (f.text.length > LIMITS.text || lide.length > LIMITS.people || [f.tyka_se, kdy, kde, pramen].some((x) => x.length > LIMITS.short)) return refused(lang, 'too_long', 400, back);
   const files = form.getAll('soubory').filter((x) => typeof x === 'object' && x && x.size > 0);
   if (files.length > LIMITS.files) return refused(lang, 'too_many', 413, back);
   if (files.some((x) => x.size > LIMITS.fileBytes) || files.reduce((n, x) => n + x.size, 0) > LIMITS.totalBytes) {
@@ -235,16 +240,17 @@ async function contribute(request, env, url, lang, who) {
   await env.DOPLNENI.put(`zprava:${id}`, JSON.stringify({
     id, prislo: now.toISOString(), stranka: back, jazyk: lang, zarizeni: who, ...f, soubory,
   }));
-  await env.DOPLNENI.put(`cek:${id}`, '', { metadata: waiting(id, now, f, back, soubory.length) });
+  await env.DOPLNENI.put(`cek:${id}`, '', { metadata: waiting(id, now, f, pageOf(field('cesta')), soubory.length) });
   const thanks = `${lang === 'cs' ? '' : `/${lang}`}/doplnit/dekujeme/?zpet=${encodeURIComponent(back)}`;
   return new Response(null, { status: 303, headers: { location: thanks, 'cache-control': 'no-store' } });
 }
 
 const VIEWER_ID = /^[a-z0-9-]{1,80}$/;
-/** The waiting-list title of a submission: who, about whom, when, how many files. Never its text or file names. */
-const waiting = (id, now, f, back, files) => ({ id, prislo: now.toISOString(), od: f.od, tyka_se: f.tyka_se, stranka: back, soubory: files });
+/** A submission on the waiting list: who, which page, when, how many files, whether it is a new record. The whole family
+ *  sees the list before the owner sees the message, so nothing the sender typed is in it. */
+const waiting = (id, now, f, page, files) => ({ id, prislo: now.toISOString(), od: f.od, cesta: page, zaznam: !!f.zaznam, soubory: files });
 
-/** /doplnit/cekaji.json: the titles still waiting to be sorted, newest first, read from key metadata only. */
+/** /doplnit/cekaji.json: what still waits to be sorted, newest first, read from key metadata only. */
 async function waitingList(env) {
   if (!env.DOPLNENI) return new Response('[]', { status: 503, headers: { 'content-type': 'application/json', 'x-robots-tag': ROBOTS } });
   const out = [];
@@ -254,7 +260,7 @@ async function waitingList(env) {
     for (const k of page.keys) {
       const m = k.metadata ?? {};
       out.push({ id: String(m.id ?? k.name.slice(4)), prislo: String(m.prislo ?? ''), od: String(m.od ?? ''),
-        tyka_se: String(m.tyka_se ?? ''), stranka: String(m.stranka ?? ''), soubory: Number(m.soubory) || 0 });
+        cesta: pageOf(m.cesta ?? m.stranka), zaznam: m.zaznam === true, soubory: Number(m.soubory) || 0 });
     }
     cursor = page.list_complete === false ? page.cursor : undefined;
   } while (cursor);

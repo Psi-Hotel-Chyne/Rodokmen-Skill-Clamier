@@ -6,6 +6,19 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 1.13.0 – 27. 12. 2026
+
+**Doplnit: nový záznam** (aktualizuj projekt a web znovu nasaď)
+- Příbuzný může poslat i celý záznam: co to je (narození, svatba, úmrtí, člověk, který chybí), koho se týká, kdy, kde, kdo
+  další a odkud to ví. Vede na něj i „Přidat záznam“ na stránce osoby v „Jak to víme“.
+- Claude vám každý příspěvek ukáže a do rodokmenu ho zapíše, až když řeknete ano. Nový záznam bere jako stopu a hledá
+  k němu zápis v matrice.
+
+**Bezpečnost**
+- Nástroje čtou `osoby.py` jen jako data. Kdyby se do něj s cizím textem dostal kód, odmítnou ho s číslem řádku a nespustí.
+- Web udělá odkaz jen z adresy webu nebo e-mailu, ne z adresy, která by v prohlížeči něco spustila.
+- „Čeká na zpracování“ už neukazuje nic, co odesílatel napsal, jen stránku osoby nebo obce.
+
 ## 1.12.5 – 26. 12. 2026
 
 **Nové jméno: Po předcích**

@@ -8,7 +8,7 @@ na starých mapách a posuvníkem tehdy/dnes) a **Archiv** (Co přibylo, Co hled
 Zápis: snímek s lupou, vedle překlad a přepis; u označených zápisů klik na slova ukáže jejich místo na snímku.
 Stránka osoby: shrnutí, vzpomínky, co prožila, životní cesta se zdroji, fotky, rodina, „Jak to víme“ se zápisy.
 **Kdo jsi?** (výběr v hlavičce): návštěvník si vybere sebe a příbuzenská slova se přepočítají z jeho pohledu
-(`OSLOVENI` v `data.md`). **Doplnit** (+): rodina pošle vzpomínku, opravu nebo fotky (jen na Cloudflare, `rodina.md`).
+(`OSLOVENI` v `data.md`). **Doplnit** (+): rodina pošle vzpomínku, opravu, nový záznam nebo fotky (jen na Cloudflare, `rodina.md`).
 Volitelná data (vzpomínky, domy, časová osa, kořeny, kontext) web ukáže, jakmile jsou; bez nich se části skryjí.
 Vzhled, pravidla a co kde je: `web/RUNBOOK.md`.
 
