@@ -189,7 +189,7 @@ def test_rozmezi_narozeni_neni_umrti_v_gedcomu():
 
 
 NAROZENI = [f"* 14. února {LETOS - 60} Brno", f"* před {LETOS - 60} Brno", f"* Brno {LETOS - 60}", f"* Brno čp. 1720, {LETOS - 60}",
-            f"* {LETOS - 102} nebo 3. 4. {LETOS - 98} Lhota", f"* Lhota ({LETOS - 60})"]
+            f"* {LETOS - 102} nebo 3. 4. {LETOS - 98} Lhota", f"* Lhota ({LETOS - 60})", f"* Lhota (křest {LETOS - 60})"]
 
 
 @pytest.mark.parametrize("osoba, muze", [
@@ -197,6 +197,10 @@ NAROZENI = [f"* 14. února {LETOS - 60} Brno", f"* před {LETOS - 60} Brno", f"*
     (dict(y="", f=[f"* 14. února {LETOS - 160} Brno (zápis opraven {LETOS - 60})"]), False),
     (dict(y=f"* {LETOS - 104}", note="žijící"), True), (dict(y=f"* {LETOS - 104}", note="Dcera Josefa. Žijící v Brně."), True),
     (dict(y=f"{LETOS - 176}–{LETOS - 106}", note="Zemřel v Brně. Žijící potomci v USA."), False),
+    (dict(y=f"{LETOS - 176}–{LETOS - 106}", note="Žijící potomci v USA."), False),
+    (dict(y=f"* {LETOS - 126}", note="Bratr Karel, žijící v Praze."), False), (dict(y=f"* {LETOS - 104}", note="Rodinný údaj: žijící v Brně."), True),
+    (dict(y="", f=[f"* Brno (zápis opraven {LETOS - 60})"]), False), (dict(y=f"* {LETOS - 112}", f=[f"* {LETOS - 102} nebo {LETOS - 98} Brno"]), True),
+    (dict(y=f"* {LETOS - 102}–{LETOS - 98}", f=[f"* {LETOS - 102} Brno"]), True),
     (dict(y=f"* {LETOS - 136} – po {LETOS - 76}"), False), (dict(y=f"* {LETOS - 70} – po {LETOS - 16}"), True)])
 def test_kdo_muze_zit_poznaji_vsechny_nastroje_stejne(osoba, muze):
     assert [modul(n).zije(osoba) for n in ("kontrola", "export_struktura", "kniha")] == [muze] * 3
@@ -236,6 +240,11 @@ def test_vetev_neprozradi_zijiciho_partnera():
     assert "Vesel" in gedcom(P, root=2, living=True)
     P[3] = dict(n="Anna Veselá", y=f"{LETOS - 95}–{LETOS - 35}", st="fam")
     assert "Anna Veselá" in gedcom(P, root=2)
+    P[3] = dict(n="Anna Dymová", y=f"{LETOS - 95}–{LETOS - 35}", st="fam")
+    assert "Vesel" not in gedcom(P, root=2)   # stejné křestní jméno, jiné příjmení: je to někdo jiný
+    P[3] = dict(n="Anna", y=f"{LETOS - 95}–{LETOS - 35}", st="fam")
+    assert "Anna Veselá" in gedcom(P, root=2)
+    P[3] = dict(n="Anna Veselá", y=f"{LETOS - 95}–{LETOS - 35}", st="fam")
     for eva, root in (("Nová", 1), ("Nová", 2), ("Veselá", 2)):   # druhá žena, strom ji nezná
         P[2]["f"] = [f"× {LETOS - 41} Lhota, Eva {eva}"]
         ged = gedcom(P, root=root)

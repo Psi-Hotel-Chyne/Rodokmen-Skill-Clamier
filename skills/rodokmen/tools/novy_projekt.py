@@ -62,6 +62,7 @@ def vymen(out, data, vzor=None, i_cas=False):
                 time.sleep(0.025)
     finally:
         if os.path.lexists(tmp):
+            os.chmod(tmp, 0o600)   # Windows: soubor jen pro čtení by nešel smazat
             os.remove(tmp)
 
 
@@ -70,6 +71,7 @@ def copy(src, out):
 
 
 SKIP = ("node_modules", "dist", ".astro", "__pycache__")
+PREVOD = "prevod_nedokoncen"   # v .skill_sablona/: projekt ze starší verze se teprve převádí (zmizí, až převod doběhne)
 SABLONA = ".skill_sablona"   # kopie šablony, ze které projekt vznikl (základ pro tříčestnou aktualizaci)
 CEKAJICI = "cekajici.json"   # v .skill_sablona/: návrhy z konfliktů, které čekají na --vyreseno
 VZDY_SABLONA = {"web/package-lock.json"}   # mění ho npm install, ne uživatel: neslučovat, vzít nový (starý do zálohy)
@@ -595,9 +597,16 @@ def main():
     soubory_webu = [] if jen_nastroje else sorted(soubory(sablona_webu))
     nastroje = sorted(f for f in os.listdir(os.path.join(SKILL, "tools"))
                       if f.endswith((".py", ".sh")) and f != "novy_projekt.py")
-    for cast in ("web", "tools"):
-        if os.path.isdir(os.path.join(dst, SABLONA, cast)):
-            list(soubory(os.path.join(dst, SABLONA, cast)))
+    for cast, jmena in (("web", soubory_webu), ("tools", nastroje)):
+        for koren in (os.path.join(dst, SABLONA, cast), os.path.join(dst, cast)):
+            if os.path.isdir(koren) and (jmena or koren != web):
+                list(soubory(koren))
+            for p in (os.path.join(koren, rel) for rel in jmena):
+                if os.path.isfile(p):
+                    try:
+                        open(p, "rb").close()
+                    except OSError as e:
+                        nejde_precist(e)
     stary_web = not jen_nastroje and os.path.isfile(os.path.join(web, "package.json")) \
         and not os.path.exists(os.path.join(web, "brana", "worker.js"))
     if stary_web and mimo(dst, os.path.join(web, "x"), os.path.join(dst, SABLONA, "web", "x"), os.path.join(zaloha, "x")):
@@ -615,7 +624,10 @@ def main():
         if os.path.isdir(src):
             copy_tree(src, os.path.join(dst, "kniha", "podklady"), dst)
     vysl = {k: [] for k in ("prepsano", "zalohovano", "slouceno", "ponechano", "smazano", "odstraneno", "vyrazeno", "konflikt")}
-    stary = not os.path.isdir(os.path.join(dst, SABLONA))   # projekt ze starší verze (nebo nový)
+    prevod = os.path.join(dst, SABLONA, PREVOD)
+    stary = not os.path.isdir(os.path.join(dst, SABLONA)) or os.path.isfile(prevod)   # projekt ze starší verze (nebo nový)
+    if stary and not mimo(dst, prevod) and not kolize(dst, prevod):   # přerušený převod se příště dokončí jako převod
+        zapis(prevod, b"")
     cek = nacti_cekajici(dst)
     novy_web = None
     if stary_web:
@@ -639,6 +651,8 @@ def main():
     os.makedirs(tools, exist_ok=True)
     aktualizuj(os.path.join(SKILL, "tools"), dst, "tools", nastroje, zaloha, vysl, stary, cek)
     uloz_cekajici(dst, cek)
+    if os.path.isfile(prevod) and not mimo(dst, prevod):
+        os.remove(prevod)
     for f in nastroje:   # i ponechaný vlastní .sh s CRLF: Git Bash by skript nespustil
         p = os.path.join(tools, f)
         if f.endswith(".sh") and os.path.isfile(p) and not os.path.islink(p) and not mimo(dst, p):
