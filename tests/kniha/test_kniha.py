@@ -89,6 +89,38 @@ with tempfile.TemporaryDirectory() as td:
     ok("posunuté strany: PDF pro tiskárnu nevznikne", not os.path.exists(tisk) and len(videno) >= 1)
 K_.chrome_pdf, K_.text_pdf, K_.odstran_kotvy = zaloha
 
+# převody obrázků: stejný obrázek pro druhou variantu se nepřevádí znovu, nepovedený převod knihu zastaví
+if K_.MAGICK:
+    zaloha = K_.VYSTUP
+    with tempfile.TemporaryDirectory() as td:
+        K_.VYSTUP = os.path.join(td, "vystup")
+        zdroj, volani, spust = os.path.join(td, "a.png"), [], subprocess.run
+        spust([K_.MAGICK, "-size", "40x20", "xc:red", zdroj], check=True)
+
+        def pocitej(a, *k, **w):
+            volani.append(a)
+            return spust(a, *k, **w)
+
+        K_.subprocess.run = pocitej
+        try:
+            for vid, sirka in (("hlavni", 10), ("sk", 10), ("sk", 20)):
+                K_.BEZI.clear()   # jako nový běh programu
+                K_.priprav(type("V", (), {"vid": vid})(), zdroj, f"a{sirka}.jpg", sirka=sirka)
+                K_.dokonci_obrazky()
+            soubory = [os.path.join(K_.VYSTUP, *x) for x in (("hlavni", "img", "a10.jpg"), ("sk", "img", "a10.jpg"), ("sk", "img", "a20.jpg"))]
+            obsah = [open(x, "rb").read() for x in soubory if os.path.exists(x)]
+            ok("stejný převod jen jednou, jiná šířka zvlášť", len(volani) == 2 and len(obsah) == 3 and obsah[0] == obsah[1] != obsah[2], volani)
+            open(os.path.join(td, "vadny.png"), "w").write("nic")
+            K_.priprav(type("V", (), {"vid": "sk"})(), os.path.join(td, "vadny.png"), "b.jpg")
+            try:
+                K_.dokonci_obrazky()
+                ok("nepovedený převod knihu zastaví", False)
+            except subprocess.CalledProcessError:
+                ok("nepovedený převod knihu zastaví", not os.path.exists(os.path.join(K_.VYSTUP, "sk", "img", "b.jpg")))
+        finally:
+            K_.subprocess.run, K_.VYSTUP = spust, zaloha
+            K_.BEZI.clear()
+
 # řemeslo z faktu, domov rodu a pořadí vět v portrétu rodu
 rem = lambda *f: K_.povolani({"f": list(f)})
 ok("řemeslo i s domem a rokem", rem("* 1801 Holice", "kovář v Holicích čp. 8 (1822, 1826)") == "kovář", rem("kovář v Holicích čp. 8 (1822, 1826)"))

@@ -6,6 +6,14 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 2.0.8 – 27. 12. 2026
+
+Rychlejší kniha. Vzhled ani formát dat se nemění. Aktualizuj projekt.
+
+- Kniha: obrázky se převádějí čtyři naráz a hotový převod se použije i pro další variantu a další sestavení
+  (`kniha/vystup/.obrazky/`, složku jde kdykoli smazat). Ukázková kniha ve dvou variantách se sestaví asi třikrát rychleji.
+- Testy: `tests/run_all.py` vypíše, který test právě běží.
+
 ## 2.0.7 – 27. 12. 2026
 
 Oprava soukromí v exportu do GEDCOM. Formát dat se nemění. Aktualizuj projekt.

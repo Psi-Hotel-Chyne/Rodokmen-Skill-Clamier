@@ -82,6 +82,7 @@ def main():
         else:
             cmd = PY + ["-m", "pytest", "-q", f]
         t = time.time()
+        print(f"…    {f}", flush=True)   # který test právě běží, ať dlouhý nevypadá jako zaseknutý
         r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
         ok = r.returncode == 0
         vysledky.append((f, ok))

@@ -89,7 +89,8 @@ python3 -I tools/kniha.py <varianta> --bez-pdf    # jen HTML, kniha/vystup/<vari
 ```
 
 Potřeba: Chrome, Chromium nebo Edge; `pdftotext` (poppler; na Windows je součástí Git for Windows) na měření stran;
-ImageMagick (`magick`) na zmenšení a ořez obrázků, bez něj jdou obrázky do PDF celé. Písma Newsreader a Hanken
+ImageMagick (`magick`) na zmenšení a ořez obrázků, bez něj jdou obrázky do PDF celé. Převedené obrázky si kniha
+nechává v `kniha/vystup/.obrazky/`, další varianta a další sestavení je nepřevádí znovu; složku jde kdykoli smazat. Písma Newsreader a Hanken
 Grotesk (SIL OFL 1.1) jsou v `kniha/pisma/` jako statické řezy (Newsreader 300/400/500/600, kurzíva 300/400, Hanken
 400/500/600, vyrobené z variabilních písem nástrojem fontTools `varLib.instancer`): variabilní písma Chrome vloží do PDF
 jako Type3, se kterými tiskárny zlobí. Kontrola: `pymupdf` `page.get_fonts()` nesmí hlásit `Type3` (proto i značka ✓

@@ -21,7 +21,7 @@ v obsahu, v seznamu předků a v odkazech „(s. N)“.
 Výchozí verzi napsal borisbosiak (fork rodokmen v2, MIT); sazba, vzhled, rodinné listy a závěrečná kapitola
 jsou ze skillu Po předcích.
 """
-import datetime, glob, html, json, math, os, re, shutil, subprocess, sys, time
+import concurrent.futures, datetime, glob, hashlib, html, json, math, os, re, shutil, subprocess, sys, time
 for _s in (sys.stdout, sys.stderr):
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(encoding="utf-8", errors="replace")
@@ -821,6 +821,32 @@ TON_MAPY = ["-statistic", "Median", "5x5", "-modulate", "104,50", "(", "+clone",
             ")", "-compose", "multiply", "-composite"]
 
 
+PREVODY = concurrent.futures.ThreadPoolExecutor(4)   # ImageMagick je pomalý, čtyři převody běží naráz
+CEKAJI = {}   # soubor ve výstupu -> převod, ze kterého se zkopíruje
+BEZI = {}     # (zdroj, volby) -> převod tohoto běhu
+
+
+def preved(zdroj, volby, pripona):
+    """Převede obrázek do společné složky a vrátí cestu; stejný převod (druhá varianta knihy, dva rody z jedné obce)
+    se podruhé nedělá. Hotový soubor dostane své jméno až nakonec, přerušený převod po sobě nenechá půl obrázku."""
+    st = os.stat(zdroj)
+    klic = hashlib.sha256(json.dumps([os.path.abspath(zdroj), st.st_mtime_ns, st.st_size, volby]).encode()).hexdigest()[:24]
+    hotovy = os.path.join(VYSTUP, ".obrazky", klic + pripona)
+    if not os.path.exists(hotovy):
+        os.makedirs(os.path.dirname(hotovy), exist_ok=True)
+        docasny = os.path.join(os.path.dirname(hotovy), f"{klic}.{os.getpid()}{pripona}")
+        subprocess.run([MAGICK, zdroj, *volby, docasny], check=True)
+        os.replace(docasny, hotovy)
+    return hotovy
+
+
+def dokonci_obrazky():
+    """Počká na rozběhnuté převody a rozkopíruje je do výstupu. Volá se, než knihu někdo čte."""
+    while CEKAJI:
+        ciel, prevod = CEKAJI.popitem()
+        shutil.copyfile(prevod.result(), ciel)
+
+
 def priprav(kn, zdroj, cil, crop=None, sirka=2200, uprava=()):
     """Zmenší (a ořízne) obrázek do výstupní složky. crop = (x0, y0, x1, y1) ve zlomcích, uprava = volby ImageMagick."""
     if uprava:   # jiný soubor než z verze bez úpravy
@@ -828,13 +854,13 @@ def priprav(kn, zdroj, cil, crop=None, sirka=2200, uprava=()):
     if crop:   # změněný výřez = jiný soubor, jinak by zůstal starý obrázek s novou polohou značky
         cil = "_".join([os.path.splitext(cil)[0], *(f"{v * 1000:.0f}" for v in crop)]) + os.path.splitext(cil)[1]
     ciel = os.path.join(VYSTUP, kn.vid, "img", cil)
-    if os.path.exists(ciel) and os.path.getmtime(ciel) > os.path.getmtime(zdroj):
+    if ciel in CEKAJI or os.path.exists(ciel) and os.path.getmtime(ciel) > os.path.getmtime(zdroj):
         return "img/" + cil
     os.makedirs(os.path.dirname(ciel), exist_ok=True)
     if not MAGICK:
         shutil.copyfile(zdroj, ciel)
         return "img/" + cil
-    args = [MAGICK, zdroj, "-auto-orient"]
+    args = ["-auto-orient"]
     if crop:
         jen_magick = os.path.basename(MAGICK).lower().startswith("magick")
         ident = [MAGICK, "identify"] if jen_magick else [shutil.which("identify") or "identify"]
@@ -846,8 +872,9 @@ def priprav(kn, zdroj, cil, crop=None, sirka=2200, uprava=()):
     if crop:
         x0, y0, x1, y1 = crop
         args += ["-crop", f"{int((x1-x0)*w)}x{int((y1-y0)*h)}+{int(x0*w)}+{int(y0*h)}", "+repage"]
-    args += [*uprava, "-resize", f"{sirka}x{sirka}>", "-quality", "84", "-strip", ciel]
-    subprocess.run(args, check=True)
+    args += [*uprava, "-resize", f"{sirka}x{sirka}>", "-quality", "84", "-strip"]
+    klic = (zdroj, *args)
+    CEKAJI[ciel] = BEZI[klic] = BEZI.get(klic) or PREVODY.submit(preved, zdroj, args, os.path.splitext(ciel)[1])
     return "img/" + cil
 
 
@@ -3077,6 +3104,7 @@ def sestav(kn, recto=(), adr_html=VYSTUP):
             body.append('<section class="strana prazdna"></section>')
         body.append(h)
     css = css_pisma(adr_html) + "\n" + CSS + "\n" + css_pat(kn)
+    dokonci_obrazky()
     vlastni = os.path.join(KN, "styl.css")
     if os.path.exists(vlastni):
         css += "\n" + open(vlastni, encoding="utf-8").read()
