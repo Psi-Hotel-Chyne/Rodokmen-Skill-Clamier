@@ -2,6 +2,7 @@
 // checks the chosen files before a long upload on a phone (the gate checks again, by content), stops a second tap on
 // "Odeslat", opens the new-record fields for ?co=zaznam, and lists what still waits to be sorted (/doplnit/cekaji.json from the gate).
 import { pageOf } from '../../brana/spolecne.js';
+import { pickPage } from '../lib/pick-page';
 const NAME_OK = /\.(jpe?g|png|hei[cf]|pdf)$/i;
 const TYPE_OK = /^(image\/(jpeg|png|hei[cf])|application\/pdf)$/;
 const LOCALES = { cs: 'cs-CZ', sk: 'sk-SK', en: 'en-GB' };
@@ -27,7 +28,7 @@ for (const form of document.querySelectorAll<HTMLFormElement>('form.dop-f')) {
   const page = form.querySelector<HTMLInputElement>('input[name="stranka"]');
   const options = [...document.querySelectorAll<HTMLOptionElement>('#dop-kdo option')];
   const nameOf = new Map(options.map((o) => [o.dataset.path ?? '', o.value]));
-  const pathOf = new Map(options.map((o) => [o.value, o.dataset.path ?? '']));
+  const known = options.map((o): [string, string] => [o.value, o.dataset.path ?? '']);
   const query = new URLSearchParams(location.search);
   const from = query.get('o');
   const fromOk = !!from && pageOf(from) === from;
@@ -35,9 +36,9 @@ for (const form of document.querySelectorAll<HTMLFormElement>('form.dop-f')) {
   const target = form.querySelector<HTMLInputElement>('input[name="cesta"]');
   if (about && fromOk && nameOf.has(from!) && !about.value) about.value = nameOf.get(from!)!;
   const syncPage = () => {
-    const p = pathOf.get(about?.value.trim() ?? '') || (fromOk ? from! : '/');
-    if (page) page.value = prefix + p;
-    if (target) target.value = pathOf.get(about?.value.trim() ?? '') ?? '';
+    const picked = pickPage(known, about?.value.trim() ?? '', fromOk ? from! : '');
+    if (page) page.value = prefix + (picked || (fromOk ? from! : '/'));
+    if (target) target.value = picked;
   };
   about?.addEventListener('input', syncPage);
   syncPage();

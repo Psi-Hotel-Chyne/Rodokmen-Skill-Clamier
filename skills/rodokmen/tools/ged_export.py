@@ -35,7 +35,7 @@ Kdo nemá úmrtí ve faktech, ale zemřel podle `y` nebo se narodil před víc n
 MyHeritage ukázal jako žijícího). Povolání (OCCU) je jen řemeslo v 1. pádě, celý fakt je u něj jako poznámka.
 Na konci vypíše souhrn: co v exportu je, co vynechal a co se nepodařilo převést.
 """
-import calendar, datetime, hashlib, json, os, re, shutil, sys, unicodedata, zipfile
+import calendar, datetime, hashlib, json, os, re, shutil, sys, unicodedata, urllib.parse, zipfile
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data  # noqa: E402 – čte osoby.py jen jako data
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
@@ -531,17 +531,31 @@ def side_protected(n, now, t="", anchor_birth=None):
 _VELKE = r"[A-ZÁČĎÉĚÍĽŇÓŘŠŤÚŮÝŽ]\w+"
 _RIKA = (r"(?i:údaj\w*\s+(?:od|má|zná)|poskyt\w*|sděli\w*|dodal\w*|vyprávě\w*|vypráví|pamatuje|"
          r"(?:ví|vie|vím|viem|víme|vieme|slyšel\w*|počul\w*|dozvěděl\w*|dozvedel\w*)\s+(?:to\s+|se\s+|sa\s+)?od|"
-         r"povedal\w*|porozprával\w*|rozprával\w*|spomína|"
          r"pod(?:le|ľa)\s+(?:vyprávění|rozprávania|vzpomín\w+|spomien\w+|paní|pani|pana|pána|vnu\w+|pravnu\w+|syna|dcery|dcéry|"
          r"neteře|netere|synovce|synovca|sestřenice|sesternice|bratrance|bratranca|tety|strýce|strýka))")
 KDO_RIKA = re.compile(rf"\b{_RIKA}\b[^.,;()]{{0,40}}?\b{_VELKE}|\b{_VELKE}\s+(?:\w+\s+)?(?i:poskyt|sděli|dodal|vyprávě|vypráví|pamatuje)")
 
 
-# Kdo zápis dnes četl, přepsal nebo našel: ve starém zápisu je to jediný, kdo ještě může žít.
-CTENAR = re.compile(r"(?i)\b(?:(?:pře|pre)?č[eí]t[al]\w*|(?:pře|o)psal\w*|(?:prep|op)ísal\w*|(?:pře|pre)lož\w*|ověř\w*|over(?:il|en)\w*|"
-                    r"naš[eli]\w*|nalez\w*|naskenoval\w*|(?:vy)?foti\w*|popsal\w*|poslal\w*)")
-DNES_ZIJE = re.compile(r"(?i)\b(?:dosud|stále|doteď|ešte|dodnes)\s+žij|\bžijíc|\bžijúc")
-NAROZEN = re.compile(r"(?:\*|\bnar\.|\b[Nn]aroz?en\w*)\s*(?:\d+\.\s*\d+\.\s*)?(\d{4})")
+KDO_POVEDAL = re.compile(rf"\b(?i:povedal\w*|porozprával\w*|rozprával\w*|spomína)\b[^.,;()]{{0,40}}?\b{_VELKE}")   # ne ve starém zápisu
+
+
+def _hole(text):
+    """Malá písmena bez diakritiky, „_“, „/“, „-“ a „+“ jako mezery: stejně se pozná slovo ve větě, ve jménu souboru i v odkazu."""
+    s = "".join(c for c in unicodedata.normalize("NFD", (text or "").lower()) if not unicodedata.combining(c))
+    return re.sub(r"[_/+-]", " ", s)
+
+
+# Kdo zápis dnes četl, přepsal nebo našel, a znamení, že člověk žije dnes (vše nad textem z _hole).
+CTENAR = re.compile(r"\b(?:(?:pre)?c[ei]t[al]\w*|(?:pre|o)psal\w*|(?:pre|o)pisal\w*|prepis\w*|preloz\w*|over(?:il|en|ov)\w*|"
+                    r"nas(?:el|li|la)\b|nalez\w*|naskenoval\w*|(?:vy)?foti\w*|popsal\w*|poslal\w*)")
+DNES_ZIJE = re.compile(r"\b(?:dosud|stale|doted|este|dodnes|dnes)\s+(?:zij|nazivu)|\bzijic|\bzijuc|\bje\s+nazivu")
+NAROZEN = re.compile(r"(?:\*|\bnar\.|\bnaroz?en\w*)\s*(?:(?:asi|cca|kolem|okolo|roku|r\.|v\s+roce)\s*)*(?:\d+\.\s*\d+\.\s*)?(\d{4})")
+VETA = re.compile(r"(?<=[\w)][.!?])\s+(?=[A-ZÁČĎÉĚÍĽŇÓŘŠŤÚŮÝŽ])|\n")
+DODATKY = {"ml", "st", "mladsi", "starsi", "jr", "sr", "ph", "csc", "drsc", "mba", "dis"}   # za jménem, nejsou příjmení
+
+
+def _klic_jmena(jmeno):
+    return " ".join(x for x in _slova(jmeno) if x not in DODATKY)
 
 
 def _slova(text):
@@ -561,7 +575,7 @@ def _tvary(slovo):
 
 def jmeno_v_textu(text, jmeno):
     """Je v textu tahle osoba jménem i příjmením (nebo rodným v závorce) vedle sebe, v kterémkoli pádě?"""
-    casti = _slova(re.sub(r"\([^)]*\)", "", jmeno))
+    casti = _klic_jmena(re.sub(r"\([^)]*\)", "", jmeno)).split()
     if len(casti) < 2:
         return False
     krestni = set().union(*map(_tvary, casti[:-1]))
@@ -772,23 +786,35 @@ class Export:
                 self.stats["rec_protected"].update(r for r in s.get("r") or [] if r in self.recs)
         # jména lidí, kteří mohou žít; jmenuje-li se stejně i zemřelý předek, text s tím jménem nikoho neprozradí
         bez_roku = lambda s: re.sub(r"\([^)]*\d[^)]*\)", "", s.get("n", ""))
-        predci = {" ".join(_slova(self.P[k]["n"])) for k in self.everyone if not self.info[k]["protected"]}
-        predci |= {" ".join(_slova(bez_roku(s))) for s in self.SIDE if not self.side_skryty(s)}
+        predci = {_klic_jmena(self.P[k]["n"]) for k in self.everyone if not self.info[k]["protected"]}
+        predci |= {_klic_jmena(bez_roku(s)) for s in self.SIDE if not self.side_skryty(s)}
         jmena = [self.P[k]["n"] for k in self.everyone if self.info[k]["protected"]] + [z.get("n", "") for z in self.ZIJICI]
         jmena += [bez_roku(s) for s in self.SIDE if self.side_skryty(s)]
         jmena = [] if self.living else list(dict.fromkeys(jmena))
-        self.jmenovci = [n for n in jmena if " ".join(_slova(n)) in predci]
+        self.jmenovci = [n for n in jmena if _klic_jmena(n) in predci]
         self.skryta_jmena = [n for n in jmena if n not in self.jmenovci]
 
-    def jmenuje_ziveho(self, text, rok=None):
-        """Text jmenuje někoho, kdo může žít. U zápisu starého aspoň LIVING_BIRTH_YEARS (rok) jsou jména v něm dobová,
-        hlídá se jen ten, kdo ho četl. Jméno, které měl i zemřelý předek, vadí jen s doplňkem „dosud žije“ nebo novým rokem narození."""
-        if self.living or not text or rok and rok <= self.now - LIVING_BIRTH_YEARS and not CTENAR.search(text):
+    def stary(self, rok):
+        return bool(rok) and rok <= self.now - LIVING_BIRTH_YEARS
+
+    def zije_dnes(self, text):
+        t = _hole(text)
+        return bool(DNES_ZIJE.search(t)) or any(int(r) > self.now - LIVING_BIRTH_YEARS for r in NAROZEN.findall(t))
+
+    def dnesni(self, text):
+        """Text je dnešní dodatek, i když patří ke starému zápisu: kdo četl, kdo řekl, kdo žije, nebo rok z posledních 100 let."""
+        t = _hole(text)
+        return bool(CTENAR.search(t) or KDO_RIKA.search(text)) or self.zije_dnes(text) or any(
+            self.now - LIVING_BIRTH_YEARS < int(r) <= self.now for r in re.findall(r"(?<!\d)\d{4}(?!\d)", t))
+
+    def jmenuje_ziveho(self, text, rok=None, pred=""):
+        """Text jmenuje někoho, kdo může žít. U zápisu starého aspoň LIVING_BIRTH_YEARS (rok) jsou jména v něm dobová, hlídají se
+        jen dnešní dodatky (pred = řádek před ním). Jméno, které měl i zemřelý předek, vadí jen ve větě se znamením, že člověk žije dnes."""
+        text, pred = urllib.parse.unquote(text or ""), urllib.parse.unquote(pred or "")
+        if self.living or not text or self.stary(rok) and not self.dnesni(text) and not self.dnesni(pred):
             return False
-        if any(jmeno_v_textu(text, n) for n in self.skryta_jmena):
-            return True
-        dnesni = DNES_ZIJE.search(text) or any(int(r) > self.now - LIVING_BIRTH_YEARS for r in NAROZEN.findall(text))
-        return bool(dnesni) and any(jmeno_v_textu(text, n) for n in self.jmenovci)
+        return any(jmeno_v_textu(text, n) for n in self.skryta_jmena) or any(
+            self.zije_dnes(v) and any(jmeno_v_textu(v, n) for n in self.jmenovci) for v in VETA.split(text))
 
     def bez_jmen(self, text, nahrada="", rok=None):
         return nahrada if self.jmenuje_ziveho(text, rok) else text
@@ -799,16 +825,31 @@ class Export:
 
     def prepis_radky(self, text, rok):
         """Přepis a překlad bez řádků, které jmenují žijícího (např. kdo zápis četl)."""
-        return "\n".join(r for r in (text or "").split("\n") if not self.jmenuje_ziveho(r, rok)).strip("\n")
+        radky = [""] + (text or "").split("\n")
+        return "\n".join(r for pred, r in zip(radky, radky[1:]) if not self.jmenuje_ziveho(r, rok, pred)).strip("\n")
+
+    def snimek(self, key):
+        """Číslo snímku; poznámka za ním („34 (opsala …)“) jen když nikoho neprozradí."""
+        z = self.recs[key]
+        s = "" if z.get("snimek") is None else str(z["snimek"]).strip()
+        if s and not self.living and (self.skryty_zapis(key) or self.citlivy(s)):
+            m = re.match(r"\d+[A-Za-z]?(?!\w)", s)
+            return m[0] if m else ""
+        return s
 
     def jmeno_souboru(self, key):
         """Jméno obrázku v exportu; je-li v něm jméno žijícího, nahradí ho otisk (při dalším exportu vyjde stejný)."""
-        rok = self.rec_year(key) if key in self.recs else None
-        return self.bez_jmen(key, "obrazek_" + hashlib.sha256(key.encode("utf-8")).hexdigest()[:12], rok)
+        if not self.jmenuje_ziveho(key, self.rec_year(key) if key in self.recs else None):
+            return key
+        jmeno = "obrazek_" + hashlib.sha256(key.encode("utf-8")).hexdigest()[:12]
+        while jmeno in self.recs or any(d.get("img") == jmeno for d in self.docs):   # takový obrázek už v projektu je
+            jmeno += "_x"
+        return jmeno
 
     def citlivy(self, text, rok=None):
         """Volný text (poznámka, souhrn, popis fotky) říká, kdo údaj poskytl, nebo jmenuje někoho, kdo může žít."""
-        return not self.living and bool(text) and (bool(KDO_RIKA.search(text)) or self.jmenuje_ziveho(text, rok))
+        return not self.living and bool(text) and (
+            bool(KDO_RIKA.search(text) or not self.stary(rok) and KDO_POVEDAL.search(text)) or self.jmenuje_ziveho(text, rok))
 
     def verejny(self, text, rok=None):
         """Text do exportu, nebo prázdný, když je citlivý."""
@@ -929,7 +970,8 @@ class Export:
         out = [f"{level} SOUR {self.sour_id(key)}"]
         hidden = self.skryty_zapis(key)
         nazev, rok = self.nazev_zapisu(key), self.rec_year(key)
-        out += gtext(level + 1, "PAGE", f"snímek {z['snimek']} – {nazev}" if z.get("snimek") not in (None, "") else nazev)
+        snimek = self.snimek(key)
+        out += gtext(level + 1, "PAGE", f"snímek {snimek} – {nazev}" if snimek else nazev)
         date, ok = ged_date(z.get("datum", ""))
         text = "" if hidden else self.verejny(z.get("shrnuti", ""), rok)
         tr = {} if hidden else self.prepisy.get(key, {})
@@ -1200,8 +1242,8 @@ class Export:
                 title = self.nazev_zapisu(key)
                 if sv:
                     title += ", " + self.bez_jmen(sv.get("svazek") or z["svazek"], "soukromý pramen")
-                    if z.get("snimek") not in (None, ""):
-                        title += f", snímek {z['snimek']}"
+                    if self.snimek(key):
+                        title += f", snímek {self.snimek(key)}"
                 L += gtext(1, "TITL", title)
                 if sv:
                     L += self.volume_lines(sv, repos)

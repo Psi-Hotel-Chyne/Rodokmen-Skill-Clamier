@@ -20,13 +20,16 @@ znovu sestav a nahraj.
 - Nástroje čtou `osoby.py` jen jako data. Kdyby se do něj s cizím textem dostal kód, odmítnou ho s číslem řádku a nespustí.
 - Web udělá odkaz jen z adresy webu nebo e-mailu, ne z adresy, která by v prohlížeči něco spustila.
 - „Čeká na zpracování“ už neukazuje nic, co odesílatel napsal, jen stránku osoby nebo obce.
+- Příspěvek ke dvěma obcím stejného jména se přiřadí té, ze které člověk formulář otevřel. Poškozená zpráva nezastaví
+  stažení ostatních.
 
 **Soukromí v GEDCOM**
 - Poznámka, která říká, kdo údaj poskytl („údaj poskytl Ivo Nový“), nebo jmenuje někoho, kdo může žít, se nevyveze. Platí
   pro sňatek, narození, úmrtí, ostatní fakta, poznámku osoby, boční příbuzné, souhrn zápisu i popis fotky.
 - Jméno člověka, který může žít, se nevyveze ani v příčině úmrtí, místě, názvu a popisu zdroje, jménu archivu, odkazu,
   přepisu a překladu, ani ve jménu souboru s obrázkem. Kontrola pozná i slovenské pády.
-- Dobová jména v zápisech starších než 100 let zůstávají. Vynechá se jen ten, kdo zápis četl nebo přepsal.
+- Dobová jména v zápisech starších než 100 let zůstávají. Vynechají se jen dnešní dodatky: kdo zápis četl, přepsal nebo
+  k němu něco řekl.
 - Poznámky u sňatku lidí, kteří žili v posledních 100 letech, se nevyvezou, stejně jako dosud poznámky u osob.
 
 ## 2.0.9 – 27. 12. 2026

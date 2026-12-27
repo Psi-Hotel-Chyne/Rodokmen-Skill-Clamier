@@ -11,7 +11,7 @@ import ast
 
 UPRAVY = {"append", "extend", "insert", "update", "setdefault"}
 HODNOTY = (ast.Constant, ast.List, ast.Tuple, ast.Dict, ast.Set, ast.Subscript, ast.Starred, ast.keyword,
-           ast.Load, ast.Store, ast.Del, ast.Add, ast.BitOr, ast.USub)
+           ast.Load, ast.Store, ast.Del, ast.Add, ast.BitOr, ast.USub, ast.UAdd)
 
 
 class NeniData(ValueError):

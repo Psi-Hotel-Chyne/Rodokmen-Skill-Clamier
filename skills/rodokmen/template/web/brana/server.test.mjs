@@ -82,7 +82,10 @@ test('own server: Doplnit lands in the folder, outlives a restart and npm run do
 
   const script = fileURLToPath(new URL('../scripts/doplneni.mjs', import.meta.url));
   const run = (...a) => spawnSync(process.execPath, [script, '--schranka', w.inbox.folder, '--kam', join(w.dir, 'dokumenty'), ...a], { encoding: 'utf8' });
+  await w.inbox.put('zprava:20250101-000000-000000', 'null');   // a damaged message must not stop the others
   const first = run();
+  assert.match(first.stderr, /20250101-000000-000000 je poškozená/);
+  await w.inbox.delete('zprava:20250101-000000-000000');
   assert.match(first.stdout, /Staženo nových doplnění: 1\./, first.stderr);
   const day = join(w.dir, 'dokumenty', readdirSync(join(w.dir, 'dokumenty'))[0]);
   const got = join(day, readdirSync(day)[0]);

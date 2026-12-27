@@ -26,10 +26,10 @@ P = {1: dict(n="A" " B", f=["* 1890"], r=[])}
 P[2] = dict(P[1], n="otec")
 P[1]["f"].append("kovář"); P[1].update(st="doc"); P.update({3: {**P[2], "n": "matka"}})
 P[4] = {}; P[4].setdefault("r", []); P[5] = {}; del P[5]
-SIDE = []; SIDE += [dict(k=-1)]; SIDE.extend([dict(k=2)])
+SIDE = []; SIDE += [dict(k=-1), dict(k=+3)]; SIDE.extend([dict(k=2)])
 ISSUES = [("Otázka", "Otevřené: " + "x")]
 ''')
-    assert ns["P"][1]["f"] == ["* 1890", "kovář"] and ns["P"][3]["n"] == "matka" and len(ns["SIDE"]) == 2
+    assert ns["P"][1]["f"] == ["* 1890", "kovář"] and ns["P"][3]["n"] == "matka" and len(ns["SIDE"]) == 3
     assert ns["P"][4] == {"r": []} and 5 not in ns["P"]
 
 

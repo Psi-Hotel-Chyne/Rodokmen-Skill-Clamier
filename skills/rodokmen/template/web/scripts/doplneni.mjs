@@ -108,12 +108,18 @@ function letter(m, saved) {
 const done = new Set((await list('stazeno:')).map((k) => k.slice('stazeno:'.length)));
 const fresh = (await list('zprava:')).map((k) => k.slice('zprava:'.length)).filter((id) => ID.test(id) && !done.has(id));
 const folder = join(DOKUMENTY, `${day}_doplneni`);
+let taken = 0;
 for (const id of fresh) {
-  const m = JSON.parse(await kv.text(`zprava:${id}`));
+  let m = null;
+  try { m = JSON.parse(await kv.text(`zprava:${id}`)); } catch { /* reported below */ }
+  if (!m || typeof m !== 'object') {   // one damaged message must not stop the others
+    console.warn(`POZOR: zpráva ${id} je poškozená, přeskočena`);
+    continue;
+  }
   const out = join(folder, id);
   mkdirSync(out, { recursive: true });
   const saved = [];
-  for (const [i, f] of (m.soubory ?? []).entries()) {
+  for (const [i, f] of (Array.isArray(m.soubory) ? m.soubory : []).entries()) {
     if (!FILE_KEY.test(f.klic)) throw new Error(`neočekávaný klíč souboru: ${f.klic}`);
     const ext = /^(jpg|png|heic|pdf)$/.test(f.pripona) ? f.pripona : 'bin';
     const file = `${ext === 'pdf' ? 'dokument' : 'foto'}-${i + 1}.${ext}`;
@@ -124,9 +130,10 @@ for (const id of fresh) {
   }
   writeFileSync(join(out, 'zprava.txt'), letter(m, saved), 'utf8');
   await kv.put(`stazeno:${id}`, day);
+  taken++;
   console.log(`${relative(join(WEB, '..'), out)}  ${sender(m)}: ${m.zaznam ? 'nový záznam, ' : ''}${oneLine(m.tyka_se) || m.stranka}${saved.length ? `, ${saved.length} soubor(y)` : ''}`);
 }
-console.log(fresh.length ? `Staženo nových doplnění: ${fresh.length}.` : 'Nic nového.');
+console.log(taken ? `Staženo nových doplnění: ${taken}.` : 'Nic nového.');
 
 if (args.includes('--zpracovano')) {
   const asked = args.slice(args.indexOf('--zpracovano') + 1).filter((a) => !a.startsWith('--'));
