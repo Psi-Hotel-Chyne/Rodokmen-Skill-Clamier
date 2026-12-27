@@ -21,11 +21,11 @@ Skill pro Claude Code (zkušebně i Codex): vy znáte rodinu, AI čte matriky.</
 <p align="center">
   <img src="https://raw.githubusercontent.com/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier/main/docs/badges/claude.svg" alt="Claude Code supported">
   <img src="https://raw.githubusercontent.com/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier/main/docs/badges/codex.svg" alt="Codex supported (experimental)">
-  <img src="https://raw.githubusercontent.com/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier/main/docs/badges/gemini.svg" alt="Gemini supports the skill format; full compatibility untested">
+  <img src="https://raw.githubusercontent.com/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier/main/docs/badges/gemini.svg" alt="Gemini supported (experimental)">
   <a href="https://skills.sh/docs"><img src="https://raw.githubusercontent.com/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier/main/docs/badges/skills.svg" alt="Skills.sh CLI documentation"></a>
 </p>
 
-<p align="center"><sub>Codex: zkušební podpora. Gemini CLI: podporuje formát SKILL.md, úplná funkčnost tohoto skillu zatím neověřena.</sub></p>
+<p align="center"><sub>Codex a Gemini: zkušební podpora. V Gemini CLI zatím není ověřená úplná funkčnost.</sub></p>
 
 <p align="center">
   <a href="#jak-začít"><b>Jak začít</b></a> ·

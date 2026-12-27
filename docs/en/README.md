@@ -21,11 +21,11 @@ A skill for Claude Code (experimentally Codex): you know the family, the AI read
 <p align="center">
   <img src="https://raw.githubusercontent.com/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier/main/docs/badges/claude.svg" alt="Claude Code supported">
   <img src="https://raw.githubusercontent.com/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier/main/docs/badges/codex.svg" alt="Codex supported (experimental)">
-  <img src="https://raw.githubusercontent.com/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier/main/docs/badges/gemini.svg" alt="Gemini supports the skill format; full compatibility untested">
+  <img src="https://raw.githubusercontent.com/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier/main/docs/badges/gemini.svg" alt="Gemini supported (experimental)">
   <a href="https://skills.sh/docs"><img src="https://raw.githubusercontent.com/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier/main/docs/badges/skills.svg" alt="Skills.sh CLI documentation"></a>
 </p>
 
-<p align="center"><sub>Codex: experimental support. Gemini CLI: supports the SKILL.md format; full compatibility with this skill has not yet been verified.</sub></p>
+<p align="center"><sub>Codex and Gemini: experimental support. Full compatibility with Gemini CLI has not yet been verified.</sub></p>
 
 <p align="center">
   <img src="../clamier/tmavy.png" width="880" alt="The ancestor fan in the dark theme, from the sample with the invented Novák family">
