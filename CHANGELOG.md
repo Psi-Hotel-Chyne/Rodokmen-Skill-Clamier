@@ -24,6 +24,9 @@ znovu sestav a nahraj.
 **Soukromí v GEDCOM**
 - Poznámka, která říká, kdo údaj poskytl („údaj poskytl Ivo Nový“), nebo jmenuje někoho, kdo může žít, se nevyveze. Platí
   pro sňatek, narození, úmrtí, ostatní fakta, poznámku osoby, boční příbuzné, souhrn zápisu i popis fotky.
+- Jméno člověka, který může žít, se nevyveze ani v příčině úmrtí, místě, názvu a popisu zdroje, jménu archivu, odkazu,
+  přepisu a překladu, ani ve jménu souboru s obrázkem. Kontrola pozná i slovenské pády.
+- Dobová jména v zápisech starších než 100 let zůstávají. Vynechá se jen ten, kdo zápis četl nebo přepsal.
 - Poznámky u sňatku lidí, kteří žili v posledních 100 letech, se nevyvezou, stejně jako dosud poznámky u osob.
 
 ## 2.0.9 – 27. 12. 2026
