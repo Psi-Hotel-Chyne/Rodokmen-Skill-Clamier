@@ -10,6 +10,7 @@ Bez --vse se z každého seznamu ukáže prvních 15 položek.
 Je to stopa, kde hledat, ne doklad.
 """
 import os, sys, re, json, unicodedata
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data  # noqa: E402 – čte osoby.py jen jako data
 for _s in (sys.stdout, sys.stderr):
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(encoding="utf-8", errors="replace")
@@ -49,7 +50,7 @@ def nacti_json(jmeno, vychozi):
 ns = {}
 _cesta_osoby = os.path.join(ROOT, "data", "osoby.py")
 if os.path.exists(_cesta_osoby):
-    exec(open(_cesta_osoby, encoding="utf-8-sig").read(), ns)
+    ns = osoby_data.soubor(_cesta_osoby)
 P = {k: v for k, v in ns.get("P", {}).items() if isinstance(k, int)}
 SAME = ns.get("SAME", {})
 zz = nacti_json("zaznamy.json", [])

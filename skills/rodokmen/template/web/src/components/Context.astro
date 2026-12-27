@@ -2,6 +2,7 @@
 // One background paragraph with its sources (lib/context.ts): the village lead on a place page ("lead") and the
 // occupation note under a person's summary ("note", same on the person page and the tree card).
 import { esc, sentences } from '../lib/plain';
+import { safeUrl } from '../lib/safe-url';
 import type { ShownContext } from '../lib/context';
 import { useT, type Lang } from '../i18n';
 
@@ -11,7 +12,7 @@ const t = useT(lang);
 // A lead stays a lead: two sentences in lead type, the rest as body text under it.
 const parts = variant === 'lead' ? sentences(c.text) : [c.text];
 const head = parts.slice(0, 2).join(' '), more = parts.slice(2).join(' ');
-const src = c.sources.map((s) => (s.url ? `<a href="${esc(s.url)}" rel="noopener noreferrer">${esc(s.label)}</a>` : esc(s.label))).join(' · ');
+const src = c.sources.map((s) => (safeUrl(s.url) ? `<a href="${esc(s.url)}" rel="noopener noreferrer">${esc(s.label)}</a>` : esc(s.label))).join(' · ');
 ---
 <div class:list={['ctx', 'measure', `ctx--${variant}`]}>
   <p class="ctx-text" lang={c.cz && lang !== 'cs' ? 'cs' : undefined}>{head}</p>

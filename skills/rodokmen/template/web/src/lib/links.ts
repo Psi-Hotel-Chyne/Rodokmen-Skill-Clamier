@@ -56,7 +56,10 @@ export const link = {
   open: (lang: Lang, q?: string | null) => href(lang, '/archiv/hledame/') + (q ? `#${q}` : ''),
   search: (lang: Lang) => href(lang, '/hledat/'),
   /** Doplnit, the (+) form; page = a person or village page the form starts about (?o=). */
-  add: (lang: Lang, page?: string | null) => href(lang, '/doplnit/') + (page && /^\/(osoba|misto)\/[a-z0-9-]+\/$/.test(page) ? `?o=${encodeURIComponent(page)}` : ''),
+  add: (lang: Lang, page?: string | null, record = false) => {
+    const q = [page && /^\/(osoba|misto)\/[a-z0-9-]+\/$/.test(page) ? `o=${encodeURIComponent(page)}` : '', record ? 'co=zaznam' : ''].filter(Boolean);
+    return href(lang, '/doplnit/') + (q.length ? `?${q.join('&')}` : '');
+  },
 };
 
 /** Image of a register crop or a photo (public/img and public/zdroje, written by the export). */

@@ -14,6 +14,7 @@ import TrNote from '../components/TrNote.astro';
 import { PLANS, refHtml } from '../lib/time-data';
 import { alive } from '../lib/time-core';
 import { link } from '../lib/links';
+import { safeUrl } from '../lib/safe-url';
 import { href, useT, type Lang } from '../i18n';
 
 interface Props { lang: Lang; era: Era }
@@ -64,7 +65,7 @@ const misto = era.misto ? refHtml(era.misto.replace(/\{(\w[\w-]*)\}/g, '{$1@}'),
         {era.sources.length > 0 && (
           <section aria-labelledby="h-src">
             <h2 class="sec-t" id="h-src">{t('doba.sources')}</h2>
-            <ul class="doba-src" lang={cz}>{era.sources.map((x) => <li>{x.url ? <a href={x.url.startsWith('/') ? href(lang, x.url) : x.url} rel="noopener noreferrer">{x.t}</a> : x.t}{x.typ && <span> · {x.typ}</span>}</li>)}</ul>
+            <ul class="doba-src" lang={cz}>{era.sources.map((x) => <li>{safeUrl(x.url) ? <a href={x.url.startsWith('/') ? href(lang, x.url) : x.url} rel="noopener noreferrer">{x.t}</a> : x.t}{x.typ && <span> · {x.typ}</span>}</li>)}</ul>
           </section>
         )}
       </div>

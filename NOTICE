@@ -1,7 +1,7 @@
 Rodokmen Clamier (tento repozitář) spojuje dva skilly pod licencí MIT:
   původní skill Rodokmen 0.13.1, Copyright (c) 2026 Jindřich Šaršon
     https://github.com/sarsonj/rodokmen-skill
-  Po předcích (dříve Rodokmen Matrika) 1.12.5, autor Luna Shirley
+  Po předcích (dříve Rodokmen Matrika) 1.13.1, autor Luna Shirley
     https://github.com/lunashirley/rodokmen-matrika
 Vlastní části Clamier, také pod licencí MIT (viz LICENSE): spojení obou verzí, brána a schránka Doplnit pro vlastní server
 (template/web/brana/server.mjs, schranka.mjs, scripts/pripravit_server.mjs), tmavý vzhled a druhý strom.

@@ -5,6 +5,8 @@ Po změnách spusť `python3 -I tools/kontrola.py`. Ukázku vyplněných dat má
 Položky do JSON souborů přidávej a měň přes `python3 -I tools/zapis.py` (zachová formát souboru, viz SKILL.md).
 
 ## `osoby.py` – předci
+Jen data: texty, čísla, seznamy, slovníky a `dict(…)`. Cokoli jiného (import, funkce, výpočet) nástroje odmítnou a nespustí (`tools/osoby_data.py`).
+
 Kekulého čísla: 1 = výchozí osoba, otec osoby n = 2n, matka = 2n+1.
 | číslo | kdo |
 |---|---|

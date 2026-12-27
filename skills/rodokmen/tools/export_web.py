@@ -9,6 +9,7 @@ web/nginx.conf, web/apache.htaccess a web/netlify/edge-functions/brana.js.
 Spouští se z web/ příkazem `npm run data` (nebo přímo `python3 -I tools/export_web.py`, na Windows `python -I -X utf8 …`).
 """
 import datetime, hashlib, html, json, os, re, shutil, subprocess, sys, unicodedata
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data  # noqa: E402 – čte osoby.py jen jako data
 if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo pádu
     sys.exit(__doc__.strip())
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
@@ -42,8 +43,7 @@ def jload(name, default):
 
 
 def load_people():
-    ns = {}
-    exec(open(os.path.join(DATA, "osoby.py"), encoding="utf-8-sig").read(), ns)
+    ns = osoby_data.soubor(os.path.join(DATA, "osoby.py"))
     for name, default in (("P", {}), ("SIDE", []), ("LINES", {}), ("ISSUES", []), ("HYPOTEZY", []), ("SAME", {}), ("ZIJICI", []), ("PARTNERI", []), ("DRUHY_STROM", {})):
         ns.setdefault(name, default)
     return ns

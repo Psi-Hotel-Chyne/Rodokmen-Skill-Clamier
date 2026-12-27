@@ -3,6 +3,7 @@
 Použití: fan_chart.py <out_dir>                         (plakát: SVG + HTML s nadpisem a legendou, PNG přes Chrome, je-li k dispozici)
          fan_chart.py <out_file.svg> --web <hrefs.json>  (holé klikací SVG pro web – volá ho export_web.py)"""
 import html, json, math, os, re, subprocess, sys, time
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data  # noqa: E402 – čte osoby.py jen jako data
 if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo pádu
     sys.exit(__doc__.strip())
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
@@ -20,8 +21,7 @@ CHROME = [c for c in ("/Applications/Google Chrome.app/Contents/MacOS/Google Chr
                            "google-chrome", "chromium", "chromium-browser")
           if os.path.exists(c) or __import__("shutil").which(c)]
 
-ns = {}
-exec(open(os.path.join(ROOT, "data", "osoby.py"), encoding="utf-8-sig").read(), ns)
+ns = osoby_data.soubor(os.path.join(ROOT, "data", "osoby.py"))
 P, LINES = ns["P"], ns.get("LINES", {})
 WEBCFG = json.load(open(os.path.join(ROOT, "data", "web.json"), encoding="utf-8-sig")) if os.path.exists(os.path.join(ROOT, "data", "web.json")) else {}
 

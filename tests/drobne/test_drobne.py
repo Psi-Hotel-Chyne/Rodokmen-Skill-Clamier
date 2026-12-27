@@ -37,6 +37,7 @@ os.makedirs(os.path.join(vejir, "tools"))
 with open(os.path.join(vejir, "data", "osoby.py"), "w", encoding="utf-8") as f:
     f.write("P = {1: dict(n='Petr Novák', y='1990')}\n")
 shutil.copy(os.path.join(TOOLS, "fan_chart.py"), os.path.join(vejir, "tools"))
+shutil.copy(os.path.join(TOOLS, "osoby_data.py"), os.path.join(vejir, "tools"))
 for modul, slozka in (("export_web", TOOLS), ("fan_chart", os.path.join(vejir, "tools"))):
     years = nacti(modul, slozka).years
     for y, cekam in (("1889 – před 1936", "1889–před 1936"), ("1849 – 1901 (?)", "1849–1901?"),
@@ -105,7 +106,7 @@ d = tempfile.mkdtemp(prefix="drobne_kontrola_")
 try:
     os.makedirs(os.path.join(d, "data"))
     os.makedirs(os.path.join(d, "tools"))
-    for n in ("kontrola.py", "export_web.py"):
+    for n in ("kontrola.py", "export_web.py", "osoby_data.py"):
         shutil.copy(os.path.join(TOOLS, n), os.path.join(d, "tools"))
     P = {1: dict(n="Petr Novák", st="doc", f=["* 1990"])}
     with open(os.path.join(d, "data", "osoby.py"), "w", encoding="utf-8") as f:

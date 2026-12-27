@@ -24,6 +24,7 @@ Ukázka má místo historie data/ukazka_pridano.json ({druh: {id: den}}); skute�
 Test: python -I -X utf8 -m pytest tests/export/test_export_pridano.py
 """
 import datetime, json, os, subprocess
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data  # noqa: E402 – čte osoby.py jen jako data
 
 FILES = ("data/osoby.py", "data/zaznamy.json", "data/dokumenty.json", "data/domy.json", "data/casova_osa.json",
          "data/vzpominky.json")
@@ -71,8 +72,7 @@ def _placeholder(p):   # stejné pravidlo jako placeholder() v export_web.py: ta
 def items(path, text):
     """Co obsahuje jedna verze souboru: {druh: {id: hodnota}}; u osob hodnota (jméno, stav), jinak None."""
     if path.endswith(".py"):
-        ns = {}
-        exec(compile(text, path, "exec"), ns)
+        ns = osoby_data.nacti(text, path)
         same = ns.get("SAME") or {}
         people = {k: (p.get("n", ""), p.get("st", "unk")) for k, p in (ns.get("P") or {}).items()
                   if isinstance(p, dict) and not _placeholder(p) and k not in same}
@@ -104,12 +104,16 @@ def history(root, today=None):
             with open(f, encoding="utf-8") as fh:
                 vs.append((max(today, vs[-1][0]) if vs else today, p, fh.read()))
     first = {k: {} for k in KINDS}
+    odmitnuto = 0
     eod = {}   # den → osoby a žijící podle poslední verze osoby.py toho dne
     for day, path, text in vs:
         if text is None:
             continue
         try:
             found = items(path, text)
+        except osoby_data.NeniData:
+            odmitnuto += 1
+            continue
         except Exception:   # noqa: BLE001 – rozbitá verze v historii: další verze ji dožene
             continue
         for kind, ids in found.items():
@@ -117,6 +121,8 @@ def history(root, today=None):
                 first[kind].setdefault(i, day)
         if path.endswith(".py"):
             eod[day] = found
+    if odmitnuto:
+        print(f"POZOR: {odmitnuto} starších verzí osoby.py v historii gitu obsahuje kód a přeskočily se; dny v „Co přibylo“ můžou být pozdější.")
     changes, last = [], {}
     for day in sorted(eod):
         for kind in ("people", "living"):

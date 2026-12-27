@@ -52,6 +52,7 @@ def kontrola(P, SAME=None, web=None, zaznamy=(), prepisy=None):
         os.makedirs(os.path.join(d, "data"))
         os.makedirs(os.path.join(d, "tools"))
         shutil.copy(KONTROLA, os.path.join(d, "tools", "kontrola.py"))
+        shutil.copy(os.path.join(os.path.dirname(KONTROLA), "osoby_data.py"), os.path.join(d, "tools"))
         zdroj = P if isinstance(P, str) else f"P = {P!r}\n"
         with open(os.path.join(d, "data", "osoby.py"), "w", encoding="utf-8") as f:
             f.write(zdroj + f"SAME = {SAME or {}!r}\n")

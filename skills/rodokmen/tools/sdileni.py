@@ -23,7 +23,7 @@ SOA Třeboň (digi.ceskearchivy.cz), SOA Zámrsk (ARON), ZA Opava (digi.archives
 i index, k tomu AHMP jen pro index; ostatní (SOA Litoměřice, knihovny) nástroj vynechá a řekne to.
 """
 import datetime, json, os, re, shutil, subprocess, sys, tempfile, time, unicodedata, urllib.error, urllib.request
-import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import slusne  # noqa: E402 – brzda (tools/slusne.py)
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data, slusne  # noqa: E402 – brzda (tools/slusne.py)
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows: -I ignoruje PYTHONIOENCODING a cp1250 neumí „→“
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(encoding="utf-8", errors="replace")
@@ -394,8 +394,7 @@ def osoby_projektu():
     p = os.path.join(DATA, "osoby.py")
     if not os.path.exists(p):
         return []
-    ns = {}
-    exec(compile(open(p, encoding="utf-8").read(), p, "exec"), ns)
+    ns = osoby_data.soubor(p)
     _, vzory = projekt()
     vys = []
     for c, o in list(ns.get("P", {}).items()) + [(o.get("slug") or o.get("id") or "", o) for o in ns.get("SIDE", [])]:

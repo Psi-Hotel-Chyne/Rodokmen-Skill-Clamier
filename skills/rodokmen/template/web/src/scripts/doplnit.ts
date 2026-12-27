@@ -1,11 +1,10 @@
 // The Doplnit page (src/views/DoplnitView.astro): fills in whom it is about from ?o=, the sender from "Kdo jsi?",
 // checks the chosen files before a long upload on a phone (the gate checks again, by content), stops a second tap on
-// "Odeslat", and lists the titles still waiting to be sorted (/doplnit/cekaji.json from the gate).
+// "Odeslat", opens the new-record fields for ?co=zaznam, and lists what still waits to be sorted (/doplnit/cekaji.json from the gate).
+import { pageOf } from '../../brana/spolecne.js';
 const NAME_OK = /\.(jpe?g|png|hei[cf]|pdf)$/i;
 const TYPE_OK = /^(image\/(jpeg|png|hei[cf])|application\/pdf)$/;
 const LOCALES = { cs: 'cs-CZ', sk: 'sk-SK', en: 'en-GB' };
-const LANG_PREFIX = /^\/(sk|en)(?=\/)/;
-const PAGE_PATH = /^\/(osoba|misto)\/[a-z0-9-]+\/$/;
 const MB = 1024 * 1024;
 
 interface Sender { id: string; name: string; sex: string; initial: string }
@@ -29,15 +28,30 @@ for (const form of document.querySelectorAll<HTMLFormElement>('form.dop-f')) {
   const options = [...document.querySelectorAll<HTMLOptionElement>('#dop-kdo option')];
   const nameOf = new Map(options.map((o) => [o.dataset.path ?? '', o.value]));
   const pathOf = new Map(options.map((o) => [o.value, o.dataset.path ?? '']));
-  const from = new URLSearchParams(location.search).get('o');
-  const fromOk = !!from && PAGE_PATH.test(from);
+  const query = new URLSearchParams(location.search);
+  const from = query.get('o');
+  const fromOk = !!from && pageOf(from) === from;
+  // The page the submission is about, for the waiting list: only when the typed name is one the site has.
+  const target = form.querySelector<HTMLInputElement>('input[name="cesta"]');
   if (about && fromOk && nameOf.has(from!) && !about.value) about.value = nameOf.get(from!)!;
   const syncPage = () => {
     const p = pathOf.get(about?.value.trim() ?? '') || (fromOk ? from! : '/');
     if (page) page.value = prefix + p;
+    if (target) target.value = pathOf.get(about?.value.trim() ?? '') ?? '';
   };
   about?.addEventListener('input', syncPage);
   syncPage();
+
+  // Memory or record: the browser asks for the fields the chosen kind needs (the gate asks again).
+  const isRecord = () => !!form.querySelector('input[name="co"][value="zaznam"]:checked');
+  const message = form.querySelector<HTMLTextAreaElement>('textarea[name="text"]');
+  const syncKind = () => {
+    if (message) message.required = !isRecord();
+    for (const i of form.querySelectorAll<HTMLInputElement>('[data-rec-required]')) i.required = isRecord();
+  };
+  if (query.get('co') === 'zaznam') form.querySelector<HTMLInputElement>('input[name="co"][value="zaznam"]')!.checked = true;
+  for (const r of form.querySelectorAll('input[name="co"]')) r.addEventListener('change', syncKind);
+  syncKind();
 
   // Who sends it: the viewer picked on this device, or nobody.
   const od = form.querySelector<HTMLInputElement>('input[name="od"]');
@@ -99,13 +113,15 @@ for (const form of document.querySelectorAll<HTMLFormElement>('form.dop-f')) {
   });
   // Back from the thank-you page (or an error page) restores this page from memory: make the button usable again.
   window.addEventListener('pageshow', () => {
+    syncKind();
+    syncPage();
     delete form.dataset.sending;
     if (button) { button.disabled = false; button.textContent = label; }
   });
 }
 
-/* ---------------------------------------------------------------- waiting to be sorted (titles only) */
-interface Waiting { id: string; prislo: string; od: string; tyka_se: string; stranka: string; soubory: number }
+/* ---------------------------------------------------------------- waiting to be sorted (nothing typed) */
+interface Waiting { id: string; prislo: string; od: string; cesta: string; zaznam: boolean; soubory: number }
 const list = document.querySelector<HTMLUListElement>('.dop-list');
 if (list) {
   const d = list.dataset;
@@ -115,6 +131,8 @@ if (list) {
   const day = new Intl.DateTimeFormat(LOCALES[lang], { day: 'numeric', month: 'long', timeZone: 'Europe/Prague' });
   const row = (cls: string, msg: string) => { const li = document.createElement('li'); li.className = cls; li.textContent = msg; return li; };
 
+  const names = new Map([...document.querySelectorAll<HTMLOptionElement>('#dop-kdo option')].map((o) => [o.dataset.path ?? '', o.value]));
+
   const item = (w: Waiting) => {
     const li = document.createElement('li');
     const me = viewer(w.od);
@@ -122,11 +140,12 @@ if (list) {
     av.className = me ? 'dl-av me' : 'dl-av';
     av.setAttribute('aria-hidden', 'true');
     av.textContent = me?.initial ?? '?';
-    const head = document.createElement(PAGE_PATH.test(w.stranka.replace(LANG_PREFIX, '')) ? 'a' : 'span');
+    const head = document.createElement(names.has(w.cesta) ? 'a' : 'span');
     head.className = 'dl-about';
-    head.textContent = w.tyka_se || d.aboutNone || '';
-    if (head instanceof HTMLAnchorElement) head.href = (d.prefix ?? '') + w.stranka.replace(LANG_PREFIX, '');
+    head.textContent = names.get(w.cesta) ?? d.aboutNone ?? '';
+    if (head instanceof HTMLAnchorElement) head.href = (d.prefix ?? '') + w.cesta;
     const parts = [me ? (me.sex === 'M' ? d.sentM : d.sentF)!.replace('{name}', me.name) : d.sentNone ?? ''];
+    if (w.zaznam) parts.push(d.record ?? '');
     if (w.soubory > 0) parts.push((forms[rules.select(w.soubory)] ?? forms.other ?? '{n}').replace('{n}', String(w.soubory)));
     const meta = document.createElement('span');
     meta.className = 'dl-meta';

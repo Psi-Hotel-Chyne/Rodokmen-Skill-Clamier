@@ -22,6 +22,7 @@ Kódování: UTF-8; starší soubory s hlavičkou „1 CHAR ANSI“ (Brother's K
 („SRPEN 1945“, „PODZIM 1951“, „1926 NEBO 1927“, „11.11.1934“) se převedou na tvar „8. 1945“, „podzim 1951“…
 """
 import datetime, html, os, re, sys, unicodedata
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data  # noqa: E402 – čte osoby.py jen jako data
 # Modul jde i importovat (read() používají ged_export.py a testy) – nápověda a nastavení výstupu jsou proto v main().
 
 EVENTS = {"BIRT": "*", "CHR": "* (křest)", "DEAT": "†", "BURI": "† (pohřeb)", "MARR": "×"}
@@ -228,9 +229,8 @@ def same_name(project_name, tree_name, married=()):
 def ged_id(recs, tree, write):
     """Vazba existujícího data/osoby.py na strom: stejné Kekulé číslo = stejná osoba, ověří jméno a rok narození."""
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    ns = {}
     try:
-        exec(open(os.path.join(root, "data", "osoby.py"), encoding="utf-8-sig").read(), ns)
+        ns = osoby_data.soubor(os.path.join(root, "data", "osoby.py"))
     except Exception as e:  # noqa: BLE001
         sys.exit(f"data/osoby.py nejde načíst ({e}) – oprav ho nejdřív.")
     P, SAME = ns.get("P", {}), ns.get("SAME", {})

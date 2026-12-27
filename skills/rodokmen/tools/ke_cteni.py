@@ -20,7 +20,7 @@ Obrázky ukládá uživatel do téže složky pod číslem karty (3.png, 3b.png)
 import html, json, os, re, sys, time
 from urllib.parse import urlsplit
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import precteno, slusne  # noqa: E402
+import osoby_data, precteno, slusne  # noqa: E402
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(encoding="utf-8", errors="replace")
@@ -83,8 +83,7 @@ def webovy(url):
 def osoby_projektu():
     ns = {}
     try:
-        with open(os.path.join(ROOT, "data", "osoby.py"), encoding="utf-8-sig") as f:
-            exec(f.read(), ns)
+        ns = osoby_data.soubor(os.path.join(ROOT, "data", "osoby.py"))
     except OSError:
         pass
     return ns.get("P", {})

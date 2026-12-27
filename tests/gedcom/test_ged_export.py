@@ -543,6 +543,45 @@ def test_linie_bez_roku():
     shutil.rmtree(os.path.dirname(d), ignore_errors=True)
 
 
+CIZI_JMENA_OSOBY = """P = {
+ 1: dict(n="Ivo Nový", y="* 1990", st="fam", f=["* 1990 Holice"], r=[], note="Žijící – údaje jen základní."),
+ 2: dict(n="Petr Nový", y="1900–1960", st="doc", f=["* 1900 Holice", "× 1925 Holice, Eva Malá (oddával vikář)", "† 1960 Holice"], r=[]),
+ 3: dict(n="Eva Malá", y="1902–1965", st="doc", f=["* 1902 Holice", "† 1965 Holice"], r=[]),
+ 4: dict(n="Jan Nový", y="1850–1910", st="doc", f=["* 1850 Holice (údaj poskytl Kvido)", "× 1875 Holice, Anna Stará (kostel sv. Víta)",
+         "× 1899 Holice, Běla Tichá (vyprávěla Zora)", "kovář, dědeček Iva Nového", "bratranec Jana Nového"],
+         r=["krest_syna_1880"], note="Pramen: podle vnučky Zory."),
+ 5: dict(n="Anna Stará", y="1855–1912", st="doc", f=["* 1855 Holice", "× 1875 Holice, Jan Nový (údaj poskytl Ivo Nový)"], r=[]),
+}
+SAME = {}
+SIDE = [dict(k=4, n="Karel Nový (1855–1900)", t="bratr, předek Věry Dlouhé")]
+ZIJICI = [dict(id="vera", n="Věra Dlouhá", rodice=[2, 3])]
+"""
+
+
+def test_cizi_jmena_v_textech():
+    """Text, který říká, kdo údaj poskytl, nebo jmenuje někoho, kdo může žít, ven nejde; ostatní poznámky zůstanou."""
+    d = projekt(False)
+    open(os.path.join(d, "data", "osoby.py"), "w", encoding="utf-8").write(CIZI_JMENA_OSOBY)
+    json.dump([dict(klic="krest_syna_1880", svazek="s1", snimek=1, druh="N", datum="1880", nazev="Křest syna", shrnuti="Přečetla Věra Dlouhá.")],
+              open(os.path.join(d, "data", "zaznamy.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    json.dump([dict(img="foto_jan.jpg", osoby=[4], popis="Z alba Iva Nového")],
+              open(os.path.join(d, "data", "dokumenty.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    os.makedirs(os.path.join(d, "vyrezy"), exist_ok=True)
+    open(os.path.join(d, "vyrezy", "foto_jan.jpg"), "wb").write(b"\xff\xd8\xff\xd9")
+    out = export(d, "--prepsat")
+    ged = str(nacti_zip(os.path.join(d, "pracovni", "rodokmen.zip"))[0])
+    for jmeno in ("Kvido", "Zor", "Ivo", "Iva", "Věr"):
+        ok(f"GEDCOM: jméno „{jmeno}“ z poznámek nikde není", jmeno not in ged)
+    ok("GEDCOM: poznámka u sňatku člověka z posledních 100 let vynechána", "vikář" not in ged)
+    ok("GEDCOM: neškodná poznámka, řemeslo, druhá žena a jmenovec předka zůstaly",
+       all(x in ged for x in ("kostel sv. Víta", "kovář", "Běla Tichá", "bratranec Jana Nového", "Karel Nový")))
+    ok("GEDCOM: souhrn počítá vynechané poznámky", re.search(r"vynechané poznámky (\d+)", out) and int(re.search(r"vynechané poznámky (\d+)", out)[1]) >= 8, out)
+    export(d, "--prepsat", "--zijici")
+    ged = str(nacti_zip(os.path.join(d, "pracovni", "rodokmen.zip"))[0])
+    ok("GEDCOM: s --zijici zůstanou všechny poznámky", all(x in ged for x in ("Kvido", "Zory", "vikář", "Věry Dlouhé")))
+    shutil.rmtree(os.path.dirname(d), ignore_errors=True)
+
+
 def test_kotva_bez_jmena():
     """--rozdil: osoba, která ve stromu jméno nemá, ho u chráněného člověka nedostane z projektu."""
     ex = ge.Export()
@@ -789,6 +828,7 @@ if __name__ == "__main__":
     test_misto_snatku()
     test_ochrana_bez_roku()
     test_linie_bez_roku()
+    test_cizi_jmena_v_textech()
     test_kotva_bez_jmena()
     test_zijici_s_neurcitym_rokem()
     test_import_bez_argumentu()

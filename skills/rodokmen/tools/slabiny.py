@@ -10,6 +10,7 @@ Bez --vse každá sekce ukáže prvních 15 řádků a pak „… a dalších N 
 Číslo vybere jen tu osobu a její předky; --do omezí generace (kořen má 1).
 """
 import datetime
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data  # noqa: E402 – čte osoby.py jen jako data
 import os
 import re
 import sys
@@ -68,8 +69,7 @@ CISLO, DO, VSE = nacti_argumenty(sys.argv[1:])
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ns = {}
 try:
-    with open(os.path.join(ROOT, "data", "osoby.py"), encoding="utf-8-sig") as fh:
-        exec(fh.read(), ns)
+    ns = osoby_data.soubor(os.path.join(ROOT, "data", "osoby.py"))
 except FileNotFoundError:
     pass
 P = {k: v for k, v in ns.get("P", {}).items() if isinstance(k, int)}

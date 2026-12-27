@@ -75,7 +75,7 @@ Bez práce obou autorů by tahle verze nevznikla. Kdo co napsal, je v [NOTICE](N
 - **Web, který rodina opravdu čte.** Vějíř předků, příběhy rodů, mapa obcí, domy na starých mapách, „co prožili“
   a vzpomínky. Každý si vybere, kdo je („Kdo jsi?“), a web mu píše „tvůj prapradědeček“.
 - **Kniha, která zůstane v rodině.** PDF k tisku a kroužkové vazbě pro ty, kdo web neotevřou.
-- **Rodina se může zapojit.** Tlačítkem Doplnit pošle vzpomínku, opravu nebo fotku; Claude ji zapracuje.
+- **Rodina se může zapojit.** Tlačítkem Doplnit pošle vzpomínku, opravu, nový záznam nebo fotku; Claude vám každý návrh ukáže a zapracuje ho, až když řeknete ano.
 - **Nemusíte umět genealogii ani programovat.** Claude se ptá jen na to, co víte vy, a technickou práci dělá sám.
 
 ## Jak to probíhá
@@ -131,7 +131,7 @@ Formát dat je stejný. Vypněte starý skill, nainstalujte tenhle a otevřete C
 předtím zálohujte (stačí commit v gitu). Přechod z původního skillu vymění web za nový; máte-li v něm vlastní úpravy,
 řekněte to Claudovi předem.
 
-**Aktuální verze: 2.0.9 (27. 12. 2026).** Změny po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
+**Aktuální verze: 2.0.10 (27. 12. 2026).** Změny po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
 
 ## Tři verze vedle sebe
 | Oblast | Původní skill 0.13.1 | Matrika 1.12.5 | Tahle verze |
@@ -244,7 +244,7 @@ anglicky (`/en/`) a na přání slovensky (`/sk/`). Výzkumný deník na web nej
 | **Archiv** | Co přibylo (z historie gitu), Co hledáme s přehledem pokrytí, Zápisy, Fotky |
 
 Navíc v hlavičce: **Kdo jsi?** (návštěvník si vybere sebe a příbuzenská slova se přepočítají z jeho pohledu)
-a **Doplnit** (+): příbuzný pošle vzpomínku, opravu nebo fotku do schránky, odkud ji Claude stáhne
+a **Doplnit** (+): příbuzný pošle vzpomínku, opravu, nový záznam nebo fotku do schránky, odkud ji Claude stáhne
 (`npm run doplneni`) a zapracuje.
 
 **Tmavý vzhled** zapne návštěvník tlačítkem a web si to pamatuje. Čím web začne, určuje `rezim` ve `web.json`: `svetly`

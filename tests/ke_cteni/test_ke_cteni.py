@@ -11,7 +11,7 @@ CIL = {"svazek": "xov1", "snimky": "asi 52-54", "hledat": "křest Jana <Nováka>
 @pytest.fixture
 def kolo(tmp_path):
     (tmp_path / "tools").mkdir()
-    for f in ("ke_cteni.py", "precteno.py", "slusne.py", "cache.py"):
+    for f in ("ke_cteni.py", "precteno.py", "slusne.py", "cache.py", "osoby_data.py"):
         shutil.copy(os.path.join(TOOLS, f), tmp_path / "tools" / f)
     d = tmp_path / "data"
     d.mkdir()

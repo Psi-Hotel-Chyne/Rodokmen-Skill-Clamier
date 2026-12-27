@@ -13,6 +13,7 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (
         _s.reconfigure(encoding="utf-8", errors="replace")
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import osoby_data  # noqa: E402
 try:   # stejná pravidla jako mapa na webu
     from export_web import vlastni_text, zil_v
 except Exception:   # noqa: BLE001 – starší nebo místně upravený export_web.py (i s chybou při načtení): obce ze všech údajů jako dřív
@@ -241,9 +242,8 @@ def main():
 
     def vypis(polozky, n, oddelovac="; "):   # výčet v jednom upozornění: prvních n, s --vse všechny
         return oddelovac.join(polozky if vse else polozky[:n]) + ("" if vse or len(polozky) <= n else " …")
-    ns = {}
     try:
-        exec(open(os.path.join(DATA, "osoby.py"), encoding="utf-8-sig").read(), ns)
+        ns = osoby_data.soubor(os.path.join(DATA, "osoby.py"))
     except Exception as e:  # noqa: BLE001
         sys.exit(f"CHYBA: data/osoby.py nejde načíst: {e}")
     P, SIDE, LINES, SAME = ns.get("P", {}), ns.get("SIDE", []), ns.get("LINES", {}), ns.get("SAME", {})

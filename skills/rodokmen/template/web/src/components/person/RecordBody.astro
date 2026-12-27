@@ -4,6 +4,7 @@
 // the scan (ScanViewer.astro), the Czech reading, then the transcription and the archive
 // citation folded away. Archive signatures never enter the reading flow.
 import Pencil from './Pencil.astro';
+import { safeUrl } from '../../lib/safe-url';
 import ScanViewer from './ScanViewer.astro';
 import { fullImg, img, link } from '../../lib/links';
 import { who } from '../../lib/people';
@@ -87,7 +88,7 @@ const H = page ? 'h1' : 'h2';
           {src.folio && <Fragment><dt>{t('rec.folio')}</dt><dd>{src.folio}</dd></Fragment>}
           {src.frame && <Fragment><dt>{t('rec.frame')}</dt><dd>{src.frame}</dd></Fragment>}
           {src.read && <Fragment><dt>{t('rec.read')}</dt><dd>{t(`rec.read_${src.read}` as Key)}</dd></Fragment>}
-          {src.url && <Fragment><dt>{t('rec.online')}</dt><dd><a href={src.url} rel="noopener" target="_blank">{src.portal || t('rec.portal')} ↗</a></dd></Fragment>}
+          {safeUrl(src.url) && <Fragment><dt>{t('rec.online')}</dt><dd><a href={src.url} rel="noopener" target="_blank">{src.portal || t('rec.portal')} ↗</a></dd></Fragment>}
           {entry.full && <Fragment><dt></dt><dd><a href={fullImg(entry.key)} target="_blank" rel="noopener">{t('rec.full')} ↗</a></dd></Fragment>}
         </dl>
         {cite && <p class="muted cite-line">{cite}</p>}</div>

@@ -67,7 +67,7 @@ This version would not exist without the work of both authors. [NOTICE](../../NO
 - **A website the family will read.** The fan, family stories, a map of villages, houses on old maps and memories.
   Every visitor picks who they are, and the website then writes "your great-grandfather".
 - **A book that stays in the family.** A PDF for print and ring binding.
-- **The family can take part.** The **Doplnit** (Add) button sends a memory, a correction or a photo.
+- **The family can take part.** The **Doplnit** (Add) button sends a memory, a correction, a new record or a photo; Claude shows you each one and adds it only after you say yes.
 - **You need no genealogy or programming.** Claude asks only what you know and does the technical work.
 
 ## How it goes
@@ -123,7 +123,7 @@ The data format is the same. Switch the old skill off, install this one and open
 the project up first (a git commit is enough). Moving from the original skill replaces the website with the new one; if
 you changed the old one yourself, tell Claude beforehand.
 
-**Current version: 2.0.9 (27 December 2026).** Changes by version are in [CHANGELOG.md](../../CHANGELOG.md) (Czech).
+**Current version: 2.0.10 (27 December 2026).** Changes by version are in [CHANGELOG.md](../../CHANGELOG.md) (Czech).
 
 ## Three versions side by side
 | Area | Original skill 0.13.1 | Matrika 1.12.5 | This version |

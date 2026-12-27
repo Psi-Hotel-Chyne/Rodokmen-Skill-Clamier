@@ -6,6 +6,26 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 2.0.10 – 27. 12. 2026
+
+Nový záznam v Doplnit, bezpečnější čtení dat a soukromí v exportu do GEDCOM. Formát dat se nemění. Aktualizuj projekt a web
+znovu sestav a nahraj.
+
+**Doplnit a bezpečnost** – převzato z [Po předcích 1.13.0 a 1.13.1](https://github.com/lunashirley/rodokmen-matrika/releases).
+**Díky: Luna Shirley.**
+- Příbuzný může poslat i celý záznam: co to je (narození, svatba, úmrtí, člověk, který chybí), koho se týká, kdy, kde, kdo
+  další a odkud to ví. Vede na něj i „Přidat záznam“ na stránce osoby v „Jak to víme“. Funguje i na vlastním serveru.
+- Claude každý příspěvek ukáže a do rodokmenu ho zapíše, až když řeknete ano. Nový záznam bere jako stopu a hledá k němu
+  zápis v matrice.
+- Nástroje čtou `osoby.py` jen jako data. Kdyby se do něj s cizím textem dostal kód, odmítnou ho s číslem řádku a nespustí.
+- Web udělá odkaz jen z adresy webu nebo e-mailu, ne z adresy, která by v prohlížeči něco spustila.
+- „Čeká na zpracování“ už neukazuje nic, co odesílatel napsal, jen stránku osoby nebo obce.
+
+**Soukromí v GEDCOM**
+- Poznámka, která říká, kdo údaj poskytl („údaj poskytl Ivo Nový“), nebo jmenuje někoho, kdo může žít, se nevyveze. Platí
+  pro sňatek, narození, úmrtí, ostatní fakta, poznámku osoby, boční příbuzné, souhrn zápisu i popis fotky.
+- Poznámky u sňatku lidí, kteří žili v posledních 100 letech, se nevyvezou, stejně jako dosud poznámky u osob.
+
 ## 2.0.9 – 27. 12. 2026
 
 Oprava brzdy. Formát dat se nemění. Aktualizuj projekt.

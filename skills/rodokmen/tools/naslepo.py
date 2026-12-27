@@ -14,6 +14,7 @@ Vytvoří:  <složka>/naslepo/001.jpg …     obrázky bez jmen
 Pořadí auditu: nejdřív zápisy s nejistým čtením „(?)“, pak od nejmladších předků (chyba dole znehodnotí celou větev).
 """
 import glob, json, os, shutil, struct, subprocess, sys
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data  # noqa: E402 – čte osoby.py jen jako data
 
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8
     if hasattr(_s, "reconfigure"):
@@ -43,9 +44,7 @@ def zkontrolovano():
 
 def predci():
     """klíč zápisu → nejnižší Kekulého číslo předka, kterého dokládá"""
-    ns = {}
-    with open(os.path.join(ROOT, "data", "osoby.py"), encoding="utf-8-sig") as f:
-        exec(compile(f.read(), "osoby.py", "exec"), ns)
+    ns = osoby_data.soubor(os.path.join(ROOT, "data", "osoby.py"))
     out = {}
     for cislo, o in ns["P"].items():
         for k in o.get("r", []):
