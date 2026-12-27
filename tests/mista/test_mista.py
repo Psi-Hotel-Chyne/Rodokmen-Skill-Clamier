@@ -179,6 +179,7 @@ d = tempfile.mkdtemp(prefix="kontrola_")
 os.makedirs(os.path.join(d, "tools"))
 os.makedirs(os.path.join(d, "data"))
 shutil.copy(os.path.join(TOOLS, "kontrola.py"), os.path.join(d, "tools"))
+shutil.copy(os.path.join(TOOLS, "osoby_data.py"), os.path.join(d, "tools"))
 with open(os.path.join(d, "data", "osoby.py"), "w", encoding="utf-8", newline="\n") as f:
     f.write("P = {1: {'n': 'Jan Novák', 'st': 'doc', 'r': ['k'], 'f': ['* 3. 5. 1850 Přesece čp. 4', 'sedlák v Nové Vsi u Klikova',"
             " '† 1900 z Ostrovce']},\n     2: {'n': 'Josef Novák', 'st': 'doc', 'r': ['k'], 'f': ['* 1820 Holice']}}\n")

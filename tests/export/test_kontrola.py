@@ -8,6 +8,7 @@ TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "sk
 def run(tmp_path, cteno="sken", st="doc", folio="fol. 97", druh="G", stav=None, log=None, args=(), mista=None):
     (tmp_path / "tools").mkdir()
     shutil.copy(os.path.join(TOOLS, "kontrola.py"), tmp_path / "tools" / "kontrola.py")
+    shutil.copy(os.path.join(TOOLS, "osoby_data.py"), tmp_path / "tools" / "osoby_data.py")
     data = tmp_path / "data"
     data.mkdir()
     (data / "osoby.py").write_text(

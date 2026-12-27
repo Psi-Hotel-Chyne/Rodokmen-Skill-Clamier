@@ -18,7 +18,7 @@ PREPIS = {"cs": "Jan Novák, syn Jana Nováka z Holic.", "orig": "[Dítě] Joann
 def projekt(tmp_path):
     for d in ("tools", "data", "vyrezy", "zdroje"):
         (tmp_path / d).mkdir()
-    for f in ("pole_zapisu.py", "kontrola.py"):
+    for f in ("pole_zapisu.py", "kontrola.py", "osoby_data.py"):
         shutil.copy(TOOLS / f, tmp_path / "tools" / f)
     (tmp_path / "data" / "osoby.py").write_text(f'P = {{1: dict(n="Jan Novák", y="", st="fam", f=[], r=["{KEY}"])}}\n', encoding="utf-8")
     zapis_json(tmp_path / "data" / "zaznamy.json",

@@ -15,6 +15,7 @@ def kontrola(P, same={}):
         for s in ("data", "tools"):
             os.makedirs(os.path.join(d, s))
         shutil.copy(KONTROLA, os.path.join(d, "tools", "kontrola.py"))
+        shutil.copy(os.path.join(os.path.dirname(KONTROLA), "osoby_data.py"), os.path.join(d, "tools"))
         with open(os.path.join(d, "data", "osoby.py"), "w", encoding="utf-8") as f:
             f.write(f"P = {P!r}\nSAME = {same!r}\n")
         r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(d, "tools", "kontrola.py"), "--vse"],
