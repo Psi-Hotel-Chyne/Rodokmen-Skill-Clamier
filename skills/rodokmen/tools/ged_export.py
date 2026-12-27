@@ -411,8 +411,14 @@ def coord(v, pos, neg):
 
 # ---------- soukromí ----------
 
-# „Žijící – údaje jen základní.“ na začátku poznámky, nebo „… Žijící v Brně.“ jako další věta; „Žijící potomci v USA“ osobu neoznačí
-ZIJICI = re.compile(r"(?i:^\W*žij[íú]c)|(?<=[.;:(!?,–\n-])\W*Žij[íú]c\w*(?!\w|\s+(?:potomc|potomk|příbuzní|sourozenc|dět|synov|dcery|vnuci|vnučky|vnuk\w*i|pravnu|členov|bratři|sestry|nositel))")
+# „Žijící – údaje jen základní.“ na začátku poznámky, nebo „… Žijící v Brně.“ jako další věta (za čárkou jen s velkým Ž:
+# „bratr Karel, žijící v Praze“ je někdo jiný); „Žijící potomci v USA“ osobu neoznačí nikde
+_ZIJICI = (r"žij[íú]c\w*(?!\w|\s+(?:potomc|potomk|příbuzní|sourozenc|dět|synov|dcery|vnuci|vnučky|vnuk\w*i|pravnu|členov|bratři"
+           r"|sestry|nositel))")
+ZIJICI = re.compile(rf"(?i:(?:^|(?<=[.;:(!?\n]))\W*{_ZIJICI})|(?<=[,–-])\W*(?=Ž)(?i:{_ZIJICI})")
+# závorka, ve které je jen datum narození nebo křtu („* Brno (1966)“, „(křest 3. 4. 1966)“), ne poznámka („zápis opraven 1966“)
+JEN_DATUM = re.compile(r"(?i)(?:[\s\d./–?≈~*-]|nar\w*|křest|(?:po)?křt\w*|pokř|asi|cca|kolem|před|po|mezi|od|do|a|nebo|až|leden|ledna|únor\w*"
+                       r"|břez\w*|duben|dubna|květ\w*|červ\w*|srpen|srpna|září|říj\w*|listopad\w*|prosin\w*)+")
 
 
 def oznacen_zijici(p):
@@ -421,14 +427,13 @@ def oznacen_zijici(p):
 
 def rok_z_faktu(p):
     """Rok narození jen ve faktu („* 14. února 1960 Brno“, „* Brno 1960“), z rozmezí ten pozdější; jinak 0. Číslo domu
-    a poznámka v závorce rok nejsou. Stejně to čte zije() v kontrola.py."""
+    a poznámka v závorce rok nejsou, v závorce platí jen samotné datum („* Brno (1966)“). Stejně to čte zije() v kontrola.py."""
     rok = r"\b(?:1[5-9]\d\d|20\d\d)\b"
     fakt = next((str(f).strip() for f in p.get("f") or [] if str(f).strip().startswith("*")), "")
-    if not fakt or re.search(rok, p.get("y") or ""):
-        return 0
-    ciste = re.sub(r"\([^)]*\)|\bč(?:p|ís)?\.\s*(?:p\.\s*)?\d+", " ", fakt)
-    m = re.search(rok + r"(?:\s*(?:[–/-]|až|nebo|a)\s*(?:\d{1,2}\.\s*){0,2}" + rok + ")*", ciste) or re.search(r"\(.*", fakt)
-    return max(map(int, re.findall(rok, m[0])), default=0) if m else 0
+    ciste = re.sub(r"\([^)]*\)?|\bč(?:p|ís)?\.\s*(?:p\.\s*)?\d+", " ", fakt)
+    m = re.search(rok + r"(?:\s*(?:[–/-]|až|nebo|a)\s*(?:\d{1,2}\.\s*){0,2}" + rok + ")*", ciste)
+    data = [m[0]] if m else [z for z in re.findall(r"\(([^)]*)", fakt) if JEN_DATUM.fullmatch(z)]
+    return max((int(r) for d in data for r in re.findall(rok, d)), default=0)
 
 
 def life_years(p, events):
@@ -443,10 +448,11 @@ def life_years(p, events):
         died, dy = True, dy or (None if re.search(r"\bpo\b", y) else year(y))
     elif dash and year(tail) and not re.search(r"\bpo\b", tail) and not (y.startswith("*") and "†" not in y):   # „* 1950–1955“ = rozmezí narození
         died, dy = True, dy or year(tail)
-    if by is None and not y.startswith(("†", "?")) and year(head):
+    z_y = 0
+    if not y.startswith(("†", "?")) and year(head):
         rozmezi = y.startswith("*") and "†" not in y and not re.search(r"\bpo\b", tail)   # „* 1890 – po 1950“: 1950 není narození
-        by = max(year(head), year(tail) or 0) if rozmezi else year(head)
-    by = max(by or 0, rok_z_faktu(p)) or None
+        z_y = max(year(head), year(tail) or 0) if rozmezi else year(head)
+    by = max(by or 0, z_y, rok_z_faktu(p)) or None   # liší-li se y a fakt, platí pozdější
     return by, dy, died
 
 
@@ -800,11 +806,17 @@ class Export:
 
     def marriage_note(self, k, e):
         """Sňatek, který nejde k rodině (partner je mimo --koren nebo mimo strom). Partner, který může žít, zůstane bez jména.
-        Ve faktu může být i jiný partner, než kterého zná strom (druhá žena): jméno projde, jen když je to křestním jménem on."""
+        Ve faktu může být i jiný partner, než kterého zná strom (druhá žena): jméno projde, jen když sedí křestní jméno i příjmení."""
         partneri = [c for c in {self.SAME.get(x ^ 1, x ^ 1) for x in [k, *self.aliases.get(k, [])]} if c in self.info]
         slova = _stems(re.sub(r"\([^)]*\)", "", e["raw"][1:]))
-        krestni = lambda c: _stems(" ".join(re.sub(r"\([^)]*\)", "", self.P[c]["n"]).replace("?", "").split()[:-1]))
-        znamy = any(slova & krestni(c) for c in partneri)
+
+        def je_to(c):
+            n = self.P[c]["n"].replace("?", "")
+            jmena = re.sub(r"\([^)]*\)", "", n).split()
+            krestni = _stems(" ".join(jmena[:-1] or jmena))
+            prijmeni = _stems(" ".join(jmena[1:][-1:] + re.findall(r"\(([^)]*)\)", n)))   # i rodné v závorce
+            return bool(slova & krestni) and (not prijmeni or bool(slova & prijmeni))
+        znamy = any(je_to(c) for c in partneri)
         rok = e["year"] or self.info[k]["birth"] or self.now
         skryt = any(self.info[c]["protected"] for c in partneri) or not znamy and rok > self.now - LIVING_BIRTH_YEARS
         if self.living or not skryt:
