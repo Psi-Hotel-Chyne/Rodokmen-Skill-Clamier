@@ -19,7 +19,7 @@ Rychlejší kniha. Vzhled ani formát dat se nemění. Aktualizuj projekt.
 Oprava soukromí v exportu do GEDCOM. Formát dat se nemění. Aktualizuj projekt.
 
 **Opravy**
-- GEDCOM: předek, u kterého ani v linii k výchozí osobě není žádný rok, se do 4. generace (praprarodiče) vyveze jen jako
+- GEDCOM: předek, u kterého ani v linii k výchozí osobě není žádný rok, se do 4. generace předků (čísla 16 až 31) vyveze jen jako
   „Žijící osoba“ a jeho sourozenci bez data se vynechají. Dřív to platilo jen do prarodičů. Celý se vyveze, když jeho stáří
   doloží sňatek (i zapsaný jen u partnera) nebo datum zápisu; „po 1905“ ani rok v názvu souboru nestačí.
 - GEDCOM: rodič nejstaršího známého potomka se počítá jako o 15 let starší, ne o 20. Matka, která měla dítě v patnácti,
