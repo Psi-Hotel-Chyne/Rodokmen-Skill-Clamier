@@ -145,7 +145,10 @@ def uz_ctene(c, svazky, zaznamy, slozka):
 def stopka(url):
     """Do kdy archiv podle brzdy odpočívá, nebo prázdno. Odmítnutí platí pro celou domácí síť, tedy i pro člověka."""
     skupina, _ = slusne._skupina(urlsplit(url).hostname)
-    st = slusne._nacti(slusne._cesta(skupina)) if skupina else {}
+    try:
+        st = slusne._nacti(slusne._cesta(skupina)) if skupina else {}
+    except slusne.StavPoskozen:
+        st = {"stop": slusne._znacka_stopky(slusne._cesta(skupina))}
     return slusne._cas(st["stop"]) if st.get("stop", 0) > time.time() else ""
 
 

@@ -17,7 +17,11 @@ vysledky = []
 def nacti(jmeno, slozka=TOOLS):
     spec = importlib.util.spec_from_file_location(jmeno, os.path.join(slozka, jmeno + ".py"))
     m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
+    try:
+        spec.loader.exec_module(m)
+    except SystemExit:   # fan_chart.py při načtení kreslí i plakát; bez funkčního Chrome skončí, funkce už ale má
+        if not hasattr(m, "years"):
+            raise
     return m
 
 
@@ -66,7 +70,7 @@ except sl.Zastaveno:
 t.join(10)
 ok("brzda: zastavení během čekání na slot", vysledek == ["zastaven"], f"druhý dotaz: {vysledek}")
 
-# po čekání se stav čte bez zámku: držený zámek (na Windows čekání až 1 s) nesmí dotaz zdržet
+# po čekání se stopka čte pod zámkem: dokud ho někdo drží, dotaz neodejde; jakmile ho pustí, jde hned (ne po celých sekundách)
 sl2 = "www.portafontium.eu"
 sl.pockej(sl2, obrazek=False)
 konec = []
@@ -75,9 +79,11 @@ zacatek = time.time()
 t.start()
 time.sleep(0.3)   # rezervace slotu už proběhla
 with sl._Zamek(sl._cesta(sl._skupina(sl2)[0]) + ".lock"):
-    t.join(15)
-    ok("brzda: držený zámek po čekání dotaz nezdrží", bool(konec), "dotaz čekal na zámek")
+    time.sleep(max(0, zacatek + 10.8 - time.time()))
+    drzi = not konec
+pusteno = time.time()
 t.join(15)
+ok("brzda: po čekání dotaz počká na zámek a pak jde hned", drzi and konec and konec[0] - pusteno < 0.5, f"{drzi} {konec} {pusteno}")
 # zápis stavu přežije krátké PermissionError (Windows: soubor má otevřený čtenář)
 puvodni, pokusy = sl.os.replace, []
 

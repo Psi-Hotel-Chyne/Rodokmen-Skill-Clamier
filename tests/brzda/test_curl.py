@@ -75,8 +75,19 @@ over("s -g závorku pustí", k == 0 and len(v) == 1, f"kód {k}")
 k, out, err, v = curl("-s", "-o", "out.jpg", "https://img.example.cz/x.jpg")
 over("hodnota -o („out.jpg“) není druhá adresa", k == 0 and len(v) == 1, f"kód {k}")
 
-k, out, err, v = curl("-sSLo", "pracovni/x.jpg", "https://img.example.cz/x.jpg")
-over("sloučené -sSLo bere další argument jako soubor", k == 0 and len(v) == 1, f"kód {k}")
+k, out, err, v = curl("-sSo", "pracovni/x.jpg", "https://img.example.cz/x.jpg")
+over("sloučené -sSo bere další argument jako soubor", k == 0 and len(v) == 1, f"kód {k}")
+over("-q je první, aby curl nečetl .curlrc", v[0][0] == "-q", str(v))
+for a in (["-sSLo", "x.jpg"], ["--location"], ["--location-trusted"], ["--locat"], ["--follow"]):
+    k, out, err, v = curl(*a, "https://img.example.cz/x.jpg")
+    over(f"přesměrování mimo brzdu odmítne ({a[0]})", k == 2 and not v and "redirect_url" in err, f"kód {k}")
+k, out, err, v = curl("-s", "--local-port", "4000", "https://img.example.cz/x.jpg")
+over("--local-port není --location", k == 0 and len(v) == 1, f"kód {k}")
+k, out, err, v = curl("-s", "-oimg", "https://img.example.cz/[1-3].jpg")
+over("„g“ v názvu souboru (-oimg) není přepínač -g", k == 2 and not v, f"kód {k}")
+for a in (["-w", "@fmt"], ["-sw@fmt"], ["--write-out=@fmt"]):
+    k, out, err, v = curl(*a, "https://img.example.cz/x.jpg", kod="429", stav="w")
+    over(f"-w ze souboru odmítne ({a[0]})", k == 2 and not v, f"kód {k}")
 
 k, out, err, v = curl("-s", "-o", "x.jpg", "-w", "%{http_code}", "https://img.example.cz/x", kod="429", stav="b")
 over("vlastní -w: výstup uživateli zůstane", out == "429", repr(out))

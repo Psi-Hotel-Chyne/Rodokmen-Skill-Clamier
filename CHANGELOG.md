@@ -32,6 +32,13 @@ projekt a web sestav a nasaď znovu.
 - GEDCOM: povoláním je jen známé řemeslo, i s rokem. Co seznam nezná, zůstane jako poznámka. Kdo nemá úmrtí a narodil se před
   víc než 110 lety, jde ven jako zemřelý (dřív stačilo 100 let). Jméno partnera v závorce neskončí v místě sňatku.
 - Aktualizace projektu smaže stránky ve `web/src/pages/`, které šablona už nemá a projekt je neupravil, a vypíše je.
+- Aktualizace, kterou něco přeruší, už nenechá soubor prázdný: v projektu zůstane celá stará, nebo celá nová verze. Odkaz
+  (junction, symlink) na složku mimo projekt ji zastaví dřív, než se cokoli přesune nebo smaže.
+- Aktualizace zachová vlastní hooky vedle hlídače sítě a nastavení, kterému nerozumí, nechá být a ohlásí ho.
+- Brzda přečte stopku znovu těsně před odesláním dotazu. Když soubor s jejím stavem nejde přečíst, dotazy stojí, dokud ho
+  neodložíš příkazem `slusne.py odblokuj`. Dřív se tím stopka ztratila.
+- `slusne.py curl` odmítne `-L` a `-w @soubor` a nečte `.curlrc`. Přesměrování mohlo vést na web, který skripty zakazuje.
+- Hlídač sítě pozná i program s celou cestou a skript s mezerou v názvu. Název příkazu v textu už nezamítne.
 - Brzda nepustí skripty ke snímkům hárků na Slovakianě ani ke kartám hrobů na virtualnycintorin.sk. Zakazuje to robots.txt.
 
 Komu za co patří dík, je v [přehledu změn původního repozitáře](https://github.com/lunashirley/rodokmen-matrika/blob/main/CHANGELOG.md).

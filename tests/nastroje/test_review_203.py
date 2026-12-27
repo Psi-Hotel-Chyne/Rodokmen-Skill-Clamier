@@ -51,8 +51,11 @@ def test_curl_config_is_refused(tmp_path, args):
 
 def test_grouped_short_options():
     s = nacti("slusne")
-    assert s._rozdel_kratke(["-sw", "%{http_code}", "-sSLo", "x.jpg", "-H", "-w"]) == ["-s", "-w", "%{http_code}", "-sSLo", "x.jpg", "-H", "-w"]
-    assert s._rozdel_kratke(["-sw%{http_code}", "https://a.cz/-w"]) == ["-s", "-w", "%{http_code}", "https://a.cz/-w"]
+    assert s._curl_prepinace(["-sw", "%{http_code}", "-SLo", "x.jpg", "-H", "-w"]) == [
+        ("-s", False), ("-w", False), ("%{http_code}", True), ("-S", False), ("-L", False), ("-o", False), ("x.jpg", True),
+        ("-H", False), ("-w", True)]
+    assert s._curl_prepinace(["-oimg", "--url=https://a.cz/-g"]) == [("-o", False), ("img", True), ("--url", False),
+                                                                     ("https://a.cz/-g", True)]
 
 
 @pytest.mark.parametrize("kod, hlaska", [
@@ -85,10 +88,14 @@ def test_one_queue_when_pages_and_images_share_the_pause(tmp_path, monkeypatch):
 
 
 def test_foreign_hook_in_the_same_group_stays():
-    cizi = {"type": "command", "command": "echo x"}
-    skupiny = [{"matcher": "Bash", "hooks": [{"type": "command", "command": "python tools/hlidac_site.py"}, cizi]},
-               {"matcher": "Bash", "hooks": [{"type": "command", "command": "python tools/hlidac_site.py"}]}]
-    assert nacti("novy_projekt").bez_hlidace(skupiny) == [{"matcher": "Bash", "hooks": [cizi]}]
+    np = nacti("novy_projekt")
+    cizi = [{"type": "command", "command": "echo x"}, {"type": "command", "command": "echo audit-hlidac_site.py"}]
+    for nas in (np.hook_hlidace(), {"type": "command", "command": np.HLIDAC},
+                {"type": "command", "command": "C:/Python/python.exe -I -X utf8 ../tools/hlidac_site.py"},
+                {"type": "command", "command": f'"C:/Můj Python/python.exe" -I -X utf8 -c "{np.KOD_CODEX}"'},
+                {"type": "command", "command": f'python3 -I -X utf8 -c "{np.KOD_CODEX_DO_2_0}"'}):
+        assert np.bez_hlidace([{"matcher": "Bash", "hooks": [nas, *cizi]}, {"matcher": "Bash", "hooks": [nas]}]) == [
+            {"matcher": "Bash", "hooks": cizi}]
 
 
 # --- GEDCOM a kontrola ---
