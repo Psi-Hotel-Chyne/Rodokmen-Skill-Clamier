@@ -43,7 +43,7 @@ and Slovak archives. The family website has a Czech, an English and, if you want
 - [**Rodokmen**](https://github.com/sarsonj/rodokmen-skill) by **Jindřich Šaršon**: the method, the archive tools and the
   first version of the website. Merged at version 0.13.1.
 - [**Po předcích**](https://github.com/lunashirley/rodokmen-matrika) (formerly Rodokmen Matrika, called Matrika here) by **Luna Shirley**, a fork of the skill above:
-  the new website, the printed book, richer data and stricter research rules. Merged at version 1.12.5.
+  the new website, the printed book, richer data and stricter research rules. Merged at version 1.13.1.
 
 This version would not exist without the work of both authors. [NOTICE](../../NOTICE) says who wrote what.
 

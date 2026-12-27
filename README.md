@@ -50,7 +50,7 @@ předků, příběhy rodů, mapu míst a vzpomínky, a knihu k tisku.
 - [**Rodokmen**](https://github.com/sarsonj/rodokmen-skill) napsal **Jindřich Šaršon**. Od něj je postup, nástroje pro
   archivy a první verze webu. Převzatá je verze 0.13.1.
 - [**Po předcích**](https://github.com/lunashirley/rodokmen-matrika) (dřív Rodokmen Matrika, tady zkráceně Matrika) od **Luny Shirley** je fork původního skillu. Odtud je
-  nový web, tištěná kniha, bohatší data a přísnější pravidla bádání. Převzatá je verze 1.12.5.
+  nový web, tištěná kniha, bohatší data a přísnější pravidla bádání. Převzatá je verze 1.13.1.
 
 Bez práce obou autorů by tahle verze nevznikla. Kdo co napsal, je v [NOTICE](NOTICE).
 
