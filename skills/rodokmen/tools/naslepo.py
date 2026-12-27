@@ -95,7 +95,9 @@ def main():
     slozka = os.path.abspath(args[0])
     if os.path.isdir(slozka) and os.listdir(slozka):
         sys.exit(f"{slozka} není prázdná (třeba dřívější kontrola) – zvol jinou složku.")
-    if os.path.relpath(slozka, ROOT).split(os.sep)[0] in ("web", "data"):
+    # skutečná cesta a malá písmena: „Web/public“ nebo odkaz je na disku tatáž složka
+    skutecna = os.path.realpath(slozka).lower() + os.sep
+    if any(skutecna.startswith(os.path.realpath(os.path.join(ROOT, d)).lower() + os.sep) for d in ("web", "data")):
         sys.exit("Obrázky pro kontrolu nepatří do web/ ani data/ – zvol složku v pracovni/.")
     zaznamy = {z["klic"]: z for z in data("zaznamy.json")}
     prepisy = data("prepisy.json")

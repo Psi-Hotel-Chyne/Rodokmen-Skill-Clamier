@@ -230,3 +230,16 @@ def test_druhe_ulozeni_a_stejna_fotka_ve_zdrojich_i_vyrezech(projekt):
     assert (originaly / "foto.jpg").read_bytes() == pred and (originaly / ".gitignore").read_text() == "*\n"
     assert (projekt / "kniha/obrazky/foto.jpg").read_bytes() == (projekt / "vyrezy/foto.jpg").read_bytes() != pred
     assert spust(projekt, "zkus", "zdroje/foto.jpg", "foto").returncode, "obnovená fotka se znovu neobnovuje"
+
+
+def test_zkouska_neprepise_vstup_ani_jinou_zkousku(projekt):
+    cesta, _ = sken(projekt)
+    for klic in ("foto_pred_po", "foto_klip", "foto_prach"):
+        r = spust(projekt, "zkus", cesta, klic, "--bez-tonu")
+        assert r.returncode != 0 and "nesmí končit" in r.stderr
+    zkousky = projekt / "pracovni" / "obnova"
+    zkousky.mkdir(parents=True, exist_ok=True)
+    for jmeno in ("z.jpg", "z_klip.jpg", "z_pred_po.jpg"):
+        shutil.copy(cesta, zkousky / jmeno)
+        r = spust(projekt, "zkus", zkousky / jmeno, "z", "--bez-tonu")
+        assert r.returncode != 0 and (zkousky / jmeno).read_bytes() == cesta.read_bytes()

@@ -421,8 +421,13 @@ def coord(v, pos, neg):
 
 # ---------- soukromí ----------
 
+def oznacen_zijici(p):
+    return bool(re.search(r"Žij[íú]c", (p.get("note") or "") + " " + (p.get("y") or "")))
+
+
 def life_years(p, events):
-    by = next((e["year"] for e in events if e["tag"] == "BIRT" and e["year"]), None)
+    # „* 1950–1955“ = narození mezi roky: platí pozdější, ať rozmezí přes hranici 100 let nikoho neodkryje
+    by = next((max(map(int, re.findall(r"\d{4}", e["date"])), default=e["year"]) for e in events if e["tag"] == "BIRT" and e["year"]), None)
     # „† po 1990“ = kdy zemřel, se neví: rok není rok úmrtí, rozhodne narození
     dy = next((e["year"] for e in events if e["tag"] == "DEAT" and e["year"] and not e["date"].startswith("AFT")), None)
     died = any(e["tag"] == "DEAT" for e in events)
@@ -433,7 +438,7 @@ def life_years(p, events):
     elif dash and year(tail) and not re.search(r"\bpo\b", tail) and not (y.startswith("*") and "†" not in y):   # „* 1950–1955“ = rozmezí narození
         died, dy = True, dy or year(tail)
     if by is None and not y.startswith(("†", "?")) and year(head):
-        by = year(head)
+        by = max(year(head), year(tail) or 0) if y.startswith("*") and "†" not in y else year(head)
     return by, dy, died
 
 
@@ -445,7 +450,7 @@ def died_after(p, events):
 
 def is_protected(p, events, now, est_birth=None):
     """est_birth: odhad roku narození z potomků, když osoba sama žádný rok nemá (None = nejde odhadnout)."""
-    if (p.get("note") or "").strip().lower().startswith("žijící"):
+    if oznacen_zijici(p):
         return True
     by, dy, died = life_years(p, events)
     by = by or est_birth
@@ -470,7 +475,7 @@ def side_protected(n, now, t="", anchor_birth=None):
     umrti, narozeni = (re.search(z + r"[^\d,;]*(?:\d{1,2}\.\s*){0,2}(\d{4})", t) for z in ("†", r"\*"))
     if umrti and now - int(umrti[1]) < RECENT_YEARS:
         return True
-    zije = re.search(r"(?i)\bžij(?:e|ící)\b", f"{n} {t}")
+    zije = re.search(r"(?i)\bžij(?:e|ící|úci|úca)\b", f"{n} {t}")
     by = ys[0] if ys else int(narozeni[1]) if narozeni else None
     if by:
         return now - by < LIVING_BIRTH_YEARS + (20 if zije else 0)
@@ -785,10 +790,20 @@ class Export:
             out.append(f"{level + 1} ADDR {e['addr']}")
         return out, recs
 
+    def marriage_note(self, k, e):
+        """Sňatek, který nejde k rodině (partner je mimo --koren nebo mimo strom). Partner, který může žít, zůstane bez jména."""
+        partneri = [self.info[c] for c in {self.SAME.get(x ^ 1, x ^ 1) for x in [k, *self.aliases.get(k, [])]} if c in self.info]
+        rok = e["year"] or self.info[k]["birth"] or self.now
+        skryt = any(x["protected"] for x in partneri) or not partneri and rok > self.now - LIVING_BIRTH_YEARS
+        if self.living or not skryt:
+            return "Sňatek: " + e["raw"].lstrip("× ").strip()
+        self.stats["notes_skipped"] += 1
+        return "Sňatek: " + e["date_text"] if e["date_text"] else ""
+
     def presumed_dead(self, k):
         """Bez faktu „†“ by MyHeritage i Family Tree Builder ukázaly člověka z 18. století jako žijícího."""
         inf, y = self.info[k], (self.P[k].get("y") or "").strip()
-        if any(e["tag"] == "DEAT" for e in inf["events"]):
+        if any(e["tag"] == "DEAT" for e in inf["events"]) or oznacen_zijici(self.P[k]):   # s --zijici i stoletý
             return []
         if not inf["died"] and not (inf["birth"] and self.now - inf["birth"] > DEAD_BIRTH_YEARS):
             return []
@@ -866,8 +881,9 @@ class Export:
             else:
                 L += gtext(1, "NOTE", f)
         for e in inf["marr"]:
-            if not e.get("used"):
-                L += gtext(1, "NOTE", "Sňatek: " + e["raw"].lstrip("× ").strip())
+            text = "" if e.get("used") else self.marriage_note(k, e)
+            if text:
+                L += gtext(1, "NOTE", text)
         if st != "doc":
             L += gtext(1, "NOTE", "Původ údajů: " + STATUS.get(st, st))
         if p.get("note"):

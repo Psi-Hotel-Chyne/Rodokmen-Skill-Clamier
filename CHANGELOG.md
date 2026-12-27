@@ -35,6 +35,8 @@ projekt a web sestav a nasaď znovu.
 - Aktualizace, kterou něco přeruší, už nenechá soubor prázdný: v projektu zůstane celá stará, nebo celá nová verze. Odkaz
   (junction, symlink) na složku mimo projekt ji zastaví dřív, než se cokoli přesune nebo smaže.
 - Aktualizace zachová vlastní hooky vedle hlídače sítě a nastavení, kterému nerozumí, nechá být a ohlásí ho.
+- Soukromí: kdo má datum narození jen ve faktech nebo rozmezí přes hranici 100 let, je chráněný na webu, v knize i v GEDCOM. Export
+  větve neuvede jméno partnera, který může žít. Žijícího staršího 110 let už `--zijici` neoznačí za zemřelého.
 - Brzda přečte stopku znovu těsně před odesláním dotazu. Když soubor s jejím stavem nejde přečíst, dotazy stojí, dokud ho
   neodložíš příkazem `slusne.py odblokuj`. Dřív se tím stopka ztratila.
 - `slusne.py curl` odmítne `-L` a `-w @soubor` a nečte `.curlrc`. Přesměrování mohlo vést na web, který skripty zakazuje.

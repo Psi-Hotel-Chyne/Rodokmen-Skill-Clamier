@@ -26,16 +26,20 @@ MAX_VYPIS = 15
 
 
 def zije(p):
-    """Může žít: poznámka „Žijící“, nebo narození v posledních 100 letech bez úmrtí (stejně jako zije() v kniha.py)."""
-    y = p.get("y") or ""
+    """Může žít: poznámka „Žijící/Žijúci“, nebo narození v posledních 100 letech bez úmrtí. Stejná funkce je
+    v kontrola.py, export_struktura.py a kniha.py (hlídá test_soukromi.py)."""
+    y, fakta = str(p.get("y") or ""), [str(f).strip() for f in p.get("f") or []]
     if re.search(r"Žij[íú]c", (p.get("note") or "") + " " + y):
         return True
     rozmezi = y.strip().startswith("*")   # „* 1950–1955“ = narození mezi roky, ne úmrtí
-    otevreny = re.search(r"\d{4}\s*[–-]\s*$", y)   # „1960–“
-    if "†" in y or not otevreny and (not rozmezi and ("–" in y or "-" in y.strip("* ")) or any(str(f).lstrip().startswith("†") for f in p.get("f", []))):
+    otevreny = re.search(r"\d{4}\s*[–-]\s*$", y)   # „1960–“: konec neznámý, může žít
+    if "†" in y or not otevreny and (not rozmezi and ("–" in y or "-" in y.strip("* ")) or any(f.startswith("†") for f in fakta)):
         return False
-    m = re.search(r"\b(1[5-9]\d\d|20\d\d)\b", y)
-    return bool(m) and int(m.group(1)) > datetime.date.today().year - 100
+    rok = r"\b(?:1[5-9]\d\d|20\d\d)\b"
+    if not re.search(rok, y):   # rok jen ve faktu „* 4. 3. 1970 Lhota“: vzít jeho datum, místo a poznámku už ne
+        y, rozmezi = next((re.match(r"[^A-ZÁ-Ž(]*", f)[0] for f in fakta if f.startswith("*")), ""), True
+    roky = [int(x) for x in re.findall(rok, y)]
+    return bool(roky) and (max(roky) if rozmezi else roky[0]) > datetime.date.today().year - 100   # rozmezí: může být z jeho konce
 
 
 def nezletily(z, let=18):

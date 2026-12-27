@@ -143,7 +143,7 @@ a anglické v `preklady/*.en.*`, psané jako návrh, který si majitel přečte.
   je na ní něco ve stavu draft, a poznámku „zatím jen česky“ tam, kde překlad chybí (ten text má `lang="cs"`).
 - `"zdroj"` je otisk češtiny, ze které překlad vznikl. Když bádání češtinu změní, sestavení i `npm run preklady` text
   uvedou jako „out of date“; uprav překlad a otisk obnov: `npm run preklady -- --razitko <id>` (id jsou ve výpisu,
-  třeba `fact:nejstarsi-predek-1720`).
+  třeba `fact:nejstarsi-predek-1720`; má-li web víc překladů, přidej `--jazyk sk` nebo `--jazyk en`).
 - Nový český text (zajímavost, příjmení, doba, příběh) je „untranslated“, dokud do příslušného souboru nepřidáš záznam;
   `npm run preklady -- --razitko` pak dá otisk všem záznamům, které ho ještě nemají.
 - Každé sestavení vypíše jeden řádek: `English texts: N checked, N draft, N out of date, N untranslated`.

@@ -442,9 +442,14 @@ def srovnej_ton(img, zesvetlit=False, zavoj=False):
 
 
 # ── příkazy ──
+VEDLEJSI = ("_prach", "_klip", "_pred_po")                    # přípony obrázků, které zkouška vytvoří vedle <klíč>.jpg
+
+
 def cesta_klice(klic):
     if not re.fullmatch(r"[\w-]+", klic):
         sys.exit(f"Klíč {klic}: jen písmena, číslice, _ a - (např. foto_svatba_1919), bez přípony.")
+    if klic.lower().endswith(VEDLEJSI):   # „foto_klip“ by přepsal obrázek zkoušky „foto“
+        sys.exit(f"Klíč {klic}: nesmí končit na {', '.join(VEDLEJSI)}, tak se jmenují pomocné obrázky zkoušky.")
     return os.path.join(ZKOUSKY, klic)
 
 
@@ -473,6 +478,8 @@ def ma_original(klic, fotka):
 
 def zkus(a):
     ven = cesta_klice(a.klic)
+    if any(stejna_cesta(a.fotka, ven + x + ".jpg") for x in ("", *VEDLEJSI)):
+        sys.exit(f"{a.fotka} by zkouška {a.klic} smazala nebo přepsala. Zvol jiný klíč.")
     vyrez, zdroj = (os.path.join(ROOT, d, a.klic + ".jpg") for d in ("vyrezy", "zdroje"))
     if any(stejna_cesta(a.fotka, c) for c in (vyrez, zdroj)) and stejny_obsah(zdroj, vyrez) and ma_original(a.klic, a.fotka):
         sys.exit(f"{a.fotka} je už upravená fotka. Obnovuj z originálu (dokumenty/ nebo dokumenty/originaly/).")
