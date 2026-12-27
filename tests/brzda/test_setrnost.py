@@ -135,7 +135,7 @@ def test_neverejne_dilo_v_krameriu_neni_odmitnuti(brzda):
     assert not brzda._nacti(brzda._cesta("kramerius.nkp.cz")).get("stop")
 
 
-# --- 2.0.5: souběh, poškozený stav, hodiny ---
+# --- souběh, poškozený stav, hodiny ---
 WEB = "https://archiv.cz/hledej"
 GENETEKA = "https://geneteka.genealodzy.pl/api/getAct.php?w=01mz"
 
@@ -249,7 +249,7 @@ def test_vracene_hodiny_nezpusobi_rok_cekani(brzda, web, adresa, pauza):
 def test_vracene_hodiny_neprodlouzi_stopku(brzda):
     with pytest.raises(brzda.Zastaveno):
         brzda.zastav("archiv.cz", "HTTP 429")
-    brzda.cas[0] -= 12 * 3600
+    brzda.cas[0] -= 365 * 86400
     with pytest.raises(brzda.Zastaveno):
         brzda.pockej(WEB)
     assert brzda._nacti(brzda._cesta("archiv.cz"))["stop"] - brzda.cas[0] == pytest.approx(brzda.STOPKA)
@@ -331,3 +331,35 @@ def test_zminka_o_brzde_nevyjme_cely_prikaz(brzda, prikaz, jde):
     else:
         with pytest.raises(SystemExit):
             brzda._hlidej_shell(prikaz)
+
+
+@pytest.mark.parametrize("kod, vystup", [
+    ("try:\n    import httpx\nexcept ImportError:\n    print('jinak')", "jinak"), ("import aiohttp", "")])
+def test_nehlidana_knihovna_je_jako_nenainstalovana(tmp_path, kod, vystup):
+    r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(TOOLS, "slusne.py"), "-c", kod],
+                       capture_output=True, encoding="utf-8", env={**os.environ, "SLUSNE_STAV": str(tmp_path)})
+    assert r.stdout.strip() == vystup and (r.returncode == 0) == bool(vystup)
+    assert vystup or "brzda neuhlídá" in r.stderr
+
+
+def test_kratce_spatne_hodiny_stopku_nesmazou(brzda):
+    with pytest.raises(brzda.Zastaveno):
+        brzda.zastav("archiv.cz", "HTTP 429")
+    for posun in (-3600, 3660):   # hodiny o hodinu zpět, pak srovnané: stopka z devíti hodin pořád platí
+        brzda.cas[0] += posun
+        with pytest.raises(brzda.Zastaveno):
+            brzda.pockej(WEB)
+
+
+def test_posledni_kontrola_stopky_neceka_na_zamek(brzda, monkeypatch):
+    """Čekání na zámek těsně před odesláním dotazy zdrželo a pod zátěží pak odešly naráz."""
+    with pytest.raises(brzda.Zastaveno):
+        brzda.zastav("archiv.cz", "HTTP 429")
+    monkeypatch.setattr(brzda, "_Zamek", lambda path: pytest.fail("kontrola čeká na zámek"))
+    kontroly = (lambda: brzda._over_stopku("archiv.cz"), lambda: brzda._pred_odeslanim("archiv.cz", True))
+    for kontrola in kontroly:
+        with pytest.raises(brzda.Zastaveno):
+            kontrola()
+    brzda.cas[0] += brzda.STOPKA + 1
+    for kontrola in kontroly:
+        kontrola()

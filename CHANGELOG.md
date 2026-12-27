@@ -8,11 +8,20 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
 
 ## 2.0.8 – 27. 12. 2026
 
-Rychlejší kniha. Vzhled ani formát dat se nemění. Aktualizuj projekt.
+Rychlejší kniha a opravy brzdy. Vzhled ani formát dat se nemění. Aktualizuj projekt.
 
 - Kniha: obrázky se převádějí čtyři naráz a hotový převod se použije i pro další variantu a další sestavení
   (`kniha/vystup/.obrazky/`, složku jde kdykoli smazat). Ukázková kniha ve dvou variantách se sestaví asi třikrát rychleji.
 - Testy: `tests/run_all.py` vypíše, který test právě běží.
+
+**Brzda a hlídač sítě** – převzato z [Po předcích 1.13.1](https://github.com/lunashirley/rodokmen-matrika/releases/tag/v1.13.1).
+**Díky: Luna Shirley.**
+- Poslední kontrola stopky před odesláním stav jen přečte. Dřív čekala na zámek a zpožděné snímky pak pod zátěží odešly
+  naráz (naměřeno 13 za sekundu, v pořádku je 10 až 11).
+- Krátce špatně nastavené hodiny počítače už nesmažou stopku archivu. Zkrátí se jen při posunu o víc než den.
+- `curl -L` jde na weby, které brzda nehlídá (třeba GitHub). U archivů zůstává zakázané.
+- `python3 <<EOF` ve skriptu spuštěném přes brzdu jde přes brzdu. Hlídač pozná i `iex("…")`.
+- Knihovnu, kterou brzda neuhlídá, skript uvidí jako nenainstalovanou a může použít jinou.
 
 ## 2.0.7 – 27. 12. 2026
 
