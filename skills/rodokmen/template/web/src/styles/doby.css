@@ -209,7 +209,7 @@
 .doby .cap { font-size: var(--fs-meta); }
 .doby .tm-evs { list-style: none; margin: 0; padding: 0 var(--gutter); display: grid; gap: var(--sp-2); }
 .doby .tm-evs .evc { background: var(--surface); box-shadow: var(--e-1); border-radius: var(--r-2); scroll-margin-top: 140px; }
-.doby .tm-evs .evc summary { grid-template-columns: 1fr; gap: 2px; padding: 12px 14px; min-height: 52px; }
+.doby .tm-evs .evc summary { grid-template-columns: auto 1fr; gap: 2px var(--sp-2); padding: 10px 14px; min-height: 52px; }
 .doby .tm-evs .ev-b { padding: 0 14px 14px; }
 
 .doby .tm-sheet-bg { position: fixed; inset: 0; z-index: 65; background: var(--scrim-soft); opacity: 0; transition: opacity var(--dur-fade) var(--ease-exit); }
@@ -253,5 +253,7 @@
 .evc .ev-img a { display: block; }
 .evc .ev-img img { display: block; width: auto; max-width: 100%; height: auto; max-height: 36rem; border: 1px solid var(--rule); background: var(--sunk); }
 .evc .ev-img figcaption { margin-top: 4px; font-size: var(--fs-meta); color: var(--ink-3); }
-.doby .tm-evs .evc .ev-k { grid-column: 1; }
+.doby .tm-evs .evc .ev-t { grid-area: 2 / 1 / auto / -1; }
+.doby .tm-evs .evc .ev-k { grid-area: 1 / 2; }
+.doby .tm-evs .evc .ev-k::before { content: "· "; content: "· " / ""; }
 .doby .ev-k { white-space: nowrap; }

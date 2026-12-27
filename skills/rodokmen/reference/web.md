@@ -1,6 +1,6 @@
 # Rodinný web – stavba, nastavení, zveřejnění
 
-Web je statický (Astro, vyhledávání Pagefind), česky a s anglickou verzí `/en/`. Data bere z `data/` přes
+Web je statický (Astro, vyhledávání Pagefind), česky a volitelně slovensky (`/sk/`) a anglicky (`/en/`). Data bere z `data/` přes
 `tools/export_web.py` (`npm run data`). Pět částí: **Domů** (kdo jsme, odkud, dveře do stromu, příběhů, míst a doby,
 výročí dne, vzpomínka dne), **Strom** (vějíř předků, na telefonu žebřík; karta osoby pod vějířem), **Příběhy** (rodové
 příběhy, Vzpomínky, Doby a události, Jak se žilo, Zajímavosti, Jména), **Místa** (mapa obcí s rody a sňatky, stránka obce s domy
@@ -23,7 +23,7 @@ Vzhled, pravidla a co kde je: `web/RUNBOOK.md`.
 | `npm test` | testy webu (vztahy, karty, brána, Doplnit); po `npm run data && npm run build` |
 | `npm run doplneni` | stáhne nové příspěvky ze schránky Doplnit do `dokumenty/<datum>_doplneni/` (`-- --zpracovano <id>` po zapracování) |
 | `npm run brana-odkaz` | vytvoří odkaz pro rodinu, který přihlásí bez otázky (jen Cloudflare; postup v `web/RUNBOOK.md`) |
-| `npm run preklady` | přehled anglických textů (koncept / schváleno / zastaralé) |
+| `npm run preklady` | přehled slovenských a anglických textů (koncept / schváleno / zastaralé) |
 | `npm run nasadit-cloudflare` | data + build + nahrání na Cloudflare (výchozí) + kontrola |
 | `npm run nasadit` | data + build + nahrání na Netlify + kontrola |
 | `npm run pripravit-server` | data + build + složka `web/na-server/` pro vlastní server s Node.js (web, brána, ukázka služby systemd a nginx) |
@@ -42,6 +42,7 @@ Náhled spouštěj na pozadí a uživateli pošli odkaz. Vzhled si ověř sám (
  "kontakt": {"jmeno": "Petrovi", "email": "petr@example.cz"},
  "prihlaseni": {"uvod": "Tenhle web je jen pro rodinu.", "otazka": "Jak se jmenoval pes u babičky v Holicích?", "odpoved": ["Alík", "Alíček"]},
  "hosting": "cloudflare",
+ "jazyky": ["cs", "sk", "en"],
  "cloudflare": {"nazev": "novakovi", "web": "rodokmen"},
  "sourozenci": {"nadpis": "Petr, Eva a Jan", "text": "…", "osoby": [1, "eva", "jan"]},
  "obrazek_uvod": "holice_1905",
@@ -64,6 +65,11 @@ Náhled spouštěj na pozadí a uživateli pošli odkaz. Vzhled si ověř sám (
 - `uvod`: `nadpis` a `odstavce` ukáže úvodní stránka pod názvem webu. `uvod.foto` = klíč obrázku ve `vyrezy/` (ulož přes
   `vyrez.py`), na úvodu jen tehdy, když není `obrazek_uvod`; `foto_popis` je jeho popisek.
 - `rezim`: vzhled, dokud si ho návštěvník nepřepne tlačítkem: `svetly` (výchozí), `tmavy`, nebo `system` (podle zařízení).
+- **Jazyky webu** (`jazyky`): čeština je vždy, `sk` a `en` přidej, když je v rodině kdo čte. Zeptej se při prvním nastavení
+  webu; bez `jazyky` je web česky a anglicky. Popisky, příbuzenská slova a data přeloží web sám. Dlouhé texty
+  (příběhy, zajímavosti, vzpomínky, jména, doby, pozadí obcí) přelož do `web/preklady/` jako `*.sk.md` a `*.sk.json`, stejně
+  jako anglické `*.en.*` (web/RUNBOOK.md → Překlady); co přeložené není, ukáže se česky s poznámkou. Slovenský překlad piš
+  přirozeně slovensky, jména osob nech, jak jsou v datech. Uprav-li se čeština, uprav i překlad.
 - `odpoved` může být seznam (víc správných odpovědí, třeba pro různé větve rodiny).
 - `hosting`: `cloudflare` (výchozí), `node` (vlastní server s Node.js), `netlify`, `server` (Docker/CapRover) nebo `apache`.
   Schránka Doplnit a odkaz pro rodinu potřebují bránu `web/brana/worker.js`, tedy `cloudflare` nebo `node`; jinde se
@@ -72,7 +78,8 @@ Náhled spouštěj na pozadí a uživateli pošli odkaz. Vzhled si ověř sám (
   („jedna z nás tří“). Bez něj je kořenem jen výchozí osoba.
 - `obrazek_uvod`: klíč obrázku v `web/src/data/doby.json` → `obrazky` (stará pohlednice nebo fotka obce, soubor ve
   `web/public/doby/`, s autorem a licencí). Bez něj je úvod bez obrázku. Stejný obrázek zmenšený na 798 × 498 px jako
-  `web/public/dvere/pohlednice.webp` ukáže i přihlašovací stránka.
+  `web/public/dvere/pohlednice.webp` leží na obálce přihlašovací stránky; bez něj je na ní jen vějíř předků. Obrázek vidí
+  každý ještě před přihlášením, proto jen obec nebo řemeslo, nikdy rodinu.
 - `obrazek_uvod_tady`: červený rámeček „Tady“ na tom obrázku, kde je místo rodiny: `[x0, y0, x1, y1]` jako zlomky
   šířky a výšky (levý horní a pravý dolní roh). Bez něj se rámeček nekreslí.
 - `mapa`: dva kraje pro přepínač na mapě (B = hlavní, D = druhý; ostatní obce „Další místa“), u obcí kraj, posun popisku
@@ -245,10 +252,13 @@ o každém souboru a vypíše seznam:
   verzi šablony a řekne to. Do té doby se soubor hlásí při každé aktualizaci. Do ke kontrole patří i složka na místě
   souboru (nebo naopak) a na Windows a macOS cesty, které se liší jen velikostí písmen; ty skript nezmění.
 - **Smazáno v projektu**: soubor projekt smazal a šablona ho nezměnila, zůstane smazaný.
-- **Šablona už nemá**: soubor zůstal (skript nic nemaže) a hlásí se při každé aktualizaci. Zkontroluj, jestli ho web
+- **Smazané stránky, které šablona už nemá**: stránku ve `web/src/pages/`, kterou projekt neupravil, skript smazal, jinak by ji Astro
+  dál stavělo. Upravenou stránku nechá a hlásí ji v dalším bodu.
+- **Šablona už nemá**: soubor zůstal (kromě neupravených stránek skript nic nemaže) a hlásí se při každé aktualizaci. Zkontroluj, jestli ho web
   ještě potřebuje; případně ho smaž ručně a spusť `--vyreseno` s jeho cestou.
 - **Přepsáno, původní verze v záloze**: projekt ze starší verze bez `.skill_sablona/`. Upravené soubory nahradila nová
-  verze a původní jsou v `pracovni/zaloha_<datum>/puvodni/`; vlastní úpravy z nich převezmi (porovnej soubory).
+  verze a původní jsou v `pracovni/zaloha_<datum>/puvodni/`; vlastní úpravy z nich převezmi (porovnej soubory). Stránky, které šablona už nemá,
+  tady skript nepozná: od verze 1.12.0 je to složka `web/src/pages/en/` (nahradila ji `[lang]/`), bez vlastních úprav ji smaž ručně.
 
 Odkaz (symlink, junction) ve `web/`, `tools/`, `.skill_sablona/` nebo `pracovni/`, který vede mimo projekt, a odkaz
 nebo složku na místě zálohy skript odmítne s hláškou POZOR a soubory za nimi přeskočí (bez zálohy nic nepřepíše).

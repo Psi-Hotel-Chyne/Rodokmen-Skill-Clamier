@@ -142,7 +142,9 @@ Konkrétní situace (před 1784, Vídeň, USA, voják…) jsou níže v Mrtvých
 3. **Okruh rodiny a sousedů:** opakující se svědci a kmotři.
 4. **Boční příbuzní:** sňatky a úmrtí sourozenců (uvádějí rodiče i rodné příjmení matky), nevlastní sourozenci,
    druhý sňatek.
-5. **Rozšiř místo:** sousední a filiální farnosti, mateřská fara, fara nevěsty, vsi téhož panství.
+5. **Rozšiř místo:** sousední a filiální farnosti, mateřská fara, fara nevěsty, vsi téhož panství. U hraniční řeky
+   (Slezsko × Morava) i fara na druhém břehu: jiná diecéze, jiné signatury, v hledání „v okolí“ snadno chybí.
+   Úmrtí kolem roku 1900, které doma není: knihy zemřelých nemocnic a ústavů v kraji.
 6. **Rozšiř čas:** posun věku (`matriky.md` → Odhad roků), pozdě zapsané křty.
 7. **Jiný druh pramene:** sčítání, soupis duší, biřmování, ohlášky, gruntovní a sirotčí knihy, vojenské
    a vystěhovalecké záznamy, hroby, noviny.
@@ -162,7 +164,7 @@ Hledání, které se stejnými parametry nic nenašlo, neopakuj. **Nejdřív hle
   řeky (Slezsko a Morava) mají jinou diecézi i signatury, takže druhý břeh při hledání „v okolí“ snadno vynecháš.
 - **Oddací zápis čti celý:** rodiče, *defunctus* (zesnulý rodič), původ, služba (*in servitio apud*), svědci,
   dispens, předchozí manžel vdovy.
-- **Sňatek nenalezen:** fara nevěsty, městská fara, roky před začátkem knihy, druhé sňatky (*viduus / vidua*) obou.
+- **Sňatek nenalezen:** nejdřív ověř čtení příjmení a obce nevěsty u křtů všech dětí (jiní písaři), pak fara nevěsty, městská fara, roky před začátkem knihy, druhé sňatky (*viduus / vidua*) obou.
 - **Jeden otec, dvě manželky:** stejný muž je otcem ve dvou manželstvích → hledej jeho sňatek jako vdovce. Může to
   schovávat i předka, který je v rodokmenu dvakrát.
 - **Slova o příbuzenství v zápisu:** *gener, socer, privignus, vitricus* (slovníček v `matriky.md`), *generi N.* (zeť N.)
@@ -172,8 +174,8 @@ Hledání, které se stejnými parametry nic nenašlo, neopakuj. **Nejdřív hle
   dítě narozené v roce, který v knize chybí.
 - **Ohlášky** (*liber promulgationum*) se vedly zvlášť, jmenují obě fary a zachovaly se i tam, kde má oddací kniha mezeru.
 - **Originál a druhopis:** chybí-li strana v jednom, bývá ve druhém (jako pramen se ale počítají jednou).
-- **Dispens z příbuzenství → společný předek:** dispens uvádí stupeň příbuzenství snoubenců; spočítej, které přiřazení
-  rodičů ten stupeň dává. Chybí-li dispens tam, kde by strom dával 3. nebo 4. stupeň, je to slabý protidoklad.
+- **Dispens z příbuzenství → společný předek:** dispens uvádí stupeň příbuzenství snoubenců (2. = společný děda nebo
+  babička, 3. = praděd nebo prababička, 4. = o generaci výš); spočítej, které přiřazení rodičů ten stupeň dává. Chybí-li dispens tam, kde by strom dával 3. nebo 4. stupeň, je to slabý protidoklad.
 - **Krizové roky:** rok, kdy je úmrtí aspoň 1,8× víc než medián let y−2 až y+2, je epidemie nebo hlad; vysvětlí shluky
   úmrtí i chybějící zápisy.
 - **Vzácné příjmení, které se do vsi přiženilo:** rozložení výskytů v indexech podle kraje a doby. Shluk jinde dřív,
@@ -182,7 +184,8 @@ Hledání, které se stejnými parametry nic nenašlo, neopakuj. **Nejdřív hle
   (slabá stopa, jen k výběru, co číst).
 - **Index vždy dočti na snímku:** indexy vynechávají roky, pletou data a pokrývají jen část druhů zápisů.
 - **Pastevci, čeledíni a deputátníci:** sepiš všechny události domácnosti podle dvorů panství, pak hledej v dalších
-  dvorech téhož majitele a jejich farách, mezi kmotry stejného řemesla a v knihách jiného vyznání.
+  dvorech téhož majitele a jejich farách, mezi kmotry stejného řemesla a v knihách jiného vyznání. Jak zjistit, co pán
+  vlastnil (Uhry): `slovensko.md` → Pastýři, ovčáci a čeleď.
 
 ### Znáš příjmení, ale ne obec
 Od nejlevnějšího, snímky z archivu s denním limitem až nakonec:
@@ -215,7 +218,7 @@ Od nejlevnějšího, snímky z archivu s denním limitem až nakonec:
   **ročníky 1887–1898 z velké části skartované** – tam hledej v seznamech ztrát a matrikách.
 - **Nalezenec:** záznamy nalezince → fara kojné. Spojuje číslo nalezince.
 - **Sourozenci a dům po konci veřejných matrik (po ~1900–1910):** sčítání lidu – severní Morava a Slezsko na
-  FamilySearch, zbytek Moravy v MZA (`portaly.md`), Slovensko 1930/1940 na Slovakianě.
+  FamilySearch, zbytek Moravy v MZA (`portaly.md`), Slovensko `slovensko.md`.
 - **Zápis 20. století ještě neveřejný:** matriční úřad (ČR: zápisy starší lhůty kdokoli, mladší rodina; SK: jen
   rodina), Standesamt (DE, AT),
   kartotéka HOK (sudetští Němci), policejní přihlášky. Do `archivni_dotazy.md`.
@@ -227,20 +230,7 @@ Od nejlevnějšího, snímky z archivu s denním limitem až nakonec:
 Portály, které skill zná (Matricula, Geneteka, FamilySearch), a jak z nich brát snímky: `portaly.md`.
 Ostatní archivy jsou většinou jen na písemnou žádost – zapiš do `archivni_dotazy.md`.
 
-**Slovensko**
-- **Církevní matriky** (řkt., evangelické, reformované, židovské) od 1592, dnes ve státních archivech
-  (Zbierka cirkevných matrík). Snímky a neúplný index (hlavně křty) na FamilySearch, zpravidla do ~1895. Zápisy
-  po roce 1895 v církevních knihách (některé sahají do 1935) jsou v archivu přístupné po 90 letech.
-- **Civilní (štátne) matriky** od 1. 10. 1895 (uherský zákon), na matričním úřadě; do archivu až po 100 letech.
-- **Sčítání 1869** na FamilySearch („Slovakia, Census, 1869“): celé domácnosti s roky a místy narození, náboženstvím
-  a povoláním; jen snímky bez jmenného rejstříku a jen z archivů Bytča, Banská Bystrica a Nitra. Dobrá náhrada za
-  neindexované matriky.
-- **Sčítání 1930** na Slovakianě: celé Slovensko, domácnosti s daty narození a sňatku (`portaly.md` → Slovakiana).
-- **Matriční úřad:** dokud je kniha na úřadě (100 let od posledního zápisu), výpis dostane jen osoba, které se zápis
-  týká, nebo člen rodiny (manžel, rodiče, děti, vnuci, pravnuci, prapravnuci, sourozenci a jejich děti) – bez ohledu
-  na stáří zápisu (zákon 154/1994 Z. z., § 18). Doslovný výpis jen pro úřady; soukromá osoba může v přítomnosti
-  matrikáře nahlédnout do knihy a udělat si výpis.
-- Do 1918 Uhry – obce hledej i pod maďarským názvem (Helységnévtár).
+**Slovensko** má vlastní návod: `slovensko.md`.
 
 **Rakousko (i Vídeň, Burgenland)**
 - **Katolické matriky do 1938** v diecézních archivech, snímky na Matricule (Vídeň, Linec, St. Pölten, Štýrský
@@ -279,7 +269,7 @@ Ostatní archivy jsou většinou jen na písemnou žádost – zapiš do `archiv
 (ČR viz `matriky.md`.) Počty let narození / sňatky / úmrtí:
 | země | lhůta | počítá se od | poznámka |
 |---|---|---|---|
-| **Slovensko** | státní matriky (od 1895): 100 / 100 / 100 | posledního zápisu | do té doby na matričním úřadě, jen pro rodinu; **církevní knihy ve státním archivu** jsou archiválie – osobní údaje přístupné 90 let od zápisu, dřív se souhlasem nebo pro historický výzkum s čestným prohlášením (zákon 395/2002 Z. z., § 13) |
+| **Slovensko** | 100 / 100 / 100 | posledního zápisu | úřad vydá jen rodině, v archivu osobní údaje po 90 letech; `slovensko.md` → Zákon a žádosti |
 | **Rakousko** | 100 / 75 / 30 | zápisu (zákon) – diecézní archiv Vídeň počítá od uzavření knihy | 100 a 75 let jen pokud zápis netýká žijící osoby; po 1938 Standesamt |
 | **Německo** | 110 / 80 / 30 | roku registru | úmrtí Sonderstandesamt Bad Arolsen 80 let; dřív jen přímí příbuzní nebo právní zájem |
 | **Polsko** | 100 / 80 / 80 | uzavření knihy | do státního archivu do 2 let po lhůtě – online dostupnost se zpožďuje |

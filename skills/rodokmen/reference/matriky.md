@@ -20,7 +20,7 @@ u každého zápisu zvlášť** (§ 25b zákona 301/2000 Sb.): zápis starší 1
 se týká, nebo člen rodiny (manžel, partner, rodiče, děti, sourozenci, prarodiče, vnuci, pravnuci) s doložením
 příbuzenství. Žádej o **doslovný výpis** – na rozdíl od rodného či oddacího listu obsahuje i okrajové poznámky
 (pozdější sňatek, úmrtí, legitimaci). Stejné lhůty platí pro sbírku listin a druhopisy do roku 1958. Slovensko má jiná
-pravidla (`metodika.md` → Prameny mimo ČR, Slovensko). Zapiš do `archivni_dotazy.md`.
+pravidla (`slovensko.md` → Zákon a žádosti). Zapiš do `archivni_dotazy.md`.
 Úřední doslovný výpis zapiš jako zápis (`druh` N/O/Z, do shrnutí „doslovný výpis z matričního úřadu“, sken listiny do
 `dokumenty/`). Pro knihu, která ještě není v archivu, platí jako doklad; až bude online, porovnej ho se snímkem.
 Katalogy archivů uvádějí **i svazky, které jsou ještě na úřadě**: v detailu „Technická poznámka: MATRIKA JE DOSUD
@@ -153,8 +153,10 @@ Co ze snímků na disku rozhodnout nejde, zapiš jako úkol (kniha, snímek, pot
   sloupců rejstříku, např. rodič – jméno – rok – folio: `--sloupce 0.3,0.55,0.8`; jednu stranu dvoustrany vybere
   `--vyrez 0,0,0.5,1`). **Negativní výsledek z rejstříku zapiš až po takovém čtení.**
 - Ozdobná velká písmena v rejstřících 17. a 18. století řadí jména jinam, než čekáš: **Š psané jako „St“ / „Sſt“**
-  (Sſtiepanek = Štěpánek), W místo V a O (Wawra, Wotawa), C/K a G/K zaměněné. Než napíšeš „pod písmenem není“, projdi
-  i písmena, pod která mohl písař jméno zařadit.
+  (Sſtiepanek = Štěpánek), W místo V a O (Wawra, Wotawa), C/K a G/K zaměněné. Slyšet stejně, psát jinak: O-/A-, přidané H- nebo W-,
+  „Rz“ = Ř. Než napíšeš „pod písmenem není“, projdi i písmena, pod která mohl písař jméno zařadit, a do deníku napiš,
+  **která písmena** jsi četl.
+- **Děti v rejstříku zemřelých jen jako „N.“** otevři, než o synovi napíšeš „odešel, tady nezemřel“.
 - Kurentový rejstřík: totéž, plné rozlišení a pruhy (`--sloupce`). **Dopisované řádky** se snadno přečtou špatně
   (Franziska × Heinrich, strana 131 × 151) – údaj z rejstříku vždy ověř v matrice.
 - **Počáteční písmeno příjmení ověřuj vždy**, i když si jsi jistý – chybné čtení bývá sebejisté a běžné příjmení není
@@ -199,11 +201,14 @@ Co ze snímků na disku rozhodnout nejde, zapiš jako úkol (kniha, snímek, pot
 - **Krátká slova s velkým dopadem čti dvakrát:** *filius / filia, uxor, vidua / viduus, gener, socer, privignus,
   defunctus, legitimus* (slovníček níže).
 - **Popisku svazku nevěř naslepo:** jeden film nebo svazek mívá víc knih a roky v katalogu nesedí. Před čtením
-  otevři první snímky i cílové snímky.
+  otevři první snímky i cílové snímky, a než svazek vyřadíš, i pár napříč (film vedený jako „Burials“ měl i křty a
+  sňatky; kniha dělená po obcích mívá první roky společné pro celou faru). Pozdější opisy a indexy po vsích nejsou úplné.
 - Řádek seznamu (rejstřík, sčítací arch) čti **i s druhou stranou nebo pokračovacím listem**; sčítací archy mají
   dvě strany.
 
 ### Slovníček (lat. / něm. → česky)
+Maďarština: `slovensko.md` → Slovníček.
+
 | výraz | význam |
 |---|---|
 | *natus / geboren*, *baptisatus / getauft* | narozen, pokřtěn |
@@ -215,7 +220,7 @@ Co ze snímků na disku rozhodnout nejde, zapiš jako úkol (kniha, snímek, pot
 | *patrini / Pathen*, *testes / Zeugen*, *obstetrix / Hebamme* | kmotři, svědci, porodní bába |
 | *agricola, rusticus / Bauer* | sedlák, rolník |
 | *Häusler*, *domuncularius* | domkář |
-| *Inwohner / inquilinus*, *podruh* | podruh (bydlel v cizím domě) |
+| *Inwohner / inquilinus*, *podruh* | podruh (bydlel v cizím domě); v Uhrách želiar, často s vlastním domem |
 | *Gärtner* (na vsi) | zahradník = malý usedlík, ne nutně pěstitel |
 | *Inleute*, *Taglöhner* | podruzi, nádeníci |
 | *Bürger*, *civis* | měšťan |

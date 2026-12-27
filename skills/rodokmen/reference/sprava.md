@@ -9,8 +9,7 @@ technický postup, ne údaje o rodině.
 připomeň uživateli, že je může poslat správci skillu:
 1. Projdi poznámky a odstraň nebo zobecni osobní údaje.
 2. Vypiš je do chatu celé, jako jeden blok k zkopírování.
-3. Požádej uživatele, ať je založí jako issue v repozitáři, ze kterého skill nainstaloval (adresa v README), nebo je pošle
-   tomu, od koho skill má. Obecné věci o archivech a nástrojích ocení i autor původního skillu (sarsonj@gmail.com,
-   předmět „Rodokmen skill – poznámky“). Uživatel může připsat i vlastní postřehy.
+3. Požádej uživatele, ať je založí jako issue na https://github.com/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier/issues (kdo má skill
+   z jiného forku, v jeho repozitáři). Připomeň, že issues jsou veřejné. Uživatel může připsat i vlastní postřehy.
 **Nic sám neposílej** (žádný e-mail, formulář ani issue). Až uživatel řekne, že poslal, zapiš do
 `poznamky_pro_skill.md` „odesláno <datum>“ a další poznámky piš pod tuto čáru.

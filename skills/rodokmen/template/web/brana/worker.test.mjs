@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { _reset } from './worker.js';
-import { LIMITS, OPEN_FILES, ROBOTS, answerHash, fingerprints, normalise, safeBack, sniff } from './spolecne.js';
+import { LIMITS, OPEN_FILES, ROBOTS, answerHash, fingerprints, network, normalise, safeBack, sniff } from './spolecne.js';
 
 const FILES = {
   '/': '<h1>Domů</h1>',
@@ -54,6 +54,27 @@ test('English pages get the English login page', async () => {
   assert.match(html, />Enter</);
 });
 
+/** The table as a build with web.json "jazyky": ["cs","sk","en"] writes it. */
+const withSlovak = async () => {
+  const table = JSON.stringify({ ...JSON.parse(FILES['/presmerovani.json']), langs: ['cs', 'sk', 'en'] });
+  return { ...(await env()), ASSETS: { fetch: (r) => (new URL(r.url).pathname === '/presmerovani.json' ? Promise.resolve(new Response(table)) : ASSETS.fetch(r)) } };
+};
+
+test('Slovak login only when the site has a Slovak version', async () => {
+  _reset();
+  const off = await (await worker.fetch(get('/sk/strom/'), await env())).text();
+  assert.match(off, /<html lang="cs">/);
+  assert.doesNotMatch(off, /Slovensky/);
+  _reset();
+  const on = await (await worker.fetch(get('/sk/strom/'), await withSlovak())).text();
+  assert.match(on, /<html lang="sk">/);
+  assert.match(on, />Vstúpiť</);
+  assert.match(on, /<a href="\/\?jazyk=cs" lang="cs"[^>]*>Česky<\/a><span aria-current="true">Slovensky<\/span><a href="\/en\/"/);
+  assert.match(await (await worker.fetch(get('/', { 'accept-language': 'sk-SK,sk;q=0.9' }), await withSlovak())).text(), /<html lang="sk">/);
+  assert.match(await (await worker.fetch(get('/?jazyk=cs', { 'accept-language': 'sk-SK' }), await withSlovak())).text(), /<html lang="cs">/);
+  _reset();
+});
+
 test('a wrong answer stays on the login page with a message', async () => {
   _reset();
   const res = await worker.fetch(post('pes'), await env());
@@ -100,14 +121,54 @@ test('after login it never sends anyone to another site', async () => {
   assert.equal(res.headers.get('location'), '/');
 });
 
-test('old addresses redirect before the gate; the table itself is not served', async () => {
+test('without the login an old address gives away nothing about where it leads', async () => {
+  _reset();
+  const e = await withSlovak();
+  for (const p of ['/rodina/a-b/', '/dnes/petr-novak-1976/', '/dnes']) {
+    const res = await worker.fetch(get(p), e);
+    assert.equal(res.status, 401, p);
+    assert.equal(res.headers.get('location'), null);
+    assert.doesNotMatch(await res.text(), /\/osoba\/|\/strom\//);
+  }
+  _reset();
+  assert.match(await (await worker.fetch(get('/sk/strom/'), e)).text(), /<html lang="sk">/);
+  _reset();
+});
+
+test('answers are counted per network: over the limit even the right one waits', async () => {
+  _reset();
+  const seen = {};
+  const POKUSY = { limit: async ({ key }) => ({ success: (seen[key] = (seen[key] ?? 0) + 1) <= 2 }) };
+  const e = { ...(await env()), POKUSY };
+  const from = (ip, answer) => { const r = post(answer); r.headers.set('cf-connecting-ip', ip); return worker.fetch(r, e); };
+  assert.equal((await from('192.0.2.1', 'pes')).status, 401);
+  assert.equal((await from('192.0.2.1', 'pes')).status, 401);
+  const over = await from('192.0.2.1', 'alik');
+  assert.equal(over.status, 429);
+  assert.equal(over.headers.get('set-cookie'), null);
+  assert.match(await over.text(), /Moc pokusů/);
+  assert.equal((await from('192.0.2.2', 'alik')).status, 303);
+  const broken = { ...e, POKUSY: { limit: async () => { throw new Error('down'); } } };
+  assert.equal((await worker.fetch(post('alik'), broken)).status, 303);
+});
+
+test('one IPv6 connection is one network however its address is written', () => {
+  assert.equal(network('192.0.2.1'), '192.0.2.1');
+  assert.equal(network('2001:db8:1:2:3:4:5:6'), '2001:db8:1:2');
+  assert.equal(network('2001:db8:1:2::9'), '2001:db8:1:2');
+  assert.equal(network('2001:db8::1'), '2001:db8:0:0');
+  assert.equal(network('2001:db8::2:3'), network('2001:db8::1'));
+});
+
+test('old addresses redirect after the login; the table itself is not served', async () => {
   _reset();
   const e = await env();
-  const r1 = await worker.fetch(get('/dnes/petr-novak-1976/'), e);
+  const c = { cookie: await loginCookie(e) };
+  const r1 = await worker.fetch(get('/dnes/petr-novak-1976/', c), e);
   assert.equal(r1.status, 301);
   assert.equal(r1.headers.get('location'), 'https://rodokmen.example/osoba/petr-novak-1976/');
-  assert.equal((await worker.fetch(get('/dnes'), e)).headers.get('location'), 'https://rodokmen.example/strom/');
-  assert.equal((await worker.fetch(get('/rodina/a-b/'), e)).headers.get('location'), 'https://rodokmen.example/osoba/a/');
+  assert.equal((await worker.fetch(get('/dnes', c), e)).headers.get('location'), 'https://rodokmen.example/strom/');
+  assert.equal((await worker.fetch(get('/rodina/a-b/', c), e)).headers.get('location'), 'https://rodokmen.example/osoba/a/');
   assert.equal((await worker.fetch(get('/presmerovani.json'), e)).status, 404);
 });
 
@@ -248,7 +309,7 @@ function contribution(cookie, { lang = 'cs', files = [], ...extra } = {}, header
   const fd = new FormData();
   for (const [k, v] of Object.entries(fields(extra))) fd.append(k, v);
   for (const f of files) fd.append('soubory', f);
-  return new Request(`https://rodokmen.example${lang === 'en' ? '/en' : ''}/doplnit/`, { method: 'POST', body: fd, headers: { ...(cookie ? { cookie } : {}), ...headers } });
+  return new Request(`https://rodokmen.example${lang === 'cs' ? '' : `/${lang}`}/doplnit/`, { method: 'POST', body: fd, headers: { ...(cookie ? { cookie } : {}), ...headers } });
 }
 const stored = (kv) => [...kv.store.keys()].filter((k) => !k.startsWith('limit:'));
 
@@ -287,6 +348,8 @@ test('a submission is stored privately with its photos and goes to the thank-you
   assert.deepEqual([...e.DOPLNENI.store.get(msg.soubory[0].klic).value], [...JPEG]);
   const en = await worker.fetch(contribution(c, { lang: 'en' }), e);
   assert.equal(en.headers.get('location'), '/en/doplnit/dekujeme/?zpet=%2Fosoba%2Fpetr-novak-1976%2F');
+  const sk = await worker.fetch(contribution(c, { lang: 'sk' }), { ...e, ASSETS: (await withSlovak()).ASSETS });
+  assert.equal(sk.status, 303, 'a Slovak form is accepted');
 });
 
 test('Doplnit takes only JPG, PNG, HEIC and PDF, judged by content, not by name', async () => {
@@ -407,7 +470,7 @@ test('the login page loads only the open files, which are served without the coo
   _reset();
   const e = await env();
   const html = await (await worker.fetch(get('/'), e)).text();
-  const assets = [...html.matchAll(/(?:src="|url\(|rel="(?:icon|apple-touch-icon)" href=")(\/[^")]+)/g)].map((m) => m[1]);
+  const assets = [...html.matchAll(/(?:src="|url\(|rel="(?:icon|apple-touch-icon)" href=")(\/[^")]+)/g)].map((m) => m[1].split('?')[0]);
   assert.ok(assets.includes('/dvere/pohlednice.webp') && assets.includes('/dvere/titul.woff2'), 'postcard and title font on the login page');
   for (const a of assets) assert.ok(OPEN_FILES.has(a), `${a} is not an open file`);
   for (const p of ['/dvere/pohlednice.webp', '/site.webmanifest']) {

@@ -7,9 +7,9 @@
 //   hodnoty, ssh je potřeba jen k nahrání a ke stahování schránky (npm run doplneni).
 // Odpověď na rodinnou otázku se nikam neukládá, jen její otisk. Klíč cookie si brána vyrobí sama až na serveru.
 import { spawnSync } from "node:child_process";
-import { closeSync, cpSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, cpSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { answerHash, normalise } from "../brana/spolecne.js";
+import { answerHash, deployed, normalise } from "../brana/spolecne.js";
 
 const VEN = "na-server";
 const chyba = (...radky) => { console.error(`CHYBA: ${radky.join("\n")}`); process.exit(1); };
@@ -37,7 +37,8 @@ rmSync(VEN, { recursive: true, force: true });
 mkdirSync(join(VEN, "brana"), { recursive: true });
 // .htaccess a prihlaseni.html patří starší bráně, tady by jen ukazovaly otisk odpovědi
 cpSync("dist", join(VEN, "dist"), { recursive: true, filter: (z) => !/[\\/](\.htaccess|prihlaseni\.html)$/.test(z) });
-for (const f of ["worker.js", "spolecne.js", "server.mjs", "schranka.mjs"]) cpSync(join("brana", f), join(VEN, "brana", f));
+// celá brána kromě testů, ať na serveru nechybí soubor, který si worker.js nově načítá
+for (const f of readdirSync("brana")) if (deployed(f)) cpSync(join("brana", f), join(VEN, "brana", f));
 writeFileSync(join(VEN, "package.json"), '{ "name": "rodokmen-server", "private": true, "type": "module" }\n');
 writeFileSync(join(VEN, "brana", "nastaveni.json"), `${JSON.stringify({ adresa: new URL(adresa).origin, otazka, otisk: otisky.join(",") }, null, 1)}\n`);
 for (const [z, do_] of [["rodokmen.sablona.service", "rodokmen.service"], ["brana-nginx.sablona.conf", "nginx.conf"]]) {

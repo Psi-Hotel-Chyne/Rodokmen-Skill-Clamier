@@ -414,9 +414,9 @@ def main():
             warn.append(f"dokument {d.get('img')}: chybí vyrezy/{d['img']}.jpg – na webu se nezobrazí "
                         "(originál z dokumenty/ zmenši do vyrezy/, reference/data.md)")
     for i, x in enumerate(ns.get("ISSUES", [])):
-        if not (isinstance(x, str) or (isinstance(x, (tuple, list)) and len(x) == 2
+        if not (isinstance(x, str) or (isinstance(x, (tuple, list)) and len(x) in (2, 3)
                                        and all(isinstance(y, str) for y in x))):
-            err.append(f"ISSUES[{i}]: má být text, nebo dvojice (\"Otázka\", \"Stav…\"), ne {type(x).__name__} "
+            err.append(f"ISSUES[{i}]: má být text, nebo (\"Otázka\", \"Stav…\"[, \"Text pro rodinu\"]), ne {type(x).__name__} "
                        f"{str(x)[:60]} – export webu by na tom spadl")
     for i, h in enumerate(ns.get("HYPOTEZY", [])):
         if not isinstance(h, dict):

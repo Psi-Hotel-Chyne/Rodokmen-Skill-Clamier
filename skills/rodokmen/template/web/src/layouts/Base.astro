@@ -1,5 +1,6 @@
 ---
-import { SITE_NAME, THEME } from '../lib/site';
+import { THEME } from '../lib/site';
+import { siteName } from '../lib/translations';
 // Page frame for every page: head (fonts, viewer before first paint), skip link, "Kdo jsi?" dialog, header,
 // main, phone tab bar, first-visit nudge and the shell script. Pages pass their language, their Czech path
 // (for the language switch) and which destination is active.
@@ -32,10 +33,10 @@ const t = useT(lang);
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai" />
-  <title>{title ? `${title} · ${SITE_NAME}` : SITE_NAME}</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <link rel="manifest" href="/site.webmanifest" />
+  <title>{title ? `${title} · ${siteName(lang)}` : siteName(lang)}</title>
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
+  <link rel="manifest" href="/site.webmanifest?v=2" />
   <meta name="theme-color" content="#F6F2E9" />
   <script type="speculationrules" is:inline set:html={speculationRules()} />
   <!-- Before first paint: the theme (the choice stored on this device, else web.json "rezim"); the viewer picked on this device (src/scripts/shell.ts has the keys); the direction and

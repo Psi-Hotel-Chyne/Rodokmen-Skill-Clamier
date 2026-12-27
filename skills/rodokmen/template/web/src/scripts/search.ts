@@ -3,6 +3,7 @@
 // ("novak" finds "Novák"). Results are grouped by the page type each page declares (data-pagefind-meta="typ").
 // Person pages declare their surname as a filter, so a typo can be answered from the index itself (lib/near-name.ts).
 import { named, nearQuery, words } from '../lib/near-name';
+import { excerptOf } from '../lib/excerpt';
 interface PFResult { url: string; excerpt: string; content: string; meta: Record<string, string>; sub_results?: { url: string }[] }
 interface PF { search: (q: string) => Promise<{ results: { data: () => Promise<PFResult> }[] }>; filters: () => Promise<Record<string, Record<string, number>>>; init?: () => Promise<void> }
 
@@ -58,7 +59,7 @@ function wire(form: HTMLFormElement) {
         const yrs = d.meta.yrs ? ` <span class="sx-y">${esc(d.meta.yrs)}</span>` : '';
         // A list page (Zajímavosti, Jména, Co hledáme, Vzpomínky): land on the card the excerpt came from.
         const to = k === 'person' ? d.url : (d.sub_results?.[0]?.url ?? d.url);
-        return `<li${n < SHOWN ? '' : ' hidden'}><a href="${esc(to)}"><span class="sx-t">${esc(title)}${yrs}</span><span class="sx-x">${d.excerpt}</span></a></li>`;
+        return `<li${n < SHOWN ? '' : ' hidden'}><a href="${esc(to)}"><span class="sx-t">${esc(title)}${yrs}</span><span class="sx-x">${excerptOf(d.excerpt, d.content, title)}</span></a></li>`;
       }).join('')}</ul>${list.length > SHOWN ? `<button type="button" class="btn ghost sx-more">${esc((form.dataset.all ?? '').replace('{n}', String(list.length)))}</button>` : ''}</section>`;
     }).join('') + cut;
   };

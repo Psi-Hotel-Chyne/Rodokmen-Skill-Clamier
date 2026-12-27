@@ -1,6 +1,6 @@
 """Pravidla archivů v brzdě: zákazy, pauza Genetky, délka stopky a Retry-After. Bez sítě a bez čekání (čas je umělý).
 Spuštění: python -I -X utf8 -m pytest tests/brzda/test_setrnost.py -q"""
-import importlib.util, os, time
+import http.client, importlib.util, os, time
 
 import pytest
 
@@ -27,11 +27,31 @@ def brzda(tmp_path, monkeypatch):
 @pytest.mark.parametrize("url", [
     "https://digi.soalitomerice.cz/digitalnibadatelna/", "https://images.soalitomerice.cz/ximage/a/ImageProperties.xml",
     "https://digi.nacr.cz/prihlasky2/", "https://vademecum.nacr.cz/vademecum/",
-    "https://data.matricula-online.eu/de/", "https://img.data.matricula-online.eu/x"])
+    "https://data.matricula-online.eu/de/", "https://img.data.matricula-online.eu/x",
+    "https://content.slovakiana.sk/imageserver-proxy/public/x/default.jpg", "https://www.virtualnycintorin.sk/hrob/1"])
 def test_zakazane_archivy(brzda, url):
     with pytest.raises(SystemExit):
         brzda.pockej(url)
     assert not brzda.cekani
+
+
+def test_slovakiana_ma_odstup_10_s(brzda):
+    for _ in range(2):
+        brzda.pockej("https://slovakiana.sk/scitacie-harky")
+    assert sum(brzda.cekani) >= 10
+
+
+@pytest.mark.parametrize("host, zacatek", [
+    ("overpass-api.de", "rodokmen ("), ("overpass.kumi.systems", "rodokmen ("),   # „Mozilla“ odmítá (406)
+    ("www.portafontium.eu", "Mozilla/5.0 (compatible; rodokmen;")])             # bez „Mozilla“ vrací 403
+def test_jmeno_podle_webu(brzda, host, zacatek):
+    spojeni, poslano = http.client.HTTPSConnection(host), []
+    spojeni.send = poslano.append
+    spojeni.putrequest("GET", "/")
+    spojeni.putheader("User-Agent", "cokoli")
+    spojeni.endheaders()
+    jmena = [r[12:] for r in b"".join(poslano).decode().split("\r\n") if r.lower().startswith("user-agent: ")]
+    assert len(jmena) == 1 and jmena[0].startswith(zacatek)
 
 
 def test_geneteka_dve_minuty(brzda):
@@ -103,12 +123,3 @@ def test_zastav_do_dalsiho_dne(brzda, bezi):
 def test_neverejne_dilo_v_krameriu_neni_odmitnuti(brzda):
     brzda.kontroluj_odpoved("kramerius.nkp.cz", 403, None, "/search/api/v5.0/item/uuid:1/streams/IMG_FULL")
     assert not brzda._nacti(brzda._cesta("kramerius.nkp.cz")).get("stop")
-
-
-@pytest.mark.parametrize("host, zacatek", [("overpass-api.de", b"rodokmen/"), ("archiv.cz", b"Mozilla/5.0 (compatible; rodokmen")])
-def test_jmeno_nastroje(brzda, host, zacatek):   # Overpass jméno s „Mozilla“ odmítá, Porta fontium ho chce
-    spojeni, poslano = brzda.http.client.HTTPConnection(host), []
-    spojeni.sock = type("S", (), {"sendall": lambda self, d: poslano.append(d), "close": lambda self: None})()
-    spojeni.request("GET", "/x", headers={"User-Agent": "jine"})
-    jmena = [r for r in b"".join(poslano).split(b"\r\n") if r.lower().startswith(b"user-agent:")]
-    assert len(jmena) == 1 and jmena[0].split(b": ", 1)[1].startswith(zacatek)

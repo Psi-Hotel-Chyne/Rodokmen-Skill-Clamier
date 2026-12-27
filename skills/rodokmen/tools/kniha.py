@@ -19,7 +19,7 @@ Ručně psané texty v kniha/texty/ mají přednost. PDF tiskne Chrome, Chromium
 v obsahu, v seznamu předků a v odkazech „(s. N)“.
 
 Výchozí verzi napsal borisbosiak (fork rodokmen v2, MIT); sazba, vzhled, rodinné listy a závěrečná kapitola
-jsou z Rodokmen Matrika.
+jsou ze skillu Po předcích.
 """
 import datetime, glob, html, json, math, os, re, shutil, subprocess, sys, time
 for _s in (sys.stdout, sys.stderr):

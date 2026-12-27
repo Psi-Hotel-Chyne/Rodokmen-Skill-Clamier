@@ -99,6 +99,14 @@ for _h in ("digi.nacr.cz", "vademecum.nacr.cz"):   # Národní archiv: robots.tx
         "Národní archiv (digi.nacr.cz, vademecum.nacr.cz) nástroje nepouští (robots.txt) – vlastní skripty nepoužívej. "
         "Se souhlasem uživatele hledej a čti v prohlížeči – reference/portaly.md, Národní archiv. Neobcházej to (jiný User-Agent, "
         "nástroj, hlavičky).")
+ZAKAZ["content.slovakiana.sk"] = (  # snímky sčítacích hárků: robots.txt „Disallow: /“ (12/2026)
+    re.compile(r"(?!)"),
+    "Slovakiana snímky hárků skriptům zakazuje (robots.txt). Se souhlasem uživatele čti v prohlížeči na slovakiana.sk/scitacie-harky: "
+    "přiblížit a uložit snímek obrazovky (reference/slovensko.md, Sčítání a soupisy). Neobcházej to (jiná adresa, nástroj, hlavičky).")
+ZAKAZ["virtualnycintorin.sk"] = (   # robots.txt „Disallow: /zosnuli/, /hrob/, /obec/“, po pár dotazech blokuje (12/2026)
+    re.compile(r"(?!)"),
+    "virtualnycintorin.sk karty hrobů robotům zakazuje (robots.txt). Ať hledá uživatel ve svém prohlížeči; ty použij "
+    "cintoriny.py a pohrebiska.py (reference/slovensko.md, Hroby). Neobcházej to (jiný nástroj, hlavičky).")
 ZAKAZ["matricula-online.eu"] = (    # robots.txt: snímky (?pg=) nikomu, „User-agent: ClaudeBot / Disallow: /“ (12/2026)
     re.compile(r"(?!)"),
     "Matricula zakazuje nástrojům snímky a Claudovi celý web (robots.txt) – skripty ani Claude in Chrome nepoužívej. "
@@ -109,7 +117,9 @@ VOLNE = ("localhost", "127.0.0.1", "::1", "0.0.0.0", "netlify.app", "netlify.com
 # Jedno jméno pro všechny archivy. „rodokmen“ v něm musí zůstat (archivy podle něj nástroj zakazují nebo povolují),
 # tvar „Mozilla/5.0 (compatible; …)“ taky: bez něj Porta fontium vrací 403.
 UA = "Mozilla/5.0 (compatible; rodokmen; +https://github.com/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier)"
-UA_JINAK = {"overpass-api.de": "rodokmen/2.0 (+https://github.com/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier)"}   # jméno s „Mozilla“ odmítá (406)
+# Overpass (OpenStreetMap) naopak jméno s „Mozilla“ odmítá (406) a chce prosté jméno programu.
+UA_PROSTE = "rodokmen (+https://github.com/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier)"
+PROSTE = ("overpass-api.de", "overpass.kumi.systems")
 STOPKA = 30 * 60                     # po 1. odmítnutí; po dalším během OKNO je pro ten den konec (_konec_stopky)
 OKNO = 24 * 3600
 NOC = 8 * 3600
@@ -161,11 +171,6 @@ def _skupina(host):
         if host == suffix or host.endswith("." + suffix):
             return suffix, lim
     return host, (DOTAZ, OBRAZEK)
-
-
-def jmeno(host):
-    """Jméno nástroje pro daný server: všude stejné, jen Overpass chce jméno bez „Mozilla“."""
-    return UA_JINAK.get((host or "").lower().rstrip("."), UA)
 
 
 def je_obrazek(url):
@@ -270,6 +275,11 @@ def _ohlas(skupina, st):
     if skupina not in _ohlaseno:   # z vláken stahování jen jednou
         _ohlaseno.add(skupina)
         print(_hlaska(skupina, st), file=sys.stderr)
+
+
+def jmeno(host):
+    """Jméno, kterým se nástroj webu představí."""
+    return UA_PROSTE if (host or "").lower().rstrip(".") in PROSTE else UA
 
 
 def zakaz(host, url):

@@ -259,10 +259,19 @@ def login_files(cfg):
     if "rodokmen:" not in tpl:   # stará šablona (do 0.4.0) ukládá do cookie odpověď – s novou bránou by se nikdo nepřihlásil
         sys.exit("CHYBA: web/ má starou šablonu přihlášení. Aktualizujte projekt: python3 -I <skill>/tools/novy_projekt.py <složka projektu>")
     contact = cfg.get("kontakt") or {}
-    hint = ""
+    hint = "Nevíte? Zeptejte se toho, kdo vám odkaz poslal."
     if contact.get("email"):
         hint = (f'Neznáte odpověď? Napište {html.escape(contact.get("jmeno", ""))} na '
                 f'<a href="mailto:{html.escape(contact["email"])}">{html.escape(contact["email"])}</a>.')
+    if "{{STYL}}" in tpl:   # vzhled mají obě přihlašovací stránky společný (web/brana/dvere.js)
+        soubor = os.path.join(WEB, "brana", "dvere.js")
+        dvere = open(soubor, encoding="utf-8").read() if os.path.exists(soubor) else ""
+        for znacka, jmeno in (("{{STYL}}", "STYLE"), ("{{OBALKA}}", "COVER")):
+            cast = re.search(rf"export const {jmeno} = `([^`]*)`", dvere)
+            if not cast:
+                sys.exit(f"CHYBA: ve web/brana/dvere.js chybí vzhled přihlášení ({jmeno}). Vraťte tam řádek „export const {jmeno} = `…`“, "
+                         "nebo soubor obnovte ze skillu (template/web/brana/dvere.js).")
+            tpl = tpl.replace(znacka, cast.group(1))
     page = (tpl.replace("{{NAZEV}}", html.escape(cfg.get("nazev", "Rodokmen")))
                .replace("{{UVOD}}", html.escape(login.get("uvod", "Tenhle web je jen pro rodinu a příbuzné.")))
                .replace("{{OTAZKA}}", html.escape(login.get("otazka", "Odpověď na rodinnou otázku")))
@@ -556,7 +565,7 @@ def druhy_strom(cfg, slugs, living):
 
 
 def osloveni(OSLOVENI, slugs, living):
-    """osoby.py OSLOVENI → [{viewer, target, cs, en}]: slovo, kterým jeden divák „Kdo jsi?“ oslovuje příbuzného
+    """osoby.py OSLOVENI → [{viewer, target, cs, sk, en}]: slovo, kterým jeden divák „Kdo jsi?“ oslovuje příbuzného
     (nevlastnímu otci „otec“). viewer = id diváka (u předka slug, u žijícího id ze ZIJICI), target = slug stránky."""
     by_id = {v["id"]: s for s, v in living.items()}
     out = []
@@ -566,7 +575,7 @@ def osloveni(OSLOVENI, slugs, living):
         target = slugs.get(k) if isinstance(k, int) else by_id.get(k)
         if not viewer or not target or not o.get("cs"):
             sys.exit(f"CHYBA: OSLOVENI v data/osoby.py: {o!r} ukazuje na neexistující osobu nebo nemá slovo cs.")
-        out.append(dict(viewer=viewer, target=target, cs=o["cs"], en=o.get("en") or o["cs"]))
+        out.append(dict(viewer=viewer, target=target, cs=o["cs"], sk=o.get("sk") or o["cs"], en=o.get("en") or o["cs"]))
     return out
 
 
@@ -607,6 +616,11 @@ def memories(slugs, living):
     return out
 
 
+def issue_text(i):
+    """Text otázky na web: třetí položka (psaná pro rodinu), jinak pracovní stav. Vyřešená otázka ukazuje vždy odpověď."""
+    return i[2] if len(i) == 3 and i[2].strip() and not i[1].startswith("Vyřešeno") else i[1]
+
+
 def main():
     ns = load_people()
     P, LINES, SIDE, ISSUES, ZIJICI = ns["P"], ns["LINES"], ns["SIDE"], ns["ISSUES"], ns["ZIJICI"]
@@ -616,6 +630,9 @@ def main():
     P_SEX1 = P[1].get("sex", "M")
     SAME = ns["SAME"]                       # alias Kekulé → kanonické Kekulé (předek v rodokmenu vícekrát)
     cfg = jload("web.json", {})
+    jazyky = cfg.get("jazyky", ["cs", "en"])
+    if not isinstance(jazyky, list) or any(j not in ("cs", "sk", "en") for j in jazyky):
+        sys.exit(f'CHYBA: "jazyky" v data/web.json musí být seznam z "cs", "sk", "en" (např. ["cs", "sk"]), teď je tam {jazyky!r}.')
     login = cfg.get("prihlaseni") or {}
     if "--nasazeni" in sys.argv and not odpovedi(login) and not login.get("otevreny"):
         if str(login.get("odpoved", "")).strip():
@@ -781,13 +798,15 @@ def main():
     site = dict(config=public_cfg, places=places, root=slugs[1], aliases={a: slugs[a] for a in SAME}, people=people,
                 families=families, records=records, lines=lines,
                 living=living, relationWords=relation_words, secondTree=druhy_strom(ns["DRUHY_STROM"], slugs, living), dnes=dict(branches=dnes_branches), siblings=sib_cards, memories=memories(slugs, living), context=context(),
-                issues=[dict(title=i, text="") if isinstance(i, str) else dict(title=i[0], text=i[1]) for i in ISSUES
-                        if isinstance(i, str) or (isinstance(i, (tuple, list)) and len(i) == 2)],   # jiné hlásí kontrola.py
+                issues=[dict(title=i, text="") if isinstance(i, str) else dict(title=i[0], text=issue_text(i), note=i[1]) for i in ISSUES
+                        if isinstance(i, str) or (isinstance(i, (tuple, list)) and len(i) in (2, 3))],   # jiné hlásí kontrola.py
                 stats=stats, hypotheses=hypotheses,
                 docs=[dict(img=d["img"], caption=d.get("popis", ""), people=[slugs[k] for k in d.get("osoby", []) if k in slugs],
                            **({"houses": d["domy"]} if d.get("domy") else {}))   # fotka domu: i na jeho kartě
                       for d in docs_cfg if os.path.exists(os.path.join(VYREZY, d["img"] + ".jpg"))])
     enrich_for_new_web(site, P, slugs, SAME, ZIJICI, recs)
+    for i in site["issues"]:   # pracovní stav na web nesmí, ani když rozšířený export spadl
+        i.pop("note", None)
     add_dates(site, slugs)
 
     write(os.path.join(WEB, "src", "data", "site.json"), json.dumps(scrub(site), ensure_ascii=False, indent=1))

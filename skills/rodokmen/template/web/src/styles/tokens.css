@@ -27,6 +27,7 @@
   --ink-3: #6A6157;          /* meta, captions 5.4:1 (4.9:1 on sunk) */
   --accent: #4A0404;         /* oxblood ink: links, primary actions, wordmark 14.3:1 */
   --accent-hover: #7A1A12;
+  --mark-trunk: #B0893C;     /* trunk of the site mark in the header */
   --accent-line: rgb(74 4 4 / .35);   /* resting link underline */
   --accent-wash: rgb(74 4 4 / .07);   /* selected ground */
   --on-accent: #F6F2E9;
@@ -149,6 +150,7 @@ html[data-theme='dark'] {
   --ink: #ECE4D8;
   --ink-2: #D2C7B8;
   --ink-3: #B0A391;
+  --mark-trunk: #B0893C;
   --accent: #EFBB7F;
   --accent-hover: #FFD9AE;
   --on-accent: #1B1713;

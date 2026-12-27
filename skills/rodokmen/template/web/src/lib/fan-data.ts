@@ -7,6 +7,7 @@ import { joinNames, relationWord } from '../i18n/relations';
 import { ROOTS, VIEWER_IDS, graph, knownAncestors, relationText, rootsWord, secondTree, who, yearsOf } from './people';
 import { createFan, genOf, lineOfK, type FanData, type FanPerson } from './fan-core';
 import { link } from './links';
+import { lineIn } from './translations';
 import { repeatedSlots } from './repeats';
 import { href, useT, type Key, type Lang } from '../i18n';
 
@@ -96,7 +97,8 @@ function firstFan(lang: Lang): FanData {
     'compass', 'aria', 'list_head', 'in_fan', 'show_unk', 'of_n', 'ladder', 'list_me', 'list_kids', 'now', 'loading', 'card_failed'];
   for (const k of keys) S[k] = t(`strom.${k}` as Key);
   S.us = joinNames(three.map((w) => firstName(w.given)), lang);
-  S.us_life = t('strom.us_life', { years: joinNames(born.map(String), lang) });
+  const years = joinNames(born.map(String), lang);
+  S.us_life = three.length === 1 ? t.g('strom.us_life', three[0].sex, { years }) : t('strom.us_life', { years });
   if (ROOTS.length === 1) S.us_short = S.us;
   else S.us_short = t('strom.us_short', { n: rootsWord(lang) });
   S.us_stats = rootStats(t, anc);
@@ -107,7 +109,7 @@ function firstFan(lang: Lang): FanData {
     lang,
     people,
     also: repeatedSlots(ppl),
-    lines: Object.values(site.lines).sort((a, b) => a.k - b.k).map((l) => ({ k: l.k, name: l.name, root: l.root ?? null })),
+    lines: Object.values(site.lines).sort((a, b) => a.k - b.k).map((l) => ({ k: l.k, name: lineIn(l, lang).name, root: l.root ?? null })),
     words,
     rel,
     // Whose ancestors are the viewer's own: their k when they are in the fan (depth 0), else the sibling whose

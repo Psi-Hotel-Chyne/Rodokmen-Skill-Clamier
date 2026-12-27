@@ -22,8 +22,7 @@ Sčítání lidu (sčítací operáty 1857–1921) po archivech: `scitani.md`.
 „Claude in Chrome – snímky obrazovky a výřezy“, pracuješ-li v prohlížeči. Celý soubor má přes 70 KB.
 
 Adresy u nevyzkoušených portálů ověř při prvním použití (portály se mění). Pro pohraničí a mimo ČR viz `metodika.md`
-(Matricula pro Rakousko/Německo, Geneteka pro Polsko, FamilySearch a Slovakiana pro Slovensko) a níže. Hroby na Slovensku
-(i na několika českých hřbitovech) najde `tools/cintoriny.py`, viz oddíl Hroby a hřbitovy.
+(Matricula pro Rakousko/Německo, Geneteka pro Polsko) a níže. **Slovensko:** `slovensko.md`.
 
 **Claude in Chrome – výstup JavaScriptu** (platí pro všechny portály):
 - Výstup, který obsahuje adresu s parametry (`?`, `&`, `=`) nebo dlouhý hex, rozšíření zahodí jako
@@ -515,8 +514,11 @@ takže vede rovnou ke knize a straně. U MZA (10–15 snímků denně) se vyplat
   tam patří jen to, co jsi sám přečetl na snímku.
 
 ## FamilySearch (přes uživatelův přihlášený prohlížeč)
-- Přihlášení je potřeba i na hledání v indexech. České matriky jsou zindexované jen zčásti: sbírka „Czech Republic, Church
-  Books“ (`/search/collection/1804263`) má uvádět přes 11 milionů záznamů (12/2026, neověřeno po přihlášení). Slovensko hlavně křty.
+- Přihlášení je potřeba i na hledání v indexech. **České matriky:** sbírka „Czech Republic, Church
+  Books“ (`/search/collection/1804263`) je zindexovaná jen zčásti, mimo jiné z oblastí ZA Opava, SOA Litoměřice, Třeboň
+  a Zámrsk (dva badatelé, 12/2026). **U těchto archivů ji zkus dřív, než začneš listovat:** příjmení v dobovém pravopisu,
+  jméno otce, obec fary, roky. Prázdný výsledek je jen NENALEZENO-ORIENT.
+- Seznam okresů ve sbírce projdi celý: některá fara tam stojí zvlášť vedle svého okresu a má v něm jiné svazky.
 - Smíš ho navrhnout; pracuj jen v kartě, kterou uživatel otevřel a kde se sám přihlásil, a **jen na běžných stránkách**:
   vyplň hledání a čti výsledky (`get_page_text`). Vnitřní rozhraní webu nevolej (žádný `fetch`): podmínky zakazují hromadné
   stahování i obcházení omezení přístupu.
@@ -540,21 +542,7 @@ takže vede rovnou ke knize a straně. U MZA (10–15 snímků denně) se vyplat
 - **Zvláštnosti hledání v indexu:** rozsah let někdy ignoruje; ukáže nejvýš 1000 výsledků, zužte proto dotaz
   filtrem (pohlaví, místo, rodiče); pohřby a sňatky s odhadnutým rokem narození a bez místa při filtru místa zmizí, hledej
   je zvlášť. Hledání v ručním písmu (full-text) nejdřív vyzkoušej na pár vzácných jménech, než mu uvěříš.
-- **Slovensko** (sbírka „Slovakia Church and Synagogue Books 1592–1935“; bez účtu FamilySearch to nejde):
-  1. **Fara:** katalog `https://www.familysearch.org/search/catalog/results?q.keywords=Farský úrad <obec>` (také
-     „Grécko-katolícka …“, „Evanjelická …“). Najde i fary celého okolí – v závorce za farou je obec, pod kterou je
-     katalog vede. Hledání podle místa (`q.place`) a maďarské názvy obcí často nenajdou nic nebo stejnojmennou obec v ČR.
-  2. **Natočené roky:** v záznamu fary přečti tabulku filmů (`browser_evaluate`, jen text, bez odkazů):
-     `[...document.querySelectorAll('tr')].map(r => [...r.cells].map(c => c.innerText.trim()).join(' | '))`
-     → Poznámka (druhy a roky) | Film | **DGS**. Název záznamu přeceňuje: „Cirkevná matrika, 1762–1927“ má křty,
-     sňatky i úmrtí jen do **1895** (do 1927 jen biřmování). Po ~1895 vedl stát civilní matriky – mladší zápisy jsou
-     ve státním archivu nebo na matričním úřadě (na Slovensku státní matriky 100 let od posledního zápisu; církevní knihy v archivu po 90 letech od zápisu), ne online.
-  3. **Index je neúplný** (hlavně křty) a jména zkomolená, u dvou křestních jmen bývá jen jedno; `q.anyPlace`
-     výsledky nefiltruje, jen řadí. Hledej přes rodiče a bez křestního jména, jinak listuj snímky filmu (DGS výše;
-     nejdřív rejstřík „Zoznam krstov A–Z“, bývá na začátku knihy).
-  4. **1900–1940:** doklady od rodiny (rodné listy dětí uvádějí i prarodiče), náhrobky a evidence hrobů (Košice:
-     gisplan.kosice.sk; cintoriny.sk jen část obcí). Rusíni vedení po 1950 jako pravoslavní mají starší zápisy
-     v řeckokatolických knihách.
+- **Slovensko:** postup, roky a pasti sbírky v `slovensko.md` → Matriky.
 - **Snímek do projektu:** přibliž zápis a ulož snímek obrazovky, nebo ať uživatel stáhne celý snímek tlačítkem Download
   (ty ho nestahuj). Soubor přijde do `~/Downloads` jako `<id snímku>.jpg`, chvíli může mít příponu `.tmp`. Přesuň **jen
   soubor s očekávaným názvem**, nikdy „nejnovější soubor ve Stažených“ (je tam i cizí). Dál `vyrez.py`. Dřív uložený snímek
@@ -575,34 +563,19 @@ takže vede rovnou ke knize a straně. U MZA (10–15 snímků denně) se vyplat
   volně ke čtení: domácnosti s čísly domů, povoláním a dětmi. Číslo domu je na obálce domu nebo vpravo nahoře na
   seznamu osob; udělej si mapu „snímek → čp.“ a čti jen potřebné domy.
 
-## Slovakiana – sčítání 1930 na Slovensku (slovakiana.sk), jen v prohlížeči
-Hárek = jedna domácnost: jména, vztahy, data a místa narození, datum sňatku, rok přistěhování, domovská obec, povolání. Most
-mezi matrikami (online do ~1895) a pamětí rodiny. Hárky 1939 a 1940 jsou začerněné, nezačerněné vydá SNA na žádost.
-Archiv stahování snímků skriptem nechce (robots.txt), čti v prohlížeči a mezi kroky čekej aspoň 10 s. Ověřeno 12/2026.
-1. `https://slovakiana.sk/scitacie-harky` → cookies odmítni → hledej obec slovensky. Hledání je fulltextové (najde i ulice),
-   u výsledku zkontroluj obec a okres. Číslo domu je v poli ulice za lomítkem (`-, -/68` = dům 68).
-2. Otevři **„Prehľad sčítacieho obvodu“** (hnědý náhled) – seznam domů a majitelů. Podle něj jdi rovnou na hárek domu.
-3. Na stránce hárku zvětši snímek tlačítkem **+** (dvakrát) a posouvej tažením, pak snímek obrazovky → `vyrez.py`.
-4. Odkaz `https://slovakiana.sk/scitacie-harky/<cair-id>`, zdroj „Sčítanie ľudu 1930, Slovenský národný archív, škatuľa X,
-   hárok Y“ (údaje jsou na stránce hárku).
-
 ## Hroby a hřbitovy
 - Kde jsou předci pohřbeni, víš z rozhovoru s rodinou (Fáze 1). Fotky náhrobků (jména, data, rodná příjmení) jsou
   cenný pramen hlavně pro 20. století, kde matriky ještě nejsou přístupné.
 - Evidence hrobových míst: správa hřbitova (kdo je v hrobě uložen, kdo platí nájem – často žijící potomek);
   řada měst má online vyhledávání hrobů. Mezinárodně BillionGraves a Find a Grave.
-- **cintoriny.sk** (Slovensko a několik českých hřbitovů) – `tools/cintoriny.py`, bez prohlížeče. Na Slovensku po roce 1900
-  často jediný pramen online: kdo leží spolu a data narození.
-  - `hledat --prijmeni Izso [--jmeno J] [--rodne R] [--obec Lučenec] [--narozeni-od 1900 --narozeni-do 1910]` – hledá od začátku
-    slova bez diakritiky (Kováč i Kovács); ženy hledej i podle rodného příjmení.
-  - `hrob 68:68002334 [--foto pracovni/hrob.jpg]` – všichni uložení v hrobě; odkaz na kartu dej do `zdroje`.
-  - **Datum 1. 1. bývá zástupné** (správa znala jen rok). Data ber jako `mh` a ověř v matrice.
 - **BillionGraves** jde bez přihlášení, když se čtou jeho stránky (`get_page_text`); skriptům i volání API z konzole
   vrací 403. Seznam hřbitova `/cemetery/<jméno>/<id>/search` ukáže jen prvních ~2200 záznamů – větší hřbitov hledej
   příjmením v adrese `…/search?FamilyName=<předpona>&page=1`. Celá ČR: `/search/results?family_names=X&country=Czechia&exact=true&PageSize=100&PageNumber=1`.
   Plná fotka zdarma jen u novějších záznamů. **Find a Grave** dává výzvu Cloudflare hned – jen to, co otevře uživatel.
 - **Brno:** `gis.brno.cz/mapa/hrbitovy/` (Hledat → Pohřbený, příjmení od 3 znaků, roky; výsledek až po tlačítku Hledat,
   „Nic nenalezeno“ = nula). Hrobové mapy obcí (gisonline.cz a podobné, WebGL) se ve skrytém panelu nevykreslí.
+- **Slovensko:** `tools/cintoriny.py` a `tools/pohrebiska.py`, viz `slovensko.md` → Hroby. V cintoriny.sk je i pár českých
+  hřbitovů (Motol, Strašnice, Vodňany).
 - **Válečné pomníky:** vets.cz (stránky obcí `/vpm/mista/okres/<id>-<okres>/` → `/vpm/mista/obec/<id>-<obec>/`, nápisy
   pomníků v textu). Chybí-li muž ze seznamu padlých na pomníku své obce, je to otázka pro rodinu (vrátil se?).
 - **Padlí v 1. světové válce, VÚA:** `vuapraha.cz/databaze-vha/` – formulář volá `POST /wp-json/mo/v1/archive-database/html`
@@ -633,6 +606,10 @@ A když osoba „chybí“ v očekávaných matrikách (stěhovala se se službo
 - **Kramerius:** NK (API v5) a krajské knihovny (API v7) dají vedle obrázku i `TEXT_OCR` a ALTO (u některých stránek
   ALTO chybí). U neveřejných děl jen krátké úryvky kolem slova – stačí na ano/ne, ne na čtení, a neobcházej to.
   Místní vlastivědné knihy (kantoři, kroniky obcí) jsou dobrý zdroj pro učitele a rodáky.
+- **Obecní a školní kroniky** řeknou, co matriky ne: živnosti, povodně, války, stěhování, kdo bydlel v kterém domě. Bývají ve
+  státním okresním archivu ve fondu „Archiv obce <ves>“, škola a národní výbor mají vlastní fond. Naskenované je mají
+  ZA Opava (ověřeno), podle uživatelů i Třeboň, Praha, Plzeň, Litoměřice, Zámrsk a zčásti MZA; platí pravidla daného
+  archivu výše. Zkus i web obce. Mladší než asi 70 let archivy často neukážou. Do rodinného webu piš vlastními slovy.
 - **Vojáci 1. světové války – seznamy ztrát** (ANNO, plný text): `python3 -I tools/anno.py '"Příjmení Jméno"' 1914 1919 3 --snip --ztraty`
   (jen `vll` Verlustliste, `vlv` abecední rejstřík s číslem seznamu, `nvv` Nachrichten über Verwundete; jiné listy
   `ANNO_TITLE=ptb,wrz`). Záznam: hodnost, pluk, setnina, **domovská obec, ročník**, raněn/zajat/padl – např.

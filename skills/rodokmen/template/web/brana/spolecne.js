@@ -30,6 +30,17 @@ export function safeBack(path) {
   return /^\/(?![/\\])[!-[\]-~]*$/.test(p) ? p : '/';
 }
 
+/** The files of this folder that belong on an own server (scripts/pripravit_server.mjs): all but the tests. */
+export const deployed = (file) => /\.m?js$/.test(file) && !file.includes('.test.');
+
+/** One counter per visitor: the IPv4 address, or the IPv6 /64 network, since one connection owns a whole /64. */
+export function network(ip) {
+  if (!ip.includes(':')) return ip;
+  const [head, tail] = ip.split('::').map((x) => x.split(':').filter(Boolean));
+  const gap = tail ? Array(Math.max(0, 8 - head.length - tail.length)).fill('0') : [];
+  return [...head, ...gap, ...(tail ?? [])].slice(0, 4).join(':');
+}
+
 const ascii = (b, from, to) => String.fromCharCode(...b.subarray(from, to));
 const HEIF_BRANDS = new Set(['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'mif1', 'msf1']);
 /** What a file really is, from its first bytes (a phone may send HEIC with no type or a wrong name). */

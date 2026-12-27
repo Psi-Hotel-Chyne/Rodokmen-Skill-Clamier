@@ -98,12 +98,11 @@ over("--retry se vypne (opakování by šlo mimo brzdu)", k == 0 and v[0][-2:] =
 k, out, err, v = curl("-s", "-A", "Mozilla/5.0 (Windows NT 10.0)", "https://img.example.cz/x.jpg", stav="f")
 over("archivu se představí jedním jménem, i když -A říká jiné", k == 0 and "rodokmen; +https://github.com/" in
      v[0][max(i for i, a in enumerate(v[0]) if a == "-A") + 1], str(v))
+k, out, err, v = curl("-s", "https://overpass-api.de/api/interpreter", stav="f")
+over("Overpass dostane jméno bez „Mozilla“ (jinak vrací 406)", k == 0 and v[0][v[0].index("-A") + 1].startswith("rodokmen "), str(v))
 for h in (["-H", "User-Agent: Mozilla/5.0"], ["-HUser-Agent: x"], ["--header=user-agent: x"]):
     k, out, err, v = curl("-s", *h, "https://img.example.cz/x.jpg", stav="f")
     over(f"cizí jméno v hlavičce odmítne ({h[0][:12]})", k == 2 and not v, f"kód {k}")
-
-k, out, err, v = curl("-s", "https://overpass-api.de/api/status", stav="f")
-over("Overpass dostane jméno bez „Mozilla“", k == 0 and v[0][v[0].index("-A") + 1].startswith("rodokmen/"), str(v))
 
 k, out, err, v = curl("-s", "--", "https://img.example.cz/x.jpg", stav="f")
 over("„--“ nevyřadí jméno ani hlídání odpovědi", k == 0 and "--" not in v[0] and "-A" in v[0] and "-w" in v[0], str(v))

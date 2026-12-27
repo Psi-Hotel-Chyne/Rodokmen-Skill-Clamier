@@ -5,14 +5,14 @@ Použití (z kořene projektu):
   cintoriny.py hledat [--prijmeni P] [--rodne R] [--jmeno J] [--obec O | --hrbitov ID]
                       [--narozeni-od X] [--narozeni-do X] [--umrti-od X] [--umrti-do X] [--stran N]
         -> jméno | narozen | zemřel | věk | hřbitov (obec) | hrob ID:ID; N stran po 50 záznamech (výchozí 2).
-           Hledá od začátku slova a bez ohledu na diakritiku (Izso najde Izsó i Izsof). --rodne je rodné příjmení ženy.
-           Datum X: rok (1903) nebo den (7. 5. 1903). Alespoň jedno z polí příjmení, rodné příjmení, jméno je povinné.
+           Hledá od začátku slova a bez ohledu na diakritiku (Kovac najde Kováč i Kovacs). --rodne je rodné příjmení ženy.
+           Datum X: rok (1903) nebo den (2. 3. 1901). Alespoň jedno z polí příjmení, rodné příjmení, jméno je povinné.
   cintoriny.py hrob <hřbitov:hrob | odkaz> [--foto pracovni/hrob.jpg]
         -> karta hrobu: sektor, řada, číslo (i dřívější), typ, správa hřbitova a všichni uložení v hrobě s daty
            narození, úmrtí a uložení, rodným příjmením a místy (u každého jeden dotaz navíc). --foto uloží fotku hrobu.
   cintoriny.py hrbitovy "Obec"
         -> hřbitovy v obci s jejich ID (pro --hrbitov).
-Užitečné hlavně na Slovensku, kde matriky po roce 1900 nejsou online: hrob ukáže, kdo leží spolu (manželé, děti, rodiče),
+Užitečné hlavně na Slovensku, kde matriky zhruba po roce 1895 nejsou online: hrob ukáže, kdo leží spolu (manželé, děti, rodiče),
 a dá přesná data narození a úmrtí. Datum 1. 1. (01.01.RRRR) bývá zástupné, když správa znala jen rok – ověř v matrice.
 Hrob je evidence správy hřbitova, ne matrika: chyby v datech i jménech se stávají. Zdroj cituj: „cintoriny.sk, <hřbitov>, hrob …“.
 """
@@ -50,7 +50,7 @@ def text(s):
 
 
 def datum(s, konec):
-    """Rok nebo „7. 5. 1903“ / „07.05.1903“ / „1903-05-07“ -> RRRR-MM-DD (portál jiný tvar ignoruje)."""
+    """Rok nebo „2. 3. 1901“ / „02.03.1901“ / „1901-03-02“ -> RRRR-MM-DD (portál jiný tvar ignoruje)."""
     s = s.strip()
     if re.fullmatch(r"\d{4}", s):
         return s + ("-12-31" if konec else "-01-01")
@@ -59,7 +59,7 @@ def datum(s, konec):
         return f"{m.group(3)}-{int(m.group(2)):02d}-{int(m.group(1)):02d}"
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
         return s
-    sys.exit(f"Nerozumím datu „{s}“ – zadej rok (1903) nebo den (7. 5. 1903).")
+    sys.exit(f"Nerozumím datu „{s}“ – zadej rok (1903) nebo den (2. 3. 1901).")
 
 
 def hledat(pole, stran):
@@ -88,7 +88,7 @@ def hledat(pole, stran):
                 hid, jmeno = m.group(4), text(m.group(5))
                 bunky = [text(x) for x in re.findall(r"<div[^>]*>(.*?)</div>", m.group(6), re.S)]
                 bunky += [""] * (3 - len(bunky))
-                cid = str(int(hid) // 1_000_000)     # ID hrobu začíná ID hřbitova (68002334 -> 68)
+                cid = str(int(hid) // 1_000_000)     # ID hrobu začíná ID hřbitova (99000001 -> 99)
                 nazev, o = hrbitovy.get(cid, ("?", None))
                 narozen, zemrel = bunky[0].lstrip("* ").strip(), bunky[1].lstrip("† ").strip()
                 print(f"{jmeno} | * {narozen} | † {zemrel} | {bunky[2]} | {nazev}{f' ({o})' if o else ''} | hrob {cid}:{hid}")
@@ -117,7 +117,7 @@ def hrob(arg, foto=None):
         q = urllib.parse.parse_qs(urllib.parse.urlsplit(arg).query)
         hid, cid = (q.get("hrobId") or [""])[0], (q.get("cintorinId") or [""])[0]
         if not (re.fullmatch(r"\d+", hid) and re.fullmatch(r"\d+", cid)):
-            sys.exit("Zadej hřbitov:hrob z výpisu `hledat` (např. 68:68002334) nebo odkaz …index.php?hrobId=…&cintorinId=…")
+            sys.exit("Zadej hřbitov:hrob z výpisu `hledat` (např. 99:99000001) nebo odkaz …index.php?hrobId=…&cintorinId=…")
     h = get("/api/htmlGetCard.php", {"cId": cid, "hId": hid})
     if "zosnuly-zoznam" not in h:
         sys.exit("Kartu hrobu se nepodařilo načíst (špatné ID, nebo se portál změnil).")

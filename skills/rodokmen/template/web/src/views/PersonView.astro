@@ -85,12 +85,12 @@ const templates = templateRecords(p);
 
     <FamilyBlock lang={lang} slug={slug} />
 
-    <section class="sec">
-      <div class="sec-h">
-        <h2>{t('person.ancestors')}</h2>
-        {(father || mother) && <a class="btn ghost" href={link.tree(lang, slug)} data-dir="past">{t('person.open_tree')} <span class="arrow" aria-hidden="true"></span></a>}
-      </div>
-      {!father && !mother ? <p class="muted">{t('person.tree_ends')}</p> : (
+    {(father || mother) && (
+      <section class="sec">
+        <div class="sec-h">
+          <h2>{t('person.ancestors')}</h2>
+          <a class="btn ghost" href={link.tree(lang, slug)} data-dir="past">{t('person.open_tree')} <span class="arrow" aria-hidden="true"></span></a>
+        </div>
         <div class="anc-grid">
           <div class="anc-c anc-self"><span class="anc" style={lineVars(p.line)}><span class="anc-n">{w.name}</span><span class="anc-y">{yearsOf(w, lang)}</span></span></div>
           <div class="anc-c">
@@ -107,8 +107,8 @@ const templates = templateRecords(p);
               : <span class="anc empty">{t('person.not_known')}</span>)}
           </div>
         </div>
-      )}
-    </section>
+      </section>
+    )}
 
     {mentions.length > 0 && (
       <section class="sec">

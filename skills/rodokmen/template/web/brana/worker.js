@@ -8,14 +8,17 @@
 //   RODINA_VSTUP   optional: the code of the family link /vstup/<code> (scripts/brana-odkaz.mjs makes one)
 // wrangler.jsonc has run_worker_first: true, so every file of the site passes through here. Without the first three
 // secrets the gate stays shut (503), it never opens by default.
-// Before the gate: old addresses from the first site are redirected (dist/presmerovani.json, made by the build).
+// Old addresses from the first site are redirected (dist/presmerovani.json, made by the build) only after the login: the
+// new address can name an ancestor.
+// Answers are counted per network (POKUSY in wrangler.jsonc); without that binding the gate only slows wrong ones down.
 // Behind the gate: the "Doplnit" form (/doplnit/, the (+) in the header) posts here; submissions go to the KV namespace
 // DOPLNENI. The worker never reads a submission back: next to each one it writes a small "cek:<id>" key whose metadata
 // holds only who sent it, about whom and how many files, and /doplnit/cekaji.json lists those (titles of what still
 // waits to be sorted). The owner downloads submissions with `npm run doplneni` (scripts/doplneni.mjs), which also clears
 // "cek:" keys once they are sorted.
 
-import { LIMITS, ROBOTS, answerHash, fingerprints, hex, normalise, safeBack, sniff, OPEN_FILES } from './spolecne.js';
+import { COVER, STYLE } from './dvere.js';
+import { LIMITS, ROBOTS, answerHash, fingerprints, hex, network, normalise, safeBack, sniff, OPEN_FILES } from './spolecne.js';
 
 const COOKIE = 'rodokmen';
 const YEAR = 60 * 60 * 24 * 365;
@@ -83,17 +86,35 @@ async function rightAnswer(env, answer) {
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const slowDown = () => new Promise((r) => setTimeout(r, 600));
 
+/** Too many answers from one network. A failing counter lets the answer through: the question still guards the door. */
+async function tooMany(request, env) {
+  if (!env.POKUSY) return false;
+  const key = network(request.headers.get('cf-connecting-ip') || 'unknown');
+  return !(await env.POKUSY.limit({ key }).catch(() => ({ success: true }))).success;
+}
+
+/** Where each language's home is, and its name in the switch. Which ones the family uses: `langs` in the redirect table.
+ *  ?jazyk=cs: at the bare / a Slovak or English browser would get its own language again. */
+const LANG = { cs: ['Česky', '/?jazyk=cs'], sk: ['Slovensky', '/sk/'], en: ['English', '/en/'] };
 const TEXT = {
-  cs: { title: 'Příběh naší rodiny', lead: 'Rodinný web, jen pro rodinu.', enter: 'Vstoupit', wrong: 'To není ono, zkuste to znovu.',
-    other: ['English', '/en/'], back: 'Zpět', notSent: 'Neodesláno', nothingSaved: 'Nic se neuložilo.',
+  cs: { title: 'Příběh naší rodiny', lead: 'Rodinný web, jen pro rodinu.', enter: 'Vstoupit', wrong: 'To není ono, zkuste to znovu.', many: 'Moc pokusů najednou. Zkuste to znovu za minutu.',
+    help: 'Nevíte? Zeptejte se toho, kdo vám odkaz poslal.', langs: 'Jazyk', back: 'Zpět', notSent: 'Neodesláno', nothingSaved: 'Nic se neuložilo.',
     off: 'Posílání doplnění zatím není zapnuté.', missing: 'Chybí text.',
     too_long: 'Text je moc dlouhý. Nejvýš 10 000 znaků.',
     too_many: 'Najednou jde poslat nejvýš 5 souborů.',
     too_big: 'Soubory jsou moc velké. Každý může mít nejvýš 10 MB, všechny dohromady 25 MB.',
     bad_type: 'Tenhle druh souboru neumíme přijmout. Pošli JPG, PNG, HEIC nebo PDF.',
     too_often: 'Teď toho přišlo moc najednou. Zkus to prosím znovu za hodinu.' },
-  en: { title: 'Příběh naší rodiny', lead: 'A family website, for the family only.', enter: 'Enter', wrong: 'That is not it, please try again.',
-    other: ['Česky', '/'], back: 'Back', notSent: 'Not sent', nothingSaved: 'Nothing was saved.',
+  sk: { title: 'Príbeh našej rodiny', lead: 'Rodinný web, len pre rodinu.', enter: 'Vstúpiť', wrong: 'To nie je ono, skúste to znova.', many: 'Priveľa pokusov naraz. Skúste to znova o minútu.',
+    help: 'Neviete? Opýtajte sa toho, kto vám odkaz poslal.', langs: 'Jazyk', back: 'Späť', notSent: 'Neodoslané', nothingSaved: 'Nič sa neuložilo.',
+    off: 'Posielanie doplnení zatiaľ nie je zapnuté.', missing: 'Chýba text.',
+    too_long: 'Text je príliš dlhý. Najviac 10 000 znakov.',
+    too_many: 'Naraz sa dá poslať najviac 5 súborov.',
+    too_big: 'Súbory sú príliš veľké. Každý môže mať najviac 10 MB, všetky spolu 25 MB.',
+    bad_type: 'Tento druh súboru nevieme prijať. Pošli JPG, PNG, HEIC alebo PDF.',
+    too_often: 'Teraz toho prišlo priveľa naraz. Skús to, prosím, znova o hodinu.' },
+  en: { title: 'Příběh naší rodiny', lead: 'A family website, for the family only.', enter: 'Enter', wrong: 'That is not it, please try again.', many: 'Too many tries at once. Please try again in a minute.',
+    help: 'Not sure? Ask whoever sent you the link.', langs: 'Language', back: 'Back', notSent: 'Not sent', nothingSaved: 'Nothing was saved.',
     off: 'Sending additions is not switched on yet.', missing: 'The text is missing.',
     too_long: 'The text is too long. 10,000 characters at most.',
     too_many: 'You can send 5 files at most at a time.',
@@ -102,50 +123,43 @@ const TEXT = {
     too_often: 'A lot has come in at once. Please try again in an hour.' },
 };
 
-// The login page in the site's own look (art review item 10): Literata's title cut and an old picture of the family's village
-// (public/dvere/pohlednice.webp, optional: without it the frame removes itself), both from OPEN_FILES; the rest in the system sans, which is close to Source Sans.
-const STYLE = `@font-face{font-family:LiterataTitle;src:url(/dvere/titul.woff2);unicode-range:U+0000-00FF,U+2000-206F;font-display:swap}
-@font-face{font-family:LiterataTitle;src:url(/dvere/titul-ext.woff2);unicode-range:U+0100-017F;font-display:swap}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:#F6F2E9;color:#1D1A17;
-font:17px/1.5 "Source Sans 3",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}main{width:100%;max-width:26rem}
-.print{margin:0 0 1.75rem;padding:8px;background:#FFFDF8;box-shadow:0 1px 2px rgba(29,26,23,.08),0 8px 24px rgba(29,26,23,.10);rotate:-1deg}
-.print img{display:block;width:100%;height:auto;aspect-ratio:798/498;object-fit:cover;background:#E9E2D3}
-h1{font:480 2.25rem/1.12 LiterataTitle,Georgia,"Times New Roman",serif;letter-spacing:-.01em;color:#1D1A17;margin:0 0 .5rem}p{margin:0 0 1.4rem;color:#4B443C}
-label{display:block;font-weight:600;margin:0 0 .4rem}input{width:100%;min-height:48px;font:inherit;padding:.65rem .75rem;border:1px solid #8C8173;border-radius:6px;background:#fff}
-input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #16233F;outline-offset:2px}
-button,.b{display:block;text-align:center;text-decoration:none;margin-top:.8rem;width:100%;min-height:48px;font:inherit;font-weight:600;padding:.7rem;border:0;border-radius:6px;background:#4A0404;color:#F6F2E9;cursor:pointer}
-button:hover,.b:hover{background:#7A1A12}.err{color:#7A1A12;font-weight:600;min-height:1.5em;margin:.6rem 0 0}.lang{margin-top:2rem;font-size:.9375rem}.lang a{display:inline-flex;align-items:center;min-height:44px}a{color:#4A0404}
-@media (prefers-reduced-motion:no-preference){.print{animation:in .6s cubic-bezier(.16,1,.3,1) both}@keyframes in{from{opacity:0;translate:0 8px}}}`;
-
 function page(lang, title, body, status) {
   const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="${ROBOTS}"><meta name="theme-color" content="#F6F2E9"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><title>${esc(title)}</title><style>${STYLE}</style></head><body><main>${body}</main></body></html>`;
+<meta name="robots" content="${ROBOTS}"><meta name="theme-color" content="#4A0404"><link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2"><title>${esc(title)}</title><style>${STYLE}</style></head><body>${body}</body></html>`;
   return new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': ROBOTS } });
 }
 
-function loginPage(env, lang, back, wrong) {
+/** `problem`: null, 'wrong' or 'many' (a key of TEXT). */
+function loginPage(env, lang, back, problem = null) {
   const t = TEXT[lang];
-  return page(lang, t.title, `<figure class="print"><img src="/dvere/pohlednice.webp" alt="" width="640" height="399" onerror="this.parentNode.remove()"></figure><h1>${esc(t.title)}</h1><p>${esc(t.lead)}</p>
-<form method="post" action="/prihlaseni"><input type="hidden" name="zpet" value="${esc(back)}">
-<label for="a">${esc(env.RODINA_OTAZKA)}</label><input id="a" name="odpoved" autocomplete="off" autocapitalize="off" spellcheck="false" required autofocus>
-<button type="submit">${esc(t.enter)}</button><p class="err" role="alert">${wrong ? esc(t.wrong) : ''}</p></form>
-<p class="lang"><a href="${t.other[1]}" lang="${lang === 'cs' ? 'en' : 'cs'}">${t.other[0]}</a></p>`, 401);
+  const langs = siteLangs().map((l) => (l === lang ? `<span aria-current="true">${LANG[l][0]}</span>` : `<a href="${LANG[l][1]}" lang="${l}" hreflang="${l}">${LANG[l][0]}</a>`)).join('');
+  return page(lang, t.title, `<main class="door"><header class="cover"><h1>${esc(t.title)}</h1>${COVER}</header>
+<div class="in"><p class="lead">${esc(t.lead)}</p><form method="post" action="/prihlaseni"><input type="hidden" name="zpet" value="${esc(back)}">
+<label class="q" for="a">${esc(env.RODINA_OTAZKA)}</label><input id="a" name="odpoved" autocomplete="off" autocapitalize="off" spellcheck="false" required autofocus${problem ? ' aria-invalid="true" aria-describedby="err"' : ''}>
+<button type="submit">${esc(t.enter)}</button><p class="err" id="err" role="alert">${problem ? esc(t[problem]) : ''}</p></form>
+<p class="help">${esc(t.help)}</p><nav class="lang" aria-label="${esc(t.langs)}">${langs}</nav></div></main>`, problem === 'many' ? 429 : 401);
 }
 
 /** A Doplnit submission that was refused: the reason, "nothing was saved" and a way back to the filled-in form. */
 function refused(lang, reason, status, back = '/') {
   const t = TEXT[lang];
-  return page(lang, t.notSent, `<h1>${esc(t.notSent)}</h1><p class="err" role="alert">${esc(t[reason])}</p><p>${esc(t.nothingSaved)}</p>
-<a class="b" href="${esc(back)}" onclick="history.back();return false">${esc(t.back)}</a>`, status);
+  return page(lang, t.notSent, `<main class="plain"><h1>${esc(t.notSent)}</h1><p class="err" role="alert">${esc(t[reason])}</p><p>${esc(t.nothingSaved)}</p>
+<a class="b" href="${esc(back)}" onclick="history.back();return false">${esc(t.back)}</a></main>`, status);
 }
 
-function langOf(path, request) {
-  if (path === '/en' || path.startsWith('/en/')) return 'en';
-  if (path === '/' && /^en\b/i.test(request.headers.get('accept-language') || '')) return 'en';
-  return 'cs';
+/** `address` is the path, with the query when there is one. */
+function langOf(address, request) {
+  const [path, query] = address.split('?');
+  const langs = siteLangs();
+  const inPath = path.match(/^\/(sk|en)(?:\/|$)/)?.[1];
+  if (inPath && langs.includes(inPath)) return inPath;
+  const wants = path === '/' && !/(^|&)jazyk=/.test(query ?? '') && (request.headers.get('accept-language') || '').match(/^(sk|en)\b/i)?.[1].toLowerCase();
+  return wants && langs.includes(wants) ? wants : 'cs';
 }
 
 let table = null;
+/** The site's languages, from the build (integrations/redirects.mjs). A table from before they were in it: Czech and English. */
+const siteLangs = () => (table?.langs ?? ['cs', 'en']).filter((l) => TEXT[l]);
 async function redirectFor(env, url, path) {
   if (!table) {
     const r = await env.ASSETS.fetch(new Request(new URL('/presmerovani.json', url)));
@@ -222,7 +236,7 @@ async function contribute(request, env, url, lang, who) {
     id, prislo: now.toISOString(), stranka: back, jazyk: lang, zarizeni: who, ...f, soubory,
   }));
   await env.DOPLNENI.put(`cek:${id}`, '', { metadata: waiting(id, now, f, back, soubory.length) });
-  const thanks = `${lang === 'en' ? '/en' : ''}/doplnit/dekujeme/?zpet=${encodeURIComponent(back)}`;
+  const thanks = `${lang === 'cs' ? '' : `/${lang}`}/doplnit/dekujeme/?zpet=${encodeURIComponent(back)}`;
   return new Response(null, { status: 303, headers: { location: thanks, 'cache-control': 'no-store' } });
 }
 
@@ -266,8 +280,8 @@ export default {
       return out;
     }
 
+    // Read before the login (the table also holds the languages of the login page), followed only after it.
     const to = await redirectFor(env, url, path);
-    if (to) return Response.redirect(new URL(to, url).toString(), 301);
 
     if (!env.RODINA_OTAZKA || !fingerprints(env).length || !env.RODINA_KLIC) {
       return new Response('Rodinné přihlášení ještě není nastavené (web/RUNBOOK.md, Rodinné přihlášení).', { status: 503, headers: { 'x-robots-tag': ROBOTS } });
@@ -281,34 +295,36 @@ export default {
     const link = path.match(/^\/vstup\/([^/]*)\/?$/);
     if (link) {
       if (PREVIEW_BOT.test(request.headers.get('user-agent') || '')) {
-        return page('cs', TEXT.cs.title, `<h1>${esc(TEXT.cs.title)}</h1>`, 200);
+        return page('cs', TEXT.cs.title, `<main class="plain"><h1>${esc(TEXT.cs.title)}</h1></main>`, 200);
       }
       const code = env.RODINA_VSTUP;
       if (typeof code === 'string' && code.length >= 24 && same(link[1], code)) return home({ 'set-cookie': await newCookie(env) });
       if (who) return home({});
       await slowDown();
-      return loginPage(env, langOf('/', request), '/', false);
+      return loginPage(env, langOf('/', request), '/');
     }
     if (path === '/prihlaseni' && request.method === 'POST') {
       const form = await request.formData().catch(() => null);
       const back = safeBack(form?.get('zpet'));
+      if (await tooMany(request, env)) return loginPage(env, langOf(back, request), back, 'many');
       if (form && await rightAnswer(env, form.get('odpoved'))) {
         return new Response(null, { status: 303, headers: { location: back, 'cache-control': 'no-store', 'set-cookie': await newCookie(env) } });
       }
       await slowDown();
-      return loginPage(env, langOf(back, request), back, true);
+      return loginPage(env, langOf(back, request), back, 'wrong');
     }
     if (path === '/doplnit/cekaji.json') {
-      if (!who) return loginPage(env, 'cs', '/doplnit/', false);
+      if (!who) return loginPage(env, 'cs', '/doplnit/');
       return waitingList(env);
     }
-    if ((path === '/doplnit/' || path === '/en/doplnit/') && request.method === 'POST') {
-      if (!who) return loginPage(env, langOf(path, request), '/', false);
+    if (/^\/(?:(?:sk|en)\/)?doplnit\/$/.test(path) && request.method === 'POST') {
+      if (!who) return loginPage(env, langOf(path, request), '/');
       return contribute(request, env, url, langOf(path, request), who);
     }
+    if (who && to) return Response.redirect(new URL(to, url).toString(), 301);
     // A cookie from before 29 Nov 2026 gets a new one on the next page, so later answer changes do not log it out.
     if (who) return serve(request, env, who === 'v1' && /text\/html/.test(request.headers.get('accept') || ''));
-    return loginPage(env, langOf(path, request), safeBack(path + url.search), false);
+    return loginPage(env, langOf(path + url.search, request), safeBack(path + url.search));
   },
 };
 

@@ -17,7 +17,7 @@ const src = sources.map((s) => (s.url ? `<a href="${esc(s.url)}" rel="noopener n
     {lines.map((l) => (
       <p class="lived-ev-l" lang={l.cz && lang !== 'cs' ? 'cs' : undefined}>{l.before}{l.link && <a href={l.href}>{l.link}</a>}{l.after}</p>
     ))}
-    <p class="lived-ev-src"><span>{t(sources.length > 1 ? 'ctx.sources' : 'ctx.source')}:</span> <Fragment set:html={src} /></p>
+    <p class="lived-ev-src" data-pagefind-ignore><span>{t(sources.length > 1 ? 'ctx.sources' : 'ctx.source')}:</span> <Fragment set:html={src} /></p>
   </div>
 )}
 

@@ -6,6 +6,36 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 2.1.0 – 27. 12. 2026
+
+Sloučení skillu Po předcích (dřív Rodokmen Matrika) 1.8.1 až 1.12.5 od Luny Shirley. Formát dat se nemění. Aktualizuj
+projekt a web sestav a nasaď znovu.
+
+**Předci ze Slovenska**
+- Návod `reference/slovensko.md`: matriky, sčítání 1930 a 1869, uherské soupisy, kdo má nárok na výpis, maďarský slovníček,
+  jména, hroby, vojáci a vystěhovalci. Slovensky mluvícímu Claude odpovídá slovensky.
+- Hroby hledá i `pohrebiska.py` (pohrebiska.sk, pohrebiskasr.sk).
+
+**Rodinný web**
+- Slovenská verze `/sk/`. Zapneš ji v `data/web.json` (`"jazyky": ["cs", "sk", "en"]`), jinak je web česky a anglicky. Slovensky
+  je i tmavý vzhled, druhý strom a schránka Doplnit na vlastním serveru.
+- Nová přihlašovací stránka, znak a ikony. Otevřené otázky mohou mít text psaný pro rodinu.
+- **Bezpečnost:** staré adresy (`/rod/…`, `/rodina/…`) se přesměrují až po přihlášení. Dřív z nich i cizí člověk poznal jméno
+  předka. Na Cloudflare brána pustí z jedné sítě asi 10 odpovědí na rodinnou otázku za minutu.
+
+**Nové nástroje**
+- `obnova.py` srovná a vyčistí starou fotku bez generativní AI, originál zůstane.
+- `ke_cteni.py` připraví stránku s tím, co má uživatel v archivu otevřít a opsat sám.
+- `naslepo.py` a návod `kontroly.md`: zápisy přečte ještě jednou někdo, kdo nezná odpověď.
+
+**Opravy a změny**
+- GEDCOM: povoláním je jen známé řemeslo, i s rokem. Co seznam nezná, zůstane jako poznámka. Kdo nemá úmrtí a narodil se před
+  víc než 110 lety, jde ven jako zemřelý (dřív stačilo 100 let). Jméno partnera v závorce neskončí v místě sňatku.
+- Aktualizace projektu smaže stránky ve `web/src/pages/`, které šablona už nemá a projekt je neupravil, a vypíše je.
+- Brzda nepustí skripty ke snímkům hárků na Slovakianě ani ke kartám hrobů na virtualnycintorin.sk. Zakazuje to robots.txt.
+
+Komu za co patří dík, je v [přehledu změn původního repozitáře](https://github.com/lunashirley/rodokmen-matrika/blob/main/CHANGELOG.md).
+
 ## 2.0.4 – 24. 12. 2026
 
 Opravy webu a knihy. Data zůstávají, jak jsou. Aktualizuj projekt a web sestav znovu.

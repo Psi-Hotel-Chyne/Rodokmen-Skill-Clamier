@@ -67,8 +67,6 @@ export default {
   'thanks.text': 'Máme to. Na web to přidáme, až to projdeme.',
   'thanks.back': 'Zpět na stránku',
 
-  'lang.other_code': 'EN',
-  'lang.other_label': 'English',
 
 
   'notfound.title': 'Stránka nenalezena',
@@ -150,7 +148,6 @@ export default {
   'person.ancestors': 'Předci',
   'person.open_tree': 'Otevřít ve stromu',
   'person.not_known': 'zatím neznáme',
-  'person.tree_ends': 'Rodiče zatím neznáme.',
   'person.open': 'Co ještě nevíme',
   'person.how': 'Jak to víme',
   'person.how_doc': 'Hlavní údaje jsou doložené zápisy v matrikách.',
@@ -255,6 +252,8 @@ export default {
   'strom.us_short': 'My {n}',
   'strom.us_rel': 'Tady začínáme',
   'strom.us_life': 'narození {years}',
+  'strom.us_life_m': 'narozen {years}',
+  'strom.us_life_f': 'narozena {years}',
   'strom.us_stats': 'Známe {ancestors} v {generations}, {documented} z nich doložil zápis v matrice.',
   'strom.open': 'Otevřít stránku',
   'strom.tip_focus': 'Dát do středu',

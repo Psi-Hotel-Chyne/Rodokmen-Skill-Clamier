@@ -132,7 +132,7 @@ export function site({ origin, env, inbox, maxBytes = 2048 * MB, behindProxy = f
     }
     const headers = new Headers();
     for (const h of PASS) if (req.headers[h] !== undefined) headers.set(h, req.headers[h]);
-    if (post && /^(\/en)?\/doplnit\/$/.test(url.pathname) && await visitor(new Request(url, { headers }), env)) return contribution(req, url, headers);
+    if (post && /^(\/(sk|en))?\/doplnit\/$/.test(url.pathname) && await visitor(new Request(url, { headers }), env)) return contribution(req, url, headers);
     return worker.fetch(new Request(url, { method: req.method, headers, ...(login && post ? { body: Readable.toWeb(req), duplex: 'half' } : {}) }), env);
   }
   // Doplnit from a logged-in device: at most three bodies in memory, and the worker takes them one by one, so parallel

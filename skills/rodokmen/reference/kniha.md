@@ -217,4 +217,4 @@ rozdělený rodinný list znamená upravit text nebo `kniha/styl.css`.
 4. Otázky pro rodinu dávají smysl (věky, jména); co nesedí, oprav v datech, ne v PDF.
 
 Výchozí verzi nástroje napsal borisbosiak ve forku [rodokmen v2](https://github.com/borisbosiak/rodokmen-skill)
-(MIT); vzhled, sazba, rodinné listy a kapitola pro čtenáře jsou z Rodokmen Matrika.
+(MIT); vzhled, sazba, rodinné listy a kapitola pro čtenáře jsou ze skillu Po předcích.

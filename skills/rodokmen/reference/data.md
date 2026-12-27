@@ -54,6 +54,10 @@ P = {
   `SIDE` je na webu: nedoloženou rodinu nech v deníku, do `SIDE` ji dej jen se souhlasem uživatele a výslovně jako stopu.
 - `ISSUES` – dvojice `("Otázka", "Vyřešeno D. M. RRRR: … / Hypotéza: … / Otevřené: …")` → stránka „Co hledáme“ (vyřešené
   zůstanou ve sbaleném bloku, nejnovější nahoře; datum u „Vyřešeno“ ukáže, kdy).
+  Otevřené otázce přidej třetí položku, **text pro rodinu**: `("Otázka", "Otevřené: … (52), sn. 214 …", "Jan se narodil…")`. Web pak
+  ukáže ji a pracovní stav zůstane jen v datech (odkazy na osoby se hledají dál podle něj). Piš 3–8 vět běžnou češtinou: co víme,
+  co si odporuje, k čemu se kloníme a co to rozhodne. Bez čísel osob, snímků a zkratek; jistotu nech stejnou jako v pracovním
+  stavu. Když se stav změní, přepiš i text. U vyřešené otázky web ukáže vždy druhou položku, ta tedy musí být srozumitelná sama.
   Jde na web – nepiš sem citlivé věci (příčiny úmrtí, rodinné spory) bez souhlasu.
 - `HYPOTEZY` – `dict(rod=8, nadpis="…", text="…", polozky=[("jméno", "text")], zaznamy=[klíče])` → stránka rodu.
 - `SAME = {350: 140}` – předek, který je v rodokmenu dvakrát (alias → hlavní číslo; alias v `P` může mít `f=["TÁŽ OSOBA jako 140"]`).
@@ -201,6 +205,7 @@ nebo `{244@}` (odkaz i s věkem v době události). `kontrola.py` hlídá vzpom�
   (data přidání si web bere z historie gitu, proto ukládej po krocích).
 
 ## Markdown poznámky
+- `zkontrolovano.json` – které zápisy už prošly nezávislou kontrolou (zapisuje `naslepo.py`, `kontroly.md`).
 - `research_log.md` – tabulka `| # | datum | zdroj | rozsah | hledáno | výsledek | citace |`, nové řádky na konec, i negativní.
   Na web nejde (je pracovní a jmenuje i cizí lidi); odkazy „deník N“ export z veřejných textů odstraní.
   Ve víc sezeních čísla po blocích (`provoz.md`).
@@ -283,7 +288,9 @@ U `--slozka` nahradí `--prepsat` jen `rodokmen.ged` a `media/`; složku s jiný
 - Rodiny se odvozují z čísel (otec 2k, matka 2k+1), aliasy `SAME` jsou jedna osoba, zástupní rodiče („otec neuveden“)
   se nevyváží. Fakta se převádějí na události: `*`, `×` (sňatek v rodině), `†`; datum do tvaru GEDCOM (`asi` → ABT,
   `před` → BEF, `po` → AFT, `mezi … a …` → BET), obec podle `mista.json` (název z OpenStreetMap a souřadnice),
-  `čp.` do adresy, závorky do poznámky. Ostatní fakta jsou povolání nebo poznámka. `SIDE` → poznámka u osoby,
+  `čp.` do adresy, závorky do poznámky. Povolání je jen řemeslo v 1. pádě malým písmenem („pasekář v Lhotě (1858)“),
+  ostatní fakta jsou poznámky. Kdo nemá „†“, ale zemřel podle `y` nebo se narodil před víc než 110 lety, jde ven jako
+  zemřelý. `SIDE` → poznámka u osoby,
   stav `st` → kvalita citací a poznámka „Původ údajů“. `LINES`, `ISSUES` a `HYPOTEZY` se nevyvážejí.
 - Prameny: svazek = `SOUR` (archiv jako `REPO`), zápis = citace se snímkem, shrnutím, přepisem a výřezem. Zápis se cituje
   u události jen při shodě druhu a roku – křest syna v `r` otce není otcovo narození, ten se cituje u osoby.

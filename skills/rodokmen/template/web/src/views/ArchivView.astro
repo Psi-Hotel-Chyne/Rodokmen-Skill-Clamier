@@ -8,6 +8,7 @@ import '../styles/archiv.css';
 import { PHOTOS, REC_ROWS } from '../lib/archive';
 import { DAYS, dayCounts, dayWords, dayShort } from '../lib/novinky';
 import { link } from '../lib/links';
+import { lineVars } from '../lib/people';
 import { printSrc } from '../lib/clips';
 import { site } from '../lib/site';
 import { isResolved } from '../lib/issues';
@@ -43,6 +44,9 @@ const shots = PHOTOS.filter((p) => p.kind === 'foto').slice(0, 6);
       <section class="sec">
         <div class="sec-h"><h2>{t('archive.day', { date: dayWords(last.date, lang) })}</h2><a class="more" href={link.news(lang, last.date)}>{t('sub.archive_news')} <span class="arrow" aria-hidden="true"></span></a></div>
         <p class="muted">{dayCounts(last, t)}</p>
+        {last.people.length > 0 && !last.photos.length && !last.clips.length && (
+          <div class="chips day-ppl">{last.people.slice(0, 6).map((w) => <a class="chip-p" href={link.person(lang, w.slug)} style={lineVars(w.line)}><span class="line-dot" aria-hidden="true"></span>{w.name}</a>)}</div>
+        )}
       </section>
     )}
 

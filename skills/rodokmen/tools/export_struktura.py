@@ -648,7 +648,7 @@ def rozsir(site, P, slugs, SAME, ZIJICI, recs, mista, data_dir):
     finder = PeopleFinder(P, slugs, people)
     for i in site["issues"]:
         i["id"] = slugify(i["title"])[:60].rstrip("-")
-        i["people"] = finder.find(i["title"] + " " + i["text"])
+        i["people"] = finder.find(i["title"] + " " + i.pop("note", i["text"]))   # čísla osob jsou v pracovním stavu, ne v textu pro rodinu
     for h in site["hypotheses"]:
         h["people"] = finder.find(" ".join([h["title"], h["text"]] + [it["name"] + " " + it["text"] for it in h["items"]]))
     site["zajimavosti"] = _zajimavosti(data_dir, finder)

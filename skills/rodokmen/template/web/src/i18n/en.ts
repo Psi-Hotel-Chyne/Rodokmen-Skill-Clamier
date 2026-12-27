@@ -65,8 +65,6 @@ export default {
   'thanks.text': 'We have it. It goes on the site once we have been through it.',
   'thanks.back': 'Back to the page',
 
-  'lang.other_code': 'CZ',
-  'lang.other_label': 'Česky',
 
 
   'notfound.title': 'Page not found',
@@ -148,7 +146,6 @@ export default {
   'person.ancestors': 'Ancestors',
   'person.open_tree': 'Open in the tree',
   'person.not_known': 'not known yet',
-  'person.tree_ends': 'Parents not known yet.',
   'person.open': 'What we do not know yet',
   'person.how': 'How we know',
   'person.how_doc': 'The main facts are confirmed by parish register entries.',
@@ -253,6 +250,8 @@ export default {
   'strom.us_short': 'The {n} of us',
   'strom.us_rel': 'Where we start',
   'strom.us_life': 'born {years}',
+  'strom.us_life_m': 'born {years}',
+  'strom.us_life_f': 'born {years}',
   'strom.us_stats': 'We know {ancestors} across {generations}; {documented} of them are confirmed by a parish record.',
   'strom.open': 'Open page',
   'strom.tip_focus': 'Move to the centre',

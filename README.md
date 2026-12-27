@@ -2,7 +2,7 @@
 
 <p align="center"><b>Česky</b> · <a href="docs/en/README.md">English</a></p>
 
-<p align="center"><b>Rodokmen z českých matrik, rodinný web a tištěná kniha.</b><br>
+<p align="center"><b>Rodokmen z českých a slovenských matrik, rodinný web a tištěná kniha.</b><br>
 Skill pro Claude Code (zkušebně i Codex): vy znáte rodinu, AI čte matriky.</p>
 
 <p align="center">
@@ -14,7 +14,7 @@ Skill pro Claude Code (zkušebně i Codex): vy znáte rodinu, AI čte matriky.</
 <p align="center">
   <img src="https://raw.githubusercontent.com/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier/main/docs/badges/python.svg" alt="Python 3.13">
   <img src="https://raw.githubusercontent.com/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier/main/docs/badges/node.svg" alt="Node.js 22 / 24">
-  <img src="https://raw.githubusercontent.com/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier/main/docs/badges/language.svg" alt="Website languages: Czech / English">
+  <img src="https://raw.githubusercontent.com/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier/main/docs/badges/language.svg" alt="Website languages: Czech / English / Slovak">
   <img src="https://raw.githubusercontent.com/Psi-Hotel-Chyne/Rodokmen-Skill-Clamier/main/docs/badges/self-hosted.svg" alt="Self-hosted supported">
 </p>
 
@@ -49,8 +49,8 @@ předků, příběhy rodů, mapu míst a vzpomínky, a knihu k tisku.
 
 - [**Rodokmen**](https://github.com/sarsonj/rodokmen-skill) napsal **Jindřich Šaršon**. Od něj je postup, nástroje pro
   archivy a první verze webu. Převzatá je verze 0.13.1.
-- [**Rodokmen Matrika**](https://github.com/lunashirley/rodokmen-matrika) od **Luny Shirley** je fork původního skillu. Odtud je
-  nový web, tištěná kniha, bohatší data a přísnější pravidla bádání. Převzatá je verze 1.8.0.
+- [**Po předcích**](https://github.com/lunashirley/rodokmen-matrika) (dřív Rodokmen Matrika, tady zkráceně Matrika) od **Luny Shirley** je fork původního skillu. Odtud je
+  nový web, tištěná kniha, bohatší data a přísnější pravidla bádání. Převzatá je verze 1.12.5.
 
 Bez práce obou autorů by tahle verze nevznikla. Kdo co napsal, je v [NOTICE](NOTICE).
 
@@ -90,8 +90,7 @@ Bez práce obou autorů by tahle verze nevznikla. Kdo co napsal, je v [NOTICE](N
 | 6. Kniha (volitelně) | řeknete, pro koho je | sestaví PDF k tisku u vás v počítači |
 
 Počítejte s několika večery a s placeným tarifem Claude (oddíl [Co budete potřebovat](#co-budete-potřebovat)).
-Matriky jsou online jen do určitého data: narození starší než 100 let, sňatky a úmrtí 75 let. Mladší údaje se
-žádají na matričním úřadě; Claude řekne, kdy je to potřeba.
+Mladší matriky online nejsou, údaje se žádají na matričním úřadě; Claude řekne, kdy je to potřeba.
 
 ## Jak začít
 1. Nainstalujte skill (níže) a restartujte Claude Code.
@@ -132,17 +131,17 @@ Formát dat je stejný. Vypněte starý skill, nainstalujte tenhle a otevřete C
 předtím zálohujte (stačí commit v gitu). Přechod z původního skillu vymění web za nový; máte-li v něm vlastní úpravy,
 řekněte to Claudovi předem.
 
-**Aktuální verze: 2.0.4 (24. 12. 2026).** Změny po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
+**Aktuální verze: 2.1.0 (27. 12. 2026).** Změny po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
 
 ## Tři verze vedle sebe
-| Oblast | Původní skill 0.13.1 | Matrika 1.8.0 | Tahle verze |
+| Oblast | Původní skill 0.13.1 | Matrika 1.12.5 | Tahle verze |
 |---|---|---|---|
 | Archivy a databáze | nejširší | bez novinek z 0.13 | všechny z obou |
 | Doložený předek | přečteno na snímku, dva znaky v metodice | dva nezávislé znaky jsou podmínkou, hodnotí se i vazba na rodiče | jako Matrika |
 | Neúspěšné hledání | v deníku s rozsahem | navíc štítek u každého hledání a devět kontrol | jako Matrika |
 | Paměť o farách a knihách pro všechny projekty | ano | není | ano |
 | Data navíc (vzpomínky, domy, časová osa, kontext) | není | ano | ano |
-| Web | jedna úvodní stránka a podstránky | pět částí, „Kdo jsi?“, angličtina | jako Matrika, navíc tmavý vzhled a druhý strom |
+| Web | jedna úvodní stránka a podstránky | pět částí, „Kdo jsi?“, angličtina a slovenština | jako Matrika, navíc tmavý vzhled a druhý strom |
 | Doplnit a odkaz pro rodinu | není | Cloudflare | Cloudflare i vlastní server s Node.js |
 | Tištěná kniha | není | ano | ano |
 | Žijící lidé | pravidla v návodu, ochrana při exportu do GEDCOM | hlídá je i kontrola dat a stavba webu | jako Matrika |
@@ -233,8 +232,8 @@ Web i kniha fungují s původními daty; každý nový soubor jen přidá část
 
 ### Web: pět částí místo jedné dlouhé stránky
 Původní web dával všechno na úvodní stránku (příběh, zajímavosti, mapa, rody, vějíř) a k tomu seznamy, karty
-a výzkumný deník. Tenhle web je z Matriky a je postavený jako kniha k prohlížení: **Domů, Strom, Příběhy, Místa a Archiv**, česky
-i anglicky (`/en/`). Výzkumný deník na web nejde, protože jmenuje i cizí lidi. Návod: `reference/web.md`.
+a výzkumný deník. Tenhle web je z Matriky a je postavený jako kniha k prohlížení: **Domů, Strom, Příběhy, Místa a Archiv**, česky,
+anglicky (`/en/`) a na přání slovensky (`/sk/`). Výzkumný deník na web nejde, protože jmenuje i cizí lidi. Návod: `reference/web.md`.
 
 | Část | Co tam je |
 |---|---|

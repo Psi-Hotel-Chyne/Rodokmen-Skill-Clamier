@@ -1,7 +1,7 @@
 # Sčítání lidu (sčítací operáty 1857–1921)
 
 Sčítací arch zachycuje **celou domácnost v jednom domě k jednomu dni**: jména, vztah k hlavě domácnosti, data a místa
-narození, náboženství, povolání, domovskou obec. Slovensko 1930: `portaly.md` → Slovakiana.
+narození, náboženství, povolání, domovskou obec. Slovensko: `slovensko.md` → Sčítání a soupisy.
 
 ## Kdy sčítání použít
 - **Narození, která ještě nejsou v archivu** (po ~1910, `matriky.md` → Lhůty): sčítání **1921** a 1910 je ukáže

@@ -4,7 +4,7 @@
 //   ft-nudge  "seen" once the first-visit hint was shown
 //   ft-rezim  "svetly" or "tmavy" once the theme button was used; absent = web.json "rezim"
 // The head script in Base.astro applies the viewer and the theme before the first paint; this file handles changes.
-// Language needs no storage: it is in the URL (/en/…), and every link keeps it.
+// Language needs no storage: it is in the URL (/sk/…, /en/…), and every link keeps it.
 
 import { whenShown } from './shown';
 
@@ -38,6 +38,17 @@ themeButtons.forEach((b) => b.addEventListener('click', () => {
   showTheme(dark);
 }));
 addEventListener('storage', (e) => { if (e.key === `${PREFIX}rezim` && e.newValue) showTheme(e.newValue === 'tmavy'); });
+
+/* ---------------------------------------------------------------- language menu (only with three languages) */
+const langMenu = document.querySelector<HTMLDetailsElement>('.lang-menu');
+if (langMenu) {
+  document.addEventListener('click', (e) => { if (!langMenu.contains(e.target as Node)) langMenu.open = false; });
+  document.addEventListener('keydown', ({ key: pressed }) => {
+    if (pressed !== 'Escape' || !langMenu.open) return;
+    langMenu.open = false;
+    langMenu.querySelector('summary')?.focus();
+  });
+}
 
 /* ---------------------------------------------------------------- viewer ("Kdo jsi?") */
 const picker = document.getElementById('picker') as HTMLDialogElement | null;
@@ -106,8 +117,14 @@ nudge?.addEventListener('click', (e) => {
   if (action === 'later') hideNudge();
 });
 // First visit on this device: shortly after the page settles, or at the first scroll if that comes sooner, so a
-// relative arriving through the family link sees it without scrolling (2026-11-29).
+// relative arriving through the family link sees it without scrolling (2026-11-29). Not where the page itself already
+// asks on the first screen (home): the hint would lie over that very button, so it waits for the next page.
+const asksItself = () => [...document.querySelectorAll('main [data-pick]')].some((b) => {
+  const r = b.getBoundingClientRect();
+  return r.width > 0 && r.top >= 0 && r.bottom <= window.innerHeight;
+});
 if (nudge && !currentViewer() && !store.get('nudge')) whenShown(() => {
+  if (asksItself()) return;
   const show = () => {
     window.removeEventListener('scroll', onScroll);
     clearTimeout(timer);

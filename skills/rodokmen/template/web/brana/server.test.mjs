@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _reset } from './worker.js';
-import { answerHash } from './spolecne.js';
+import { answerHash, deployed } from './spolecne.js';
 import { address, settings, site } from './server.mjs';
 import { Schranka } from './schranka.mjs';
 
@@ -92,6 +92,15 @@ test('own server: Doplnit lands in the folder, outlives a restart and npm run do
   assert.deepEqual((await w.inbox.list()).keys.filter((k) => !k.name.startsWith('limit:')), []);
 });
 
+test('own server: the form of every language is saved', async (t) => {
+  const w = await start(t);
+  const c = await w.cookie();
+  for (const path of ['/sk/doplnit/', '/en/doplnit/']) {
+    assert.equal((await w.go(path, { method: 'POST', headers: { cookie: c }, body: new URLSearchParams({ text: 'x' }) })).status, 303, path);
+  }
+  assert.equal((await w.inbox.list({ prefix: 'cek:' })).keys.length, 2);
+});
+
 test('own server: parallel contributions keep the hourly limit and a crowd is turned away', async (t) => {
   const w = await start(t);
   const c = await w.cookie();
@@ -139,7 +148,7 @@ test('own server: guessing is stopped per address, the inbox has a ceiling, expi
 test('own server: the program as deployed keeps running, keeps its cookie key and ends after a new deployment', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'brana-'));
   for (const d of ['brana', 'dist']) mkdirSync(join(dir, d));
-  for (const f of ['worker.js', 'spolecne.js', 'server.mjs', 'schranka.mjs']) cpSync(fileURLToPath(new URL(f, import.meta.url)), join(dir, 'brana', f));
+  for (const f of readdirSync(new URL('.', import.meta.url)).filter(deployed)) cpSync(fileURLToPath(new URL(f, import.meta.url)), join(dir, 'brana', f));
   writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
   writeFileSync(join(dir, 'dist', 'index.html'), '<h1>Domů</h1>');
   writeFileSync(join(dir, 'brana', 'nastaveni.json'), JSON.stringify({ adresa: 'https://rodokmen.example', otazka: 'Pes?', otisk: await answerHash('Alík') }));
