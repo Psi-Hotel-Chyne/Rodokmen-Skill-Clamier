@@ -1,16 +1,20 @@
 """Pravidla archivů v brzdě: zákazy, pauza Genetky, délka stopky a Retry-After. Bez sítě a bez čekání (čas je umělý).
 Spuštění: python -I -X utf8 -m pytest tests/brzda/test_setrnost.py -q"""
-import http.client, importlib.util, os, time
+import http.client, importlib.util, json, os, subprocess, sys, time
 
 import pytest
 
 TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "skills", "rodokmen", "tools")
+HTTP = {jm: getattr(http.client.HTTPConnection, jm) for jm in ("putrequest", "putheader", "endheaders", "send", "connect", "getresponse")}
+HTTP["_slusne"] = False
 RANO, VECER = time.mktime((2026, 12, 23, 9, 0, 0, 0, 0, -1)), time.mktime((2026, 12, 23, 22, 30, 0, 0, 0, -1))
 
 
 @pytest.fixture
 def brzda(tmp_path, monkeypatch):
     monkeypatch.setenv("SLUSNE_STAV", str(tmp_path))
+    for jm, puvodni in HTTP.items():   # každý test má vlastní brzdu, ne tu z prvního testu
+        monkeypatch.setattr(http.client.HTTPConnection, jm, puvodni, raising=False)
     spec = importlib.util.spec_from_file_location("slusne_setrnost", os.path.join(TOOLS, "slusne.py"))
     slusne = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(slusne)
@@ -22,6 +26,12 @@ def brzda(tmp_path, monkeypatch):
     monkeypatch.setattr(slusne.time, "time", lambda: slusne.cas[0])
     monkeypatch.setattr(slusne.time, "sleep", spi)
     return slusne
+
+
+class Zasuvka:
+    """Navázané spojení, které jen zapisuje, co by odešlo."""
+    def __init__(self, poslano):
+        self.sendall, self.close = poslano.append, lambda: None
 
 
 @pytest.mark.parametrize("url", [
@@ -46,7 +56,7 @@ def test_slovakiana_ma_odstup_10_s(brzda):
     ("www.portafontium.eu", "Mozilla/5.0 (compatible; rodokmen;")])             # bez „Mozilla“ vrací 403
 def test_jmeno_podle_webu(brzda, host, zacatek):
     spojeni, poslano = http.client.HTTPSConnection(host), []
-    spojeni.send = poslano.append
+    spojeni.sock = Zasuvka(poslano)
     spojeni.putrequest("GET", "/")
     spojeni.putheader("User-Agent", "cokoli")
     spojeni.endheaders()
@@ -123,3 +133,192 @@ def test_zastav_do_dalsiho_dne(brzda, bezi):
 def test_neverejne_dilo_v_krameriu_neni_odmitnuti(brzda):
     brzda.kontroluj_odpoved("kramerius.nkp.cz", 403, None, "/search/api/v5.0/item/uuid:1/streams/IMG_FULL")
     assert not brzda._nacti(brzda._cesta("kramerius.nkp.cz")).get("stop")
+
+
+# --- souběh, poškozený stav, hodiny ---
+WEB = "https://archiv.cz/hledej"
+GENETEKA = "https://geneteka.genealodzy.pl/api/getAct.php?w=01mz"
+
+
+def zapis_stav(brzda, obsah, web="archiv.cz"):
+    with open(brzda._cesta(web), "w", encoding="utf-8") as f:
+        f.write(obsah if isinstance(obsah, str) else json.dumps(obsah))
+
+
+def test_stopka_ulozena_behem_cekani_plati_i_bez_znacky(brzda, monkeypatch):
+    """Jiný proces stihl zapsat stav, ale ne čas souboru .stop."""
+    brzda.pockej(WEB)
+
+    def spi(s):
+        brzda.cas[0] += s
+        zapis_stav(brzda, {"stop": brzda.cas[0] + 1800, "duvod": "HTTP 429"})
+    monkeypatch.setattr(brzda.time, "sleep", spi)
+    with pytest.raises(brzda.Zastaveno):
+        brzda.pockej(WEB)
+
+
+@pytest.mark.parametrize("obsah", ['{"stop":', "[]", "", '{"stop": "zítra"}', '{"odmitnuti": 5}', '{"stop": NaN}'])
+def test_poskozeny_stav_dotazy_zastavi(brzda, obsah, capsys):
+    zapis_stav(brzda, obsah)
+    for _ in range(2):
+        with pytest.raises(brzda.Zastaveno):
+            brzda.pockej(WEB)
+    with open(brzda._cesta("archiv.cz"), encoding="utf-8") as f:
+        assert f.read() == obsah
+    brzda.main(["stav"])
+    vystup = capsys.readouterr().out
+    assert "STOJÍ stav webu archiv.cz" in vystup and "žádný web není zastavený" not in vystup
+    brzda.main(["odblokuj", "archiv.cz"])
+    brzda.pockej(WEB)
+    assert os.path.isfile(brzda._cesta("archiv.cz") + ".poskozeny")
+
+
+def test_odmitnuti_pri_poskozenem_stavu_zapise_stopku(brzda):
+    zapis_stav(brzda, "{")
+    assert konec(brzda, 429) == RANO + 1800
+
+
+def odeslani(host, adresa, mezi=lambda: None):
+    spojeni, poslano = http.client.HTTPConnection(host), []
+    spojeni.sock = Zasuvka(poslano)
+    spojeni.putrequest("GET", adresa)
+    mezi()
+    spojeni.endheaders()
+    return poslano
+
+
+def test_stopka_mezi_pripravou_a_odeslanim(brzda):
+    with pytest.raises(brzda.Zastaveno):
+        odeslani("archiv.cz", "/a", mezi=lambda: zapis_stav(brzda, {"stop": RANO + 1800}))
+    assert not brzda.cekani
+
+
+def test_stopka_behem_spojovani(brzda, monkeypatch):
+    """Spojení se navazuje až při odesílání a může trvat: stopka zapsaná mezitím platí a na web nejde ani hlavička."""
+    poslano = []
+
+    def spoj(self):
+        self.sock = Zasuvka(poslano)
+        zapis_stav(brzda, {"stop": RANO + 1800})
+    monkeypatch.setattr(http.client.HTTPConnection, "connect", spoj)
+    spojeni = http.client.HTTPConnection("archiv.cz")
+    spojeni.putrequest("GET", "/a")
+    with pytest.raises(brzda.Zastaveno):
+        spojeni.endheaders()
+    assert not poslano and spojeni.sock is None
+
+
+def test_pauza_plati_mezi_odeslanimi(brzda):
+    """Dva dotazy dostaly místo po 2 s, ale první se spojoval déle a odešel až s druhým."""
+    a, b, poslano = http.client.HTTPConnection("archiv.cz"), http.client.HTTPConnection("archiv.cz"), []
+    for spojeni, adresa in ((a, "/a"), (b, "/b")):
+        spojeni.sock = Zasuvka(poslano)
+        spojeni.putrequest("GET", adresa)
+    a.endheaders()
+    odeslano = brzda.cas[0]
+    b.endheaders()
+    assert brzda.cas[0] - odeslano == pytest.approx(2) and len(poslano) == 2
+
+
+@pytest.mark.parametrize("host, adresa", [("127.0.0.1", "http://digi.nacr.cz/a"), ("proxy.firma.cz", "HTTP://digi.nacr.cz/a"),
+                                          ("digi.nacr.cz", "http://localhost/a"), ("digi.nacr.cz", "http://jiny.cz/a")])
+def test_zakaz_plati_i_pres_proxy(brzda, host, adresa):
+    with pytest.raises(brzda.Zastaveno):
+        odeslani(host, adresa)
+
+
+def test_adresa_v_dotazu_neni_cilovy_web(brzda):
+    odeslani("archiv.cz", "/hledej?u=http://localhost/")
+    assert "dalsi_dotaz" in brzda._nacti(brzda._cesta("archiv.cz"))
+
+
+def test_prevezme_frontu_obrazku_ze_starsi_verze(brzda):
+    zapis_stav(brzda, {"dalsi_obrazek": RANO + 10}, "portafontium.eu")
+    brzda.pockej("https://www.portafontium.eu/iiif/a.jpg")
+    assert sum(brzda.cekani) == pytest.approx(10)
+    assert "dalsi_obrazek" not in brzda._nacti(brzda._cesta("portafontium.eu"))
+
+
+@pytest.mark.parametrize("web, adresa, pauza", [("archiv.cz", WEB, 2), ("geneteka.genealodzy.pl", GENETEKA, 120)])
+def test_vracene_hodiny_nezpusobi_rok_cekani(brzda, web, adresa, pauza):
+    zapis_stav(brzda, {"dalsi_dotaz": RANO + 365 * 86400}, web)
+    brzda.pockej(adresa)
+    assert sum(brzda.cekani) == pytest.approx(pauza)
+
+
+def test_predbihani_ma_konec(brzda, monkeypatch):
+    brzda.pockej(GENETEKA)
+
+    def spi(s):   # než se čekající probudí, vezme volné místo někdo jiný
+        brzda.cekani.append(s)
+        brzda.cas[0] += s
+        zapis_stav(brzda, {"dalsi_dotaz": brzda.cas[0] + 120}, "geneteka.genealodzy.pl")
+    monkeypatch.setattr(brzda.time, "sleep", spi)
+    with pytest.raises(brzda.Zastaveno):
+        brzda.pockej(GENETEKA)
+    assert sum(brzda.cekani) <= brzda.CEKANI
+
+
+@pytest.mark.parametrize("chyba", [OSError(22, "Invalid argument"), PermissionError(13, "drží ho jiný")])
+def test_zamek_se_nezkousi_donekonecna(brzda, monkeypatch, chyba):
+    modul, funkce = ("msvcrt", "locking") if os.name == "nt" else ("fcntl", "flock")
+
+    def nejde(*a):
+        raise chyba
+    monkeypatch.setattr(__import__(modul), funkce, nejde)
+    hodiny = iter(range(0, 10 ** 6, 5))
+    monkeypatch.setattr(brzda.time, "monotonic", lambda: next(hodiny))
+    with pytest.raises(brzda.Zastaveno):
+        brzda.pockej(WEB)
+    monkeypatch.undo()
+    assert not brzda._Zamek._vlakna.locked()
+
+
+@pytest.mark.parametrize("adresa, obrazek", [("/search?q=foo.jpg", False), ("/a?dir=/iiif/", False), ("/t/1_2.jpg?v=3", True),
+                                             ("/fcgi-bin/iipsrv.fcgi?IIIF=a", True), ("/get?f=/isrv8.cgi", True)])
+def test_druh_dotazu_urcuje_cesta(brzda, adresa, obrazek):
+    assert brzda.je_obrazek("https://archiv.cz" + adresa) == obrazek
+
+
+@pytest.mark.parametrize("cesta, jde", [("hledani?typ=obec", True), ("hledani/", True), ("hledaniDalsi", False),
+                                        ("hledani/../detail/1", False), ("hledani/%2e%2e/detail/1", False)])
+def test_mza_jen_hledani(brzda, cesta, jde):
+    url = "https://www.mza.cz/actapublica/matrika/" + cesta
+    if jde:
+        brzda.pockej(url)
+    else:
+        with pytest.raises(brzda.Zastaveno):
+            brzda.pockej(url)
+
+
+@pytest.mark.parametrize("args, cekam", [
+    (["-I", "-m", "timeit", "x"], ["-I", "B", "-m", "timeit", "x"]), (["-Im", "timeit"], ["-I", "B", "-m", "timeit"]),
+    (["-Ic", "print(1)"], ["-I", "B", "-c", "print(1)"]), (["-X", "utf8", "-mtimeit"], ["-X", "utf8", "B", "-m", "timeit"]),
+    (["-IX", "utf8", "x.py"], ["-IX", "utf8", "B", "x.py"]), (["--version"], ["--version"]), (["-m"], ["-m"]),
+    (["-I", "tools/slusne.py", "stav"], ["-I", "tools/slusne.py", "stav"])])
+def test_podproces_pythonu_jde_pres_brzdu(brzda, args, cekam):
+    brzda_py = os.path.abspath(brzda.__file__)
+    for jmeno in ("python3.11", "python.EXE"):
+        assert brzda._prepis([jmeno, *args]) == [jmeno, *(brzda_py if a == "B" else a for a in cekam)]
+
+
+@pytest.mark.parametrize("jmeno", ["python3", "python.EXE", "python3.11"])
+def test_jmeno_interpretu_neni_skript(tmp_path, jmeno):
+    r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(TOOLS, "slusne.py"), jmeno, "-I", "-X", "utf8", "-m",
+                        "platform"], capture_output=True, encoding="utf-8", env={**os.environ, "SLUSNE_STAV": str(tmp_path)})
+    assert r.returncode == 0 and r.stdout.strip(), r.stderr
+
+
+@pytest.mark.parametrize("prikaz, jde", [
+    ('python3 -I -X utf8 tools/slusne.py curl "https://a.cz/?x=1&y=2"', True), ("python tools/slusne.py stav && curl https://a.cz", False),
+    ('python tools/slusne.py curl "$(curl https://a.cz)"', False), ("curl https://a.cz/slusne.py", False),
+    ("echo tools/slusne.py | curl https://a.cz", False),
+    ("python3 tools/slusne.py curl -s https://a.cz/x > x.html 2>&1", True), ('cd "můj projekt" && python3 tools/slusne.py curl https://a.cz', True),
+    ("cd projekt && curl https://a.cz", False), ("python3 tools/slusne.py stav > >(curl https://a.cz)", False),
+    ("cd a; curl https://a.cz && python3 tools/slusne.py stav", False)])
+def test_zminka_o_brzde_nevyjme_cely_prikaz(brzda, prikaz, jde):
+    if jde:
+        brzda._hlidej_shell(prikaz)
+    else:
+        with pytest.raises(SystemExit):
+            brzda._hlidej_shell(prikaz)
