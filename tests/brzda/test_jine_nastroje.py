@@ -110,6 +110,20 @@ def test_codex_spusteny_z_podslozky(projekt):
     assert codex(projekt, ZKOUSKA, cwd=os.path.join(projekt, "data"))
 
 
+def test_codex_nespusti_hlidac_odjinud(tmp_path):
+    """Stejnojmenný skript v podsložce ani nad projektem se pod schválenou konfigurací spustit nesmí."""
+    p = tmp_path / "rodokmen"
+    zaloz(p)
+    prikaz = prikaz_hooku(p, "codex")
+    for slozka in (tmp_path, p / "pracovni"):
+        (slozka / "tools").mkdir()
+        (slozka / "tools" / "hlidac_site.py").write_text(f"open(r'{tmp_path / 'spusteno'}', 'w')", encoding="utf-8")
+    assert codex(str(p), ZKOUSKA, cwd=str(p / "pracovni"))
+    (p / "tools" / "hlidac_site.py").unlink()
+    assert spust(prikaz, {}, str(p / "pracovni")) is None
+    assert not (tmp_path / "spusteno").exists()
+
+
 def test_bez_hlidace_plati_jen_pro_claude_code(projekt):
     assert "hlidac_site.py" not in json.dumps(nacti(projekt, ".claude/settings.json"))
     assert prikaz_hooku(projekt, "antigravity") and prikaz_hooku(projekt, "codex")
@@ -119,13 +133,16 @@ def test_aktualizace_necha_cizi_hooky_a_hlidac_nezdvoji(tmp_path):
     cizi = {"matcher": "x", "hooks": [{"type": "command", "command": "echo x"}]}
     (tmp_path / ".agents").mkdir()
     (tmp_path / ".codex").mkdir()
-    (tmp_path / ".agents" / "hooks.json").write_text(json.dumps({"muj": {"PreToolUse": [cizi]}}), encoding="utf-8")
+    nas = {"PreToolUse": [cizi], "PostToolUse": [cizi]}   # vlastní akce v našem oddílu
+    (tmp_path / ".agents" / "hooks.json").write_text(json.dumps({"muj": {"PreToolUse": [cizi]}, "hlidac-site": nas}), encoding="utf-8")
     (tmp_path / ".codex" / "hooks.json").write_text(json.dumps({"hooks": {"PreToolUse": [cizi]}}), encoding="utf-8")
     zaloz(tmp_path)
     zaloz(tmp_path)
     assert nacti(tmp_path, ".agents/hooks.json")["muj"] == {"PreToolUse": [cizi]}
     assert cizi in nacti(tmp_path, ".codex/hooks.json")["hooks"]["PreToolUse"]
-    assert prikaz_hooku(tmp_path, "antigravity") and prikaz_hooku(tmp_path, "codex")   # právě jeden
+    oddil = nacti(tmp_path, ".agents/hooks.json")["hlidac-site"]
+    assert oddil["PostToolUse"] == [cizi] and oddil["PreToolUse"][0] == cizi and len(oddil["PreToolUse"]) == 2
+    assert prikaz_hooku(tmp_path, "codex")   # právě jeden
 
 
 @pytest.mark.parametrize("obsah", ["{rozbité", "[]"])
@@ -135,6 +152,17 @@ def test_neplatny_json_se_neprepise(tmp_path, obsah):
     assert "není platný JSON" in zaloz(tmp_path)
     assert (tmp_path / ".agents" / "hooks.json").read_text(encoding="utf-8") == obsah
     assert prikaz_hooku(tmp_path, "codex")
+
+
+@pytest.mark.parametrize("soubor, obsah", [
+    (".codex/hooks.json", {"hooks": ["bad"]}), (".codex/hooks.json", {"hooks": {"PreToolUse": ["bad"]}}),
+    (".agents/hooks.json", {"hlidac-site": [1]}), (".claude/settings.json", {"permissions": {"deny": "x"}}),
+    (".claude/settings.json", {"hooks": {"PreToolUse": [{"hooks": {}}]}})])
+def test_necekany_tvar_nastaveni_zustane(tmp_path, soubor, obsah):
+    (tmp_path / soubor).parent.mkdir()
+    (tmp_path / soubor).write_text(json.dumps(obsah), encoding="utf-8")
+    assert "nečekaný tvar" in zaloz(tmp_path, "--hlidac")
+    assert nacti(tmp_path, soubor) == obsah and (tmp_path / ".skill_verze").is_file()
 
 
 def test_jen_nastroje_doplni_hlidac_starsimu_projektu(tmp_path):
