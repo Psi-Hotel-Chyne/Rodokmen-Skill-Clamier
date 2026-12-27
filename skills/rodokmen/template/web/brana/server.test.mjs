@@ -76,9 +76,9 @@ test('own server: Doplnit lands in the folder, outlives a restart and npm run do
   assert.equal((await send({ cookie: c, origin: 'https://rodokmen.example' })).status, 303);
 
   const again = await new Schranka(w.inbox.folder).open();
-  assert.equal((await again.list({ prefix: 'cek:' })).keys[0].metadata.tyka_se, 'Petr');
+  assert.ok(!JSON.stringify((await again.list({ prefix: 'cek:' })).keys[0].metadata).includes('Petr'));   // the list shows nothing the sender typed
   const waiting = await (await w.go('/doplnit/cekaji.json', { headers: { cookie: c } })).json();
-  assert.deepEqual([waiting.length, waiting[0].tyka_se, waiting[0].soubory], [1, 'Petr', 1]);
+  assert.deepEqual([waiting.length, waiting[0].tyka_se, waiting[0].zaznam, waiting[0].soubory], [1, undefined, false, 1]);
 
   const script = fileURLToPath(new URL('../scripts/doplneni.mjs', import.meta.url));
   const run = (...a) => spawnSync(process.execPath, [script, '--schranka', w.inbox.folder, '--kam', join(w.dir, 'dokumenty'), ...a], { encoding: 'utf8' });

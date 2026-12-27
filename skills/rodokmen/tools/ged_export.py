@@ -35,7 +35,7 @@ Kdo nemá úmrtí ve faktech, ale zemřel podle `y` nebo se narodil před víc n
 MyHeritage ukázal jako žijícího). Povolání (OCCU) je jen řemeslo v 1. pádě, celý fakt je u něj jako poznámka.
 Na konci vypíše souhrn: co v exportu je, co vynechal a co se nepodařilo převést.
 """
-import calendar, datetime, json, os, re, shutil, sys, unicodedata, zipfile
+import calendar, datetime, hashlib, json, os, re, shutil, sys, unicodedata, zipfile
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data  # noqa: E402 – čte osoby.py jen jako data
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
@@ -530,8 +530,18 @@ def side_protected(n, now, t="", anchor_birth=None):
 # Kdo údaj řekl („údaj poskytl Ivo Nový“, „podle vnučky Evy“), bývá žijící příbuzný: text s jeho jménem ven nejde.
 _VELKE = r"[A-ZÁČĎÉĚÍĽŇÓŘŠŤÚŮÝŽ]\w+"
 _RIKA = (r"(?i:údaj\w*\s+(?:od|má|zná)|poskyt\w*|sděli\w*|dodal\w*|vyprávě\w*|vypráví|pamatuje|"
-         r"podle\s+(?:vyprávění|vzpomín\w+|paní|pana|vnu\w+|pravnu\w+|syna|dcery|neteře|synovce|sestřenice|bratrance|tety|strýce))")
+         r"(?:ví|vie|vím|viem|víme|vieme|slyšel\w*|počul\w*|dozvěděl\w*|dozvedel\w*)\s+(?:to\s+|se\s+|sa\s+)?od|"
+         r"povedal\w*|porozprával\w*|rozprával\w*|spomína|"
+         r"pod(?:le|ľa)\s+(?:vyprávění|rozprávania|vzpomín\w+|spomien\w+|paní|pani|pana|pána|vnu\w+|pravnu\w+|syna|dcery|dcéry|"
+         r"neteře|netere|synovce|synovca|sestřenice|sesternice|bratrance|bratranca|tety|strýce|strýka))")
 KDO_RIKA = re.compile(rf"\b{_RIKA}\b[^.,;()]{{0,40}}?\b{_VELKE}|\b{_VELKE}\s+(?:\w+\s+)?(?i:poskyt|sděli|dodal|vyprávě|vypráví|pamatuje)")
+
+
+# Kdo zápis dnes četl, přepsal nebo našel: ve starém zápisu je to jediný, kdo ještě může žít.
+CTENAR = re.compile(r"(?i)\b(?:(?:pře|pre)?č[eí]t[al]\w*|(?:pře|o)psal\w*|(?:prep|op)ísal\w*|(?:pře|pre)lož\w*|ověř\w*|over(?:il|en)\w*|"
+                    r"naš[eli]\w*|nalez\w*|naskenoval\w*|(?:vy)?foti\w*|popsal\w*|poslal\w*)")
+DNES_ZIJE = re.compile(r"(?i)\b(?:dosud|stále|doteď|ešte|dodnes)\s+žij|\bžijíc|\bžijúc")
+NAROZEN = re.compile(r"(?:\*|\bnar\.|\b[Nn]aroz?en\w*)\s*(?:\d+\.\s*\d+\.\s*)?(\d{4})")
 
 
 def _slova(text):
@@ -542,11 +552,11 @@ def _slova(text):
 def _tvary(slovo):
     """Pády jména bez diakritiky: Ivo → iva, ivovi…, Karel → karla…, Nová → nove, novou. „Jana“ není tvar jména Jan a naopak."""
     r, k = slovo[:-1], slovo[-1]
-    konce = {"a": "a y e i u o ou ovi", "e": "e i u", "i": "i iho imu im", "y": "y eho emu ym em", "o": "o a ovi u em"}.get(k)
+    konce = {"a": "a y e i u o ou ovi ej", "e": "e i u", "i": "i iho imu im", "y": "y eho emu ym em", "o": "o a ovi u em om"}.get(k)
     if konce:
         return {r + x for x in konce.split()}
-    kmeny = {slovo} | ({slovo[:-2] + k} if slovo[-2:-1] == "e" else set())
-    return {z + x for z in kmeny for x in ("", "a", "e", "i", "u", "em", "ovi")} - (kmeny - {slovo})
+    kmeny = {slovo} | ({slovo[:-2] + k} if slovo[-2:-1] in ("e", "o") else set())   # Karel → Karla, slovensky Pavol → Pavla
+    return {z + x for z in kmeny for x in ("", "a", "e", "i", "u", "em", "om", "ovi")} - (kmeny - {slovo})
 
 
 def jmeno_v_textu(text, jmeno):
@@ -761,19 +771,48 @@ class Export:
             if not self.living and self.side_skryty(s):
                 self.stats["rec_protected"].update(r for r in s.get("r") or [] if r in self.recs)
         # jména lidí, kteří mohou žít; jmenuje-li se stejně i zemřelý předek, text s tím jménem nikoho neprozradí
+        bez_roku = lambda s: re.sub(r"\([^)]*\d[^)]*\)", "", s.get("n", ""))
         predci = {" ".join(_slova(self.P[k]["n"])) for k in self.everyone if not self.info[k]["protected"]}
+        predci |= {" ".join(_slova(bez_roku(s))) for s in self.SIDE if not self.side_skryty(s)}
         jmena = [self.P[k]["n"] for k in self.everyone if self.info[k]["protected"]] + [z.get("n", "") for z in self.ZIJICI]
-        jmena += [re.sub(r"\([^)]*\d[^)]*\)", "", s.get("n", "")) for s in self.SIDE if self.side_skryty(s)]
-        self.skryta_jmena = [] if self.living else [n for n in dict.fromkeys(jmena) if " ".join(_slova(n)) not in predci]
+        jmena += [bez_roku(s) for s in self.SIDE if self.side_skryty(s)]
+        jmena = [] if self.living else list(dict.fromkeys(jmena))
+        self.jmenovci = [n for n in jmena if " ".join(_slova(n)) in predci]
+        self.skryta_jmena = [n for n in jmena if n not in self.jmenovci]
 
-    def citlivy(self, text):
+    def jmenuje_ziveho(self, text, rok=None):
+        """Text jmenuje někoho, kdo může žít. U zápisu starého aspoň LIVING_BIRTH_YEARS (rok) jsou jména v něm dobová,
+        hlídá se jen ten, kdo ho četl. Jméno, které měl i zemřelý předek, vadí jen s doplňkem „dosud žije“ nebo novým rokem narození."""
+        if self.living or not text or rok and rok <= self.now - LIVING_BIRTH_YEARS and not CTENAR.search(text):
+            return False
+        if any(jmeno_v_textu(text, n) for n in self.skryta_jmena):
+            return True
+        dnesni = DNES_ZIJE.search(text) or any(int(r) > self.now - LIVING_BIRTH_YEARS for r in NAROZEN.findall(text))
+        return bool(dnesni) and any(jmeno_v_textu(text, n) for n in self.jmenovci)
+
+    def bez_jmen(self, text, nahrada="", rok=None):
+        return nahrada if self.jmenuje_ziveho(text, rok) else text
+
+    def nazev_zapisu(self, key):
+        """Název zápisu do exportu: u zápisu s chráněnou osobou a u názvu se jménem žijícího jen obecné slovo."""
+        return SKRYTY_NAZEV if self.skryty_zapis(key) else self.bez_jmen(self.recs[key].get("nazev", key), SKRYTY_NAZEV, self.rec_year(key))
+
+    def prepis_radky(self, text, rok):
+        """Přepis a překlad bez řádků, které jmenují žijícího (např. kdo zápis četl)."""
+        return "\n".join(r for r in (text or "").split("\n") if not self.jmenuje_ziveho(r, rok)).strip("\n")
+
+    def jmeno_souboru(self, key):
+        """Jméno obrázku v exportu; je-li v něm jméno žijícího, nahradí ho otisk (při dalším exportu vyjde stejný)."""
+        rok = self.rec_year(key) if key in self.recs else None
+        return self.bez_jmen(key, "obrazek_" + hashlib.sha256(key.encode("utf-8")).hexdigest()[:12], rok)
+
+    def citlivy(self, text, rok=None):
         """Volný text (poznámka, souhrn, popis fotky) říká, kdo údaj poskytl, nebo jmenuje někoho, kdo může žít."""
-        return not self.living and bool(text) and bool(
-            KDO_RIKA.search(text) or any(jmeno_v_textu(text, n) for n in self.skryta_jmena))
+        return not self.living and bool(text) and (bool(KDO_RIKA.search(text)) or self.jmenuje_ziveho(text, rok))
 
-    def verejny(self, text):
+    def verejny(self, text, rok=None):
         """Text do exportu, nebo prázdný, když je citlivý."""
-        if not self.citlivy(text):
+        if not self.citlivy(text, rok):
             return text
         self.stats["notes_skipped"] += 1
         return ""
@@ -849,7 +888,8 @@ class Export:
         if not os.path.isfile(src):
             self.missing.add(os.path.relpath(src, ROOT).replace(os.sep, "/"))
             return []
-        path = f"media/{sub}{key}.jpg"
+        soubor = self.jmeno_souboru(key)
+        path = f"media/{sub}{soubor}.jpg"
         self.media[path] = src
         file = os.path.join(self.file_base, *path.split("/")) if self.file_base else path
         out = [f"{level} OBJE", f"{level + 1} FILE {file}", f"{level + 2} FORM jpeg"]
@@ -869,7 +909,7 @@ class Export:
                 self.photo_rin += 2
                 parent, cut = self.photo_rin - 1, self.photo_rin
                 size = os.path.getsize(src)
-                cpath = f"media/{sub}{key}_osobni.jpg"
+                cpath = f"media/{sub}{soubor}_osobni.jpg"
                 self.media[cpath] = src
                 cfile = os.path.join(self.file_base, *cpath.split("/")) if self.file_base else cpath
                 out += [f"{level + 1} _PRIM_CUTOUT Y", f"{level + 1} _PHOTO_RIN MH:P{parent}",
@@ -888,15 +928,15 @@ class Export:
         z = self.recs[key]
         out = [f"{level} SOUR {self.sour_id(key)}"]
         hidden = self.skryty_zapis(key)
-        nazev = SKRYTY_NAZEV if hidden else z.get("nazev", key)
+        nazev, rok = self.nazev_zapisu(key), self.rec_year(key)
         out += gtext(level + 1, "PAGE", f"snímek {z['snimek']} – {nazev}" if z.get("snimek") not in (None, "") else nazev)
         date, ok = ged_date(z.get("datum", ""))
-        text = "" if hidden else self.verejny(z.get("shrnuti", ""))
+        text = "" if hidden else self.verejny(z.get("shrnuti", ""), rok)
         tr = {} if hidden else self.prepisy.get(key, {})
-        if tr.get("orig"):
-            text += ("\n\n" if text else "") + "Přepis:\n" + tr["orig"]
-        if tr.get("cs"):
-            text += ("\n\n" if text else "") + "Překlad:\n" + tr["cs"]
+        for nadpis, pole in (("Přepis", "orig"), ("Překlad", "cs")):
+            cast = self.prepis_radky(tr.get(pole), rok)
+            if cast:
+                text += ("\n\n" if text else "") + nadpis + ":\n" + cast
         if (date and ok) or text:
             out.append(f"{level + 1} DATA")
             if date and ok:
@@ -904,13 +944,13 @@ class Export:
             if text:
                 out += gtext(level + 2, "TEXT", text)
         if not hidden:
-            img = self.obje(level + 1, key, z.get("nazev", key))
+            img = self.obje(level + 1, key, nazev)
             if img and self._cited is not None:
                 self._cited.append(key)
             out += img
             if self.full_res and not self.prefer_full and os.path.isfile(os.path.join(ZDROJE, key + ".jpg")):
-                out += self.obje(level + 1, key, z.get("nazev", key) + " (plné rozlišení)", ZDROJE, "plne/")
-        if z.get("odkaz") and not hidden:
+                out += self.obje(level + 1, key, nazev + " (plné rozlišení)", ZDROJE, "plne/")
+        if z.get("odkaz") and not hidden and not self.jmenuje_ziveho(z["odkaz"], rok):
             out += gtext(level + 1, "NOTE", "Odkaz na snímek: " + z["odkaz"])
         if note:
             out += gtext(level + 1, "NOTE", note)
@@ -931,18 +971,18 @@ class Export:
         out = [f"{level} {e['gtag']}"]
         if e["date"]:
             out.append(f"{level + 1} DATE {e['date']}")
-        if e["plac"]:
-            plac = e["plac"]
-            if self.cp_in_place and e["addr"]:   # MyHeritage adresu u události nezobrazí – číslo domu do místa
+        plac, addr = self.bez_jmen(e["plac"]), self.bez_jmen(e["addr"])
+        if plac:
+            if self.cp_in_place and addr:   # MyHeritage adresu u události nezobrazí – číslo domu do místa
                 obec, sep, rest = plac.partition(", ")
-                plac = f"{obec} {e['addr']}{sep}{rest}"
+                plac = f"{obec} {addr}{sep}{rest}"
             out += gtext(level + 1, "PLAC", plac)
             pl = e.get("place") or {}
             if "lat" in pl and "lon" in pl:
                 out += [f"{level + 2} MAP", f"{level + 3} LATI {coord(pl['lat'], 'N', 'S')}",
                         f"{level + 3} LONG {coord(pl['lon'], 'E', 'W')}"]
-        if e["addr"]:
-            out.append(f"{level + 1} ADDR {e['addr']}")
+        if addr:
+            out.append(f"{level + 1} ADDR {addr}")
         return out, recs
 
     def marriage_note(self, k, e):
@@ -1005,7 +1045,7 @@ class Export:
         for f in inf["free"]:
             m = re.match(r"provd\.\s+(\S+)", f)
             if m:
-                L += [f"1 NAME {given} /{m[1]}/", "2 TYPE married"]
+                L += [f"1 NAME {given} /{m[1].rstrip(',;')}/", "2 TYPE married"]
                 continue
             free_out.append(f)
         L.append(f"1 SEX {self.sex(k)}")
@@ -1020,7 +1060,7 @@ class Export:
                 else:   # příčina jen výslovně „příčina: …“; ostatní doplňky („58 let“, „(zápal plic)“) jsou poznámky
                     if not e["cause"]:
                         self.maybe_cause.append(f"{k} {p['n']}: „{e['raw']}“")
-                    if e["cause"]:
+                    if self.verejny(e["cause"]):
                         L += gtext(2, "CAUS", e["cause"])
                     if e["extra"]:
                         e["notes"].append(e["extra"])
@@ -1048,8 +1088,9 @@ class Export:
             text = "" if e.get("used") else self.marriage_note(k, e)
             if text:
                 L += gtext(1, "NOTE", text)
-        if st != "doc":
-            L += gtext(1, "NOTE", "Původ údajů: " + STATUS.get(st, st))
+        puvod = STATUS.get(st) or self.verejny(st)
+        if st != "doc" and puvod:
+            L += gtext(1, "NOTE", "Původ údajů: " + puvod)
         if p.get("note"):
             if inf["recent"]:
                 self.stats["notes_skipped"] += 1
@@ -1060,6 +1101,8 @@ class Export:
                 continue
             if not self.living and self.side_skryty(s):
                 self.stats["side_skipped"] += 1
+                continue
+            if not self.verejny(s.get("n", "")):
                 continue
             t = self.verejny(s.get("t") or "")
             L += gtext(1, "NOTE", "Příbuzný: " + s.get("n", "") + (" – " + t if t else ""))
@@ -1077,7 +1120,7 @@ class Export:
             own_marr = [r for f in self.fams if k in (f["h"], f["w"]) for r in f.get("mrecs", [])
                         if not (r in self.stats["rec_protected"] and not self.living)]
             for r in dict.fromkeys(cited + own_marr):
-                L += self.obje(1, r, self.recs[r].get("nazev", r))
+                L += self.obje(1, r, self.nazev_zapisu(r))
         L += self.portrait.get(k, [])
         L += self.doc_links.get(k, [])
         L += [f"1 FAMC {x}" for x in self.famc.get(k, [])] + [f"1 FAMS {x}" for x in self.fams_of.get(k, [])]
@@ -1130,7 +1173,8 @@ class Export:
             if not self.living and any(self.doc_protected(o) for o in d.get("osoby", [])):
                 self.stats["docs_skipped"] += 1
                 continue
-            popis = self.verejny(d.get("popis") or "") or ("Rodinná fotka nebo dokument" if d.get("popis") else "")
+            popis = self.verejny(d.get("popis") or "") or (
+                "Rodinná fotka nebo dokument" if d.get("popis") or self.jmenuje_ziveho(key) else "")
             if is_portrait(key):
                 if len(persons) != 1:
                     self.warn.append(f"portrét {key} musí mít právě jednu osobu – vynechán")
@@ -1153,19 +1197,19 @@ class Export:
                 key = sk[len("zapis:"):]
                 z = self.recs[key]
                 sv = self.svazky.get(z.get("svazek") or "")
-                title = SKRYTY_NAZEV if self.skryty_zapis(key) else z.get("nazev", key)
+                title = self.nazev_zapisu(key)
                 if sv:
-                    title += ", " + (sv.get("svazek") or z["svazek"])
+                    title += ", " + self.bez_jmen(sv.get("svazek") or z["svazek"], "soukromý pramen")
                     if z.get("snimek") not in (None, ""):
                         title += f", snímek {z['snimek']}"
                 L += gtext(1, "TITL", title)
                 if sv:
                     L += self.volume_lines(sv, repos)
                 if self.source_per_record and not (key in self.stats["rec_protected"] and not self.living):
-                    L += self.obje(1, key, z.get("nazev", key))
+                    L += self.obje(1, key, self.nazev_zapisu(key))
                 continue
             sv = self.svazky[sk]
-            L += gtext(1, "TITL", sv.get("svazek") or sk)
+            L += gtext(1, "TITL", self.bez_jmen(sv.get("svazek") or sk, "Soukromý pramen"))
             L += self.volume_lines(sv, repos)
         for name, rid in repos.items():
             L.append(f"0 {rid} REPO")
@@ -1176,13 +1220,13 @@ class Export:
         """Archiv (REPO, signatura) a popis svazku – u zdroje-svazku i u zdroje-zápisu."""
         L = []
         if sv.get("archiv"):
-            rid = repos.setdefault(sv["archiv"], f"@R{len(repos) + 1}@")
+            rid = repos.setdefault(self.bez_jmen(sv["archiv"], "Soukromý archiv"), f"@R{len(repos) + 1}@")
             L.append(f"1 REPO {rid}")
-            m = re.search(r"sign\.\s*([^,;]+)", sv.get("svazek", ""))
+            m = re.search(r"sign\.\s*([^,;]+)", self.bez_jmen(sv.get("svazek", "")))
             if m and m[1].strip(" .…"):
                 L.append(f"2 CALN {m[1].strip()}")
-        note = "; ".join(x for x in (sv.get("popis", ""), ("portál " + sv["portal"]) if sv.get("portal") else "",
-                                     ("odkaz: " + sv["url"]) if sv.get("url") else "") if x)
+        note = "; ".join(x for x in (self.verejny(sv.get("popis", "")), self.bez_jmen(("portál " + sv["portal"]) if sv.get("portal") else ""),
+                                     self.bez_jmen(("odkaz: " + sv["url"]) if sv.get("url") else "")) if x)
         if note:
             L += gtext(1, "NOTE", note)
         return L

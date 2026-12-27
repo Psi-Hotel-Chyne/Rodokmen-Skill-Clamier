@@ -582,6 +582,52 @@ def test_cizi_jmena_v_textech():
     shutil.rmtree(os.path.dirname(d), ignore_errors=True)
 
 
+VSUDE_JMENO = """P = {
+ 1: dict(n="Ivo Nový", y="* 1990", st="fam", f=["* 1990 Holice"], r=[]),
+ 2: dict(n="Petr Nový", y="1850–1910", st="popsala Ivana Vlnová", f=["* 1850 Holice Ivana Vlnová", "kovář", "provd. Nová, údaj od Ivany Vlnové",
+         "† 1910 Holice čp. 5 (příčina: mrtvice, ví Ivana Vlnová)"], r=["krest_1850", "ivana_vlnova_vypis", "svatba_1849"], note="V albumu s Martinom Kováčom."),
+ 4: dict(n="Vít Dávný", y="1800–1860", st="doc", f=["* 1800 Holice"], r=[], note="Vít Dávný * 1983 dosud žije."),
+ 8: dict(n="Jan Dávný", y="1770–1830", st="doc", f=["* 1770 Holice", "Na obálce je věnování od Pavla Kováča"], r=[], note="Otec to ví od paní Žofie."),
+ 16: dict(n="Josef Dávný", y="1740–1800", st="doc", f=["* 1740 Holice"], r=[], note="Podľa dcéry Zuzany Tŕňovej."),
+}
+SAME = {}
+SIDE = [dict(k=2, n="Karel Nový (1855–1900), podle Ivany Vlnové", t="bratr")]
+ZIJICI = [dict(id="a", n="Ivana Vlnová", rodice=[2, 3]), dict(id="b", n="Martin Kováč", rodice=[2, 3]), dict(id="c", n="Pavol Kováč", rodice=[2, 3]),
+          dict(id="d", n="Vít Dávný", rodice=[2, 3]), dict(id="e", n="Ota Starý", rodice=[2, 3])]
+"""
+
+
+def test_jmeno_v_zadnem_poli():
+    """Jméno žijícího vložené do každého volného pole není nikde v souboru ani ve jménech obrázků; dobová jména starého zápisu zůstanou."""
+    d = projekt(False)
+    open(os.path.join(d, "data", "osoby.py"), "w", encoding="utf-8").write(VSUDE_JMENO)
+    kdo = "Ivana Vlnová"
+    data = {
+        "zaznamy.json": [
+            dict(klic="krest_1850", svazek="s9", snimek=1, druh="N", datum="1850", nazev=f"Křest, četla {kdo}",
+                 shrnuti="Kmotr Ota Starý, kovář.", odkaz=f"https://example.invalid/#četla {kdo}"),
+            dict(klic="ivana_vlnova_vypis", svazek="s9", snimek=2, druh="O", nazev="Výpis"),
+            dict(klic="svatba_1849", svazek="s9", snimek=3, druh="O", datum="1849", nazev="Svatba, svědek Ota Starý")],
+        "prepisy.json": {"krest_1850": dict(orig=f"Křtěn Petr, kmotr Ota Starý.\nRukopis přepsala {kdo}.", cs=f"Pokřtěn Petr.\nČtení ověřila {kdo}.")},
+        "svazky.json": {"s9": dict(svazek=f"Sbírka, sign. {kdo}", archiv="Archiv Ivany Vlnové", popis=f"Nalezla {kdo}.", portal=kdo, url=f"https://example.invalid/{kdo}")},
+        "dokumenty.json": [dict(img="foto_ivana_vlnova", osoby=[2])]}
+    for jmeno, obsah in data.items():
+        json.dump(obsah, open(os.path.join(d, "data", jmeno), "w", encoding="utf-8"), ensure_ascii=False)
+    os.makedirs(os.path.join(d, "vyrezy"), exist_ok=True)
+    for klic in ("foto_ivana_vlnova", "krest_1850", "ivana_vlnova_vypis"):
+        open(os.path.join(d, "vyrezy", klic + ".jpg"), "wb").write(b"\xff\xd8\xff\xd9")
+    cil = os.path.join(d, "pracovni", "rodokmen.zip")
+    export(d, "--prepsat")
+    with zipfile.ZipFile(cil) as z:
+        ged, soubory = z.read("rodokmen.ged").decode("utf-8-sig"), z.namelist()
+    ven = [r for r in ged.splitlines() + soubory if re.search(r"(?i)vlnov|martin|pavla|žofi|zuzan|1983", r)]
+    ok("GEDCOM: jméno žijícího není v žádném poli ani ve jménu obrázku", not ven, ven)
+    ok("GEDCOM: obrázky zůstaly, jen pod jiným jménem", sum(s.startswith("media/") for s in soubory) == 3, soubory)
+    chybi = [x for x in ("Kmotr Ota Starý, kovář.", "kmotr Ota Starý.", "Pokřtěn Petr.", "Svatba, svědek Ota Starý", "1 OCCU kovář") if x not in ged]
+    ok("GEDCOM: dobová jména starého zápisu zůstala", not chybi, chybi)
+    shutil.rmtree(os.path.dirname(d), ignore_errors=True)
+
+
 def test_kotva_bez_jmena():
     """--rozdil: osoba, která ve stromu jméno nemá, ho u chráněného člověka nedostane z projektu."""
     ex = ge.Export()
@@ -829,6 +875,7 @@ if __name__ == "__main__":
     test_ochrana_bez_roku()
     test_linie_bez_roku()
     test_cizi_jmena_v_textech()
+    test_jmeno_v_zadnem_poli()
     test_kotva_bez_jmena()
     test_zijici_s_neurcitym_rokem()
     test_import_bez_argumentu()
