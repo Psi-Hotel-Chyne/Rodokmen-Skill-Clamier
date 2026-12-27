@@ -6,6 +6,30 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## Připravuje se
+
+Opravy podle dvou pečlivých hlášení. **Díky: Clamier (Psi-Hotel-Chyne)** za rozbor i za většinu kódu a testů (#10, #11).
+
+**Brzda proti zablokování archivem** (aktualizuj projekt)
+- Odmítnutí od archivu (429, 403, 503) už neujde ani u `curl` s vlastním `-w`. S `--stderr`, `-K` a `-w @soubor` by ho
+  brzda neviděla, proto je odmítne a napíše, co použít místo nich.
+- `curl -L` na web archivu nejde: přesměrování by přeskočilo pauzu i zákaz. Na GitHub a podobné weby funguje dál.
+- Knihovny `httpx`, `aiohttp` a další, které brzda neuhlídá, skript spuštěný přes brzdu nenačte. Použijte `requests` nebo
+  `urllib`.
+- Stopka platí i pro dotaz, který se zrovna připojuje. Když se soubor se stavem poškodí, dotazy stojí, místo aby se na
+  stopku zapomnělo.
+- Když nejde zamknout stav, nástroj to po půl minutě řekne a skončí. Dřív čekal donekonečna.
+- Hlídač sítě pozná i `/usr/bin/curl`, Python s mezerou v cestě a skript s mezerou v názvu. Hledání slova
+  `Invoke-WebRequest` v souborech už nezakazuje.
+
+**Aktualizace projektu**
+- Přerušená aktualizace (Ctrl+C, vypnutý počítač) nenechá upravený soubor prázdný ani napůl zapsaný. Stačí ji pustit znovu.
+- Vlastní hook ve stejné skupině s hlídačem sítě zůstane, v Claude Code i v Codexu.
+- Když nejde přečíst některá složka nebo soubor, aktualizace skončí dřív, než cokoli změní.
+- Do složky, která je odkazem mimo projekt, se nic nekopíruje a starý web se přes ni nevymění.
+- Nečekaný obsah `settings.json` nebo `hooks.json` nástroj ohlásí a soubor nechá, jak je.
+- Codex spustí hlídač jen z projektu, ve kterém je nastavený, ne stejnojmenný soubor odjinud.
+
 ## 1.13.0 – 27. 12. 2026
 
 **Doplnit: nový záznam** (aktualizuj projekt a web znovu nasaď)

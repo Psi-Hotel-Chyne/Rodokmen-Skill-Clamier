@@ -249,7 +249,7 @@ def test_vracene_hodiny_nezpusobi_rok_cekani(brzda, web, adresa, pauza):
 def test_vracene_hodiny_neprodlouzi_stopku(brzda):
     with pytest.raises(brzda.Zastaveno):
         brzda.zastav("archiv.cz", "HTTP 429")
-    brzda.cas[0] -= 12 * 3600
+    brzda.cas[0] -= 365 * 86400
     with pytest.raises(brzda.Zastaveno):
         brzda.pockej(WEB)
     assert brzda._nacti(brzda._cesta("archiv.cz"))["stop"] - brzda.cas[0] == pytest.approx(brzda.STOPKA)
@@ -340,3 +340,12 @@ def test_nehlidana_knihovna_je_jako_nenainstalovana(tmp_path, kod, vystup):
                        capture_output=True, encoding="utf-8", env={**os.environ, "SLUSNE_STAV": str(tmp_path)})
     assert r.stdout.strip() == vystup and (r.returncode == 0) == bool(vystup)
     assert vystup or "brzda neuhlídá" in r.stderr
+
+
+def test_kratce_spatne_hodiny_stopku_nesmazou(brzda):
+    with pytest.raises(brzda.Zastaveno):
+        brzda.zastav("archiv.cz", "HTTP 429")
+    for posun in (-3600, 3660):   # hodiny o hodinu zpět, pak srovnané: stopka z devíti hodin pořád platí
+        brzda.cas[0] += posun
+        with pytest.raises(brzda.Zastaveno):
+            brzda.pockej(WEB)

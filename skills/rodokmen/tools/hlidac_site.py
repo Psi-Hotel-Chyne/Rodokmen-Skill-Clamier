@@ -95,7 +95,7 @@ RETEZEC = re.compile(r'(?<![^\s;&|()])#[^\n]*|\\.|"(?:[^"\\]|\\.)*"|\'[^\']*\'',
 RETEZEC_PS = re.compile(r'<#.*?#>|(?<![^\s;&|(){}])#[^\n]*|`.|@"[^\S\n]*\n.*?\n"@|@\'[^\S\n]*\n.*?\n\'@'
                         r'|"(?:[^"`]|`.|"")*"|\'(?:[^\']|\'\')*\'', re.S)   # PowerShell: „\\“ nic neuvozuje, „`“ ano
 _PARAMETRY = r"(?:\s+-(?!Arg)\w+(?:\s+[^\s\"'-][^\s\"']*)?)*"   # „-NoProfile -ExecutionPolicy Bypass“
-SPUSTI_RETEZEC = re.compile(r"(?:-l?c|-Command|\bcmd(?:\.exe)?\s+/c|\beval|\biex|\bInvoke-Expression|\bNew-Object(?:\s+-TypeName)?"
+SPUSTI_RETEZEC = re.compile(r"(?:-l?c|-Command|\bcmd(?:\.exe)?\s+/c|\beval|\biex(?:\s*\()?|\bInvoke-Expression(?:\s*\()?|\bNew-Object(?:\s+-TypeName)?"
                             r"|\b(?:Start-Process|saps|start|(?:powershell|pwsh)(?:\.exe)?)" + _PARAMETRY + r")\s*$", re.I)
 MISTO_PRIKAZU = re.compile(CMD + "$", re.I)
 PRED = 600   # kolik znaků před textem stačí k rozhodnutí; hledat od začátku by u dlouhého příkazu trvalo desítky sekund

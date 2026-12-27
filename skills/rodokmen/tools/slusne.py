@@ -356,7 +356,9 @@ def _stav_webu(skupina, path):
         _ohlas(skupina, {}, _hlaska_poskozeni(skupina, path, e))
         raise Zastaveno(KOD) from None
     ted, vznik = time.time(), max(st.get("odmitnuti") or [0])
-    if st.get("stop", 0) > ted and vznik > ted:   # hodiny počítače se vrátily: stopka nemá trvat déle, než byla uložená
+    # Hodiny se vrátily o víc než den: stopka nemá trvat měsíce. O méně ne – hodiny mohly jít špatně jen chvíli a zkrácená
+    # stopka by po jejich srovnání zmizela.
+    if st.get("stop", 0) > ted and vznik - ted > OKNO:
         st.update(stop=st["stop"] - (vznik - ted), odmitnuti=[t - (vznik - ted) for t in st["odmitnuti"]])
         _uloz(path, st, jiste=True)
     if st.get("stop", 0) > ted:
@@ -897,10 +899,11 @@ _CURL_HODNOTA = {"--url", "--output", "--header", "--user-agent", "--data", "--d
                  "--key-type", "--pass", "--pinnedpubkey", "--crlfile", "--dns-servers", "--doh-url", "--unix-socket", "--rate",
                  "--local-port", "--keepalive-time", "--parallel-max", "--trace-config", "--variable"}
 _CURL_KRATKE = set("oHAdeuxwbcXTFmrKCDEYyzPQtU")
+_CURL_L = re.compile(r"-L$|--loc(?!al)|--fol")
 _CURL_NE = (   # přepínače (i zkrácené, curl je bere), se kterými brzda neví, kam nebo kolikrát dotaz jde
     (re.compile(r"-K$|--conf"), "-K / --config nejde, adresu v souboru brzda nevidí. Napiš ji přímo do příkazu."),
     (re.compile(r"--std"), "--stderr nejde, brzda by nepoznala odmítnutí (403, 429, 503). Hlášky curl ulož přesměrováním: 2> soubor."),
-    (re.compile(r"-L$|--loc(?!al)|--fol"),
+    (_CURL_L,
      "-L / --location nejde: přesměrování by šlo bez pauzy a třeba na web, který skripty nepovoluje. Cíl ukáže "
      f"curl -s -o {os.devnull} -w \"%{{redirect_url}}\" <adresa>, pak zavolej curl znovu s ním."))
 _HOLY_HOST = re.compile(r"(?i)^[a-z0-9-]+(\.[a-z0-9-]+)+\.?(:\d+)?([/?#].*)?$")   # www.mza.cz/… bez https://
@@ -951,11 +954,12 @@ def _curl(args):
     real, verze = _najdi_curl()
     polozky = _curl_prepinace(args)
     prepinace = [a for a, hodnota in polozky if not hodnota]
+    urls = _curl_adresy(polozky)
+    volny = bool(urls) and not any(_skupina(urlsplit(u).hostname)[0] for u in urls)
     for vzor, hlaska in _CURL_NE:
-        if any(vzor.match(a) for a in prepinace):
+        if any(vzor.match(a) for a in prepinace) and not (volny and vzor is _CURL_L):   # GitHub apod. přesměrovává běžně
             print("slusne: " + hlaska, file=sys.stderr)
             return 2
-    urls = _curl_adresy(polozky)
     if len(urls) > 1:   # curl by je poslal hned za sebou, brzda by nestihla čekat ani zastavit
         print("slusne: jeden curl = jedna adresa. Víc snímků stahuj postupně (každý zvlášť přes brzdu).", file=sys.stderr)
         return 2
@@ -1185,6 +1189,9 @@ def main(argv):
         print("slusne: wget brzda neumí, použij curl -o soubor adresa.", file=sys.stderr)
         return 2
     if cmd == "--python":   # náhradní python v PATH skriptu z _bash: „python3 --version“ projde beze změny
+        volby, zbytek = _python_volby(rest)
+        if not zbytek and not sys.stdin.isatty() and not any(re.match(r"-[a-zA-Z]*[Vh?]|--", str(a)) for a in volby):
+            rest = [*rest, "-"]   # „python3 <<EOF“: kód ze vstupu i bez pomlčky
         return _bez_prepisu(subprocess.run, _prepis([sys.executable, *rest])).returncode
     if cmd in ("bash", "sh"):
         return _bash(rest)

