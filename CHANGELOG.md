@@ -12,8 +12,15 @@ Oprava soukromí v exportu do GEDCOM. Formát dat se nemění. Aktualizuj projek
 
 **Opravy**
 - GEDCOM: předek, u kterého ani v linii k výchozí osobě není žádný rok, se do 4. generace (praprarodiče) vyveze jen jako
-  „Žijící osoba“ a jeho sourozenci bez data se vynechají. Dřív to platilo jen do prarodičů. Stačí jeden sňatek nebo zápis
-  s dost starým rokem u něj nebo u jeho potomka v linii a vyveze se celý.
+  „Žijící osoba“ a jeho sourozenci bez data se vynechají. Dřív to platilo jen do prarodičů. Celý se vyveze, když jeho stáří
+  doloží sňatek (i zapsaný jen u partnera) nebo datum zápisu; „po 1905“ ani rok v názvu souboru nestačí.
+- GEDCOM: rodič nejstaršího známého potomka se počítá jako o 15 let starší, ne o 20. Matka, která měla dítě v patnácti,
+  tak zůstane skrytá, dokud může žít.
+- GEDCOM: zápis, ve kterém je i člověk, který může žít (i příbuzný ze `SIDE`), jde ven jen jako „Zápis“ se svazkem, snímkem
+  a datem. Dřív jméno zůstalo v názvu zápisu, v odkazu, a u příbuzného i v textu a na obrázku.
+- GEDCOM: u sňatku bez data se neznámý partner nevypíše, dokud nic nedokládá, že už nežije.
+- Rozdílový export: osoba, která ve stromu nemá jméno, ho už nedostane z projektu, když může žít. Přehled `_zmeny.md` je
+  označený jako soukromý.
 
 ## 2.0.6 – 27. 12. 2026
 
