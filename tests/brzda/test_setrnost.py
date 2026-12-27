@@ -25,8 +25,8 @@ def brzda(tmp_path, monkeypatch):
         slusne.cas[0] += s
     monkeypatch.setattr(slusne.time, "time", lambda: slusne.cas[0])
     monkeypatch.setattr(slusne.time, "sleep", spi)
-    slusne.skutecne_hodiny = slusne._hodiny   # umělé hodiny běží s umělým časem; vrácené zpět vypadají jako po restartu
-    monkeypatch.setattr(slusne, "_hodiny", lambda: ["zkouška", 1e6 + slusne.cas[0] - RANO, slusne.cas[0]])
+    slusne.skutecny_beh = slusne._beh   # umělé sekundy od spuštění běží s umělým časem
+    monkeypatch.setattr(slusne, "_beh", lambda: ("zkouška", 1e6 + slusne.cas[0] - RANO))
     return slusne
 
 
@@ -257,49 +257,61 @@ def test_vracene_hodiny_neprodlouzi_stopku(brzda):
     assert brzda._nacti(brzda._cesta("archiv.cz"))["stop"] - brzda.cas[0] == pytest.approx(brzda.STOPKA)
 
 
-@pytest.mark.parametrize("posun", [86400, 7 * 3600, -12 * 3600])
-def test_posunute_hodiny_nezmeni_delku_stopky(brzda, monkeypatch, posun):
-    """Mutace: _nacti bez _srovnej_hodiny; bez start == z[0]; posun s opačným znaménkem."""
-    bezi, start = [100.0], ["a"]
-    monkeypatch.setattr(brzda, "_hodiny", lambda: [start[0], bezi[0], brzda.cas[0]])
+def stopka_a_skok(brzda, monkeypatch, posun, start="a", uplynulo=600, **zmena):
+    """Stopka na půl hodiny; za `uplynulo` sekund, během kterých se hodiny posunou o `posun`, se na web smí? A do kdy ne."""
+    monkeypatch.setattr(brzda, "_beh", lambda: ("a", 1000.0))
     with pytest.raises(brzda.Zastaveno):
         brzda.zastav("archiv.cz", "HTTP 429")
-    bezi[0], brzda.cas[0] = 100 + 600, RANO + 600 + posun
-    with pytest.raises(brzda.Zastaveno):
+    zapis_stav(brzda, {**brzda._nacti(brzda._cesta("archiv.cz")), **zmena})
+    monkeypatch.setattr(brzda, "_beh", lambda: (start, 1000.0 + uplynulo))
+    brzda.cas[0] += uplynulo + posun
+    zbyva = max(0, brzda._konec(brzda._nacti(brzda._cesta("archiv.cz"))) - brzda.cas[0])
+    try:
         brzda.pockej(WEB)
-    st = brzda._nacti(brzda._cesta("archiv.cz"))
-    assert st["stop"] - brzda.cas[0] == pytest.approx(1200) and st["odmitnuti"] == [pytest.approx(RANO + posun)]
-    bezi[0], brzda.cas[0] = bezi[0] + 1201, brzda.cas[0] + 1201
-    brzda.pockej(WEB)   # po půlhodině je volno
+        return True, zbyva
+    except brzda.Zastaveno:
+        return False, zbyva
 
 
-def test_po_restartu_plati_cas_stopky(brzda, monkeypatch):
-    monkeypatch.setattr(brzda, "_hodiny", lambda: ["a", 100.0, brzda.cas[0]])
+@pytest.mark.parametrize("posun, uplynulo, smi, zbyva", [
+    (3600, 600, False, 1200), (30 * 86400, 1799, False, 1), (86400, 1801, True, 0), (0, 600, False, 1200), (0, 1801, True, 0)])
+def test_hodiny_posunute_dopredu_stopku_nezkrati(brzda, monkeypatch, capsys, posun, uplynulo, smi, zbyva):
+    """Mutace: _konec bez max(…); zastav bez záznamu hodin; stav čte jen st["stop"]."""
+    assert stopka_a_skok(brzda, monkeypatch, posun, uplynulo=uplynulo) == (smi, pytest.approx(zbyva))
+    capsys.readouterr()
+    brzda.main(["stav"])
+    assert ("ZASTAVENO archiv.cz" in capsys.readouterr().out) != smi
+
+
+def test_odmitnuti_behem_podrzene_stopky_neni_nove(brzda, monkeypatch):
+    """Mutace: zastav počítá nove jen z času."""
+    stopka_a_skok(brzda, monkeypatch, 3600)
     with pytest.raises(brzda.Zastaveno):
-        brzda.zastav("archiv.cz", "HTTP 429")
-    monkeypatch.setattr(brzda, "_hodiny", lambda: ["b", 900.0, brzda.cas[0]])
-    brzda.cas[0] += 86400
-    brzda.pockej(WEB)
+        brzda.zastav("archiv.cz", "HTTP 429", pauza=7200)
+    st = brzda._nacti(brzda._cesta("archiv.cz"))
+    assert st["poradi"] == 1 and brzda._konec(st) == pytest.approx(brzda.cas[0] + 7200)
 
 
 @pytest.mark.parametrize("zmena", [
-    {"hodiny": ["a", 100, 1e20, RANO + 1800]}, {"hodiny": ["a", 10 ** 400, RANO, RANO + 1800]}, {"hodiny": ["a", "x", RANO, 0]},
-    {"stop": RANO + 7200}])   # poslední: novou stopku zapsala starší verze brzdy a záznam hodin nechala
-def test_zaznam_hodin_ktery_nesedi_se_nepouzije(brzda, monkeypatch, zmena):
-    """Mutace: bez z[3] == stop; bez meze 400 dní."""
-    monkeypatch.setattr(brzda, "_hodiny", lambda: ["a", 100.0, brzda.cas[0]])
-    with pytest.raises(brzda.Zastaveno):
-        brzda.zastav("archiv.cz", "HTTP 429")
-    st = brzda._nacti(brzda._cesta("archiv.cz")) | zmena
-    zapis_stav(brzda, st)
-    brzda.cas[0] += 600   # hodiny se posunuly, sekundy od spuštění ne
-    assert brzda._nacti(brzda._cesta("archiv.cz"))["stop"] == st["stop"]
-    with pytest.raises(brzda.Zastaveno):
-        brzda.pockej(WEB)
+    {"start": "po restartu"}, {"hodiny": ["a", 1000, 1e20, RANO + 1800]}, {"hodiny": None},
+    {"hodiny": ["a", 10 ** 400, 1800, RANO + 1800]}, {"hodiny": ["a", -1, 1800, RANO + 1800]}, {"hodiny": ["a", 5000, 1800, RANO + 1800]}])
+def test_kde_zaznam_hodin_nesedi_plati_cas(brzda, monkeypatch, zmena):
+    """Stopku pak neuvolní dřív ani nepodrží déle. Mutace: bez meze 400 dní."""
+    assert stopka_a_skok(brzda, monkeypatch, 0, **zmena)[0] is False
+    start = brzda._beh()[0]
+    monkeypatch.setattr(brzda, "_beh", lambda: (start, 4600.0))
+    brzda.cas[0] = RANO + 3600
+    brzda.pockej(WEB)
+
+
+@pytest.mark.parametrize("zmena", [{"start": "po restartu", "posun": 86400}, {"stop": RANO + 300}, {"stop": 0}])
+def test_zaznam_hodin_jine_stopky_ji_nepodrzi(brzda, monkeypatch, zmena):
+    """Počítač se restartoval, nebo stopku zkrátila či zrušila starší verze brzdy. Mutace: bez start == z[0]; bez z[3] == stop."""
+    assert stopka_a_skok(brzda, monkeypatch, **{"posun": 0, **zmena}) == (True, 0)
 
 
 def test_bez_hodin_ktere_bezi_i_ve_spanku_plati_cas(brzda, monkeypatch):
-    """Mutace: _hodiny bez except OSError; místo CLOCK_BOOTTIME stačí CLOCK_MONOTONIC."""
+    """Mutace: _beh bez except OSError; místo CLOCK_BOOTTIME stačí CLOCK_MONOTONIC."""
     def nejde(*a):
         raise OSError(22, "Invalid argument")
     with monkeypatch.context() as m:
@@ -307,20 +319,20 @@ def test_bez_hodin_ktere_bezi_i_ve_spanku_plati_cas(brzda, monkeypatch):
         m.setattr(brzda.sys, "platform", "linux")
         m.setattr(brzda.time, "clock_gettime", nejde, raising=False)
         m.setattr(brzda.time, "CLOCK_BOOTTIME", 7, raising=False)
-        jadro_nedovoli = brzda.skutecne_hodiny()
+        jadro_nedovoli = brzda.skutecny_beh()
         m.setattr(brzda.time, "clock_gettime", lambda *a: 5.0)
         m.setattr(brzda.time, "CLOCK_MONOTONIC", 1, raising=False)
         m.delattr(brzda.time, "CLOCK_BOOTTIME")
-        bez_boottime = brzda.skutecne_hodiny()
-    assert jadro_nedovoli == bez_boottime == ("", 0, RANO)
+        bez_boottime = brzda.skutecny_beh()
+    assert jadro_nedovoli == bez_boottime == ("", 0)
 
 
-def test_skutecne_hodiny(brzda):
+def test_skutecne_spusteni_pocitace(brzda):
     """Značka spuštění drží i v jiném procesu, jinak by se posun nikdy nepoznal."""
-    kod = f"import sys; sys.path.insert(0, {TOOLS!r}); import slusne; print(*slusne._hodiny()[:2])"
+    kod = f"import sys; sys.path.insert(0, {TOOLS!r}); import slusne; print(*slusne._beh())"
     r = subprocess.run([sys.executable, "-I", "-c", kod], capture_output=True, text=True, timeout=60)
     start, bezi = r.stdout.split()
-    tady = brzda.skutecne_hodiny()
+    tady = brzda.skutecny_beh()
     assert start == tady[0] != "" and 0 <= tady[1] - float(bezi) < 60
 
 

@@ -149,7 +149,8 @@ def stopka(url):
         st = slusne._nacti(slusne._cesta(skupina)) if skupina else {}
     except slusne.StavPoskozen:
         st = {"stop": slusne._znacka_stopky(slusne._cesta(skupina))}
-    return slusne._cas(st["stop"]) if st.get("stop", 0) > time.time() else ""
+    konec = slusne._konec(st)
+    return slusne._cas(konec) if konec else ""
 
 
 STYL = """body{margin:0 auto;max-width:46rem;padding:2rem 1.25rem 4rem;background:#F6F2E9;color:#1D1A17;font:17px/1.55 system-ui,"Segoe UI",sans-serif}

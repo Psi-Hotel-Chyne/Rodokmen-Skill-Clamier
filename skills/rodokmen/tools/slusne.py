@@ -283,39 +283,34 @@ def _start_systemu():
         return ""
 
 
-def _hodiny():
-    """(spuštění počítače, sekundy od něj, čas). Sekundy musí běžet i ve spánku; kde to nejde zaručit, je spuštění ""
-    a platí jen čas."""
-    ted = time.time()
+def _beh():
+    """(spuštění počítače, sekundy od něj). Sekundy musí běžet i ve spánku; kde to nejde zaručit, vrátí ("", 0)."""
+    start = _start_systemu()
     try:
         if os.name == "nt":
-            return _start_systemu(), time.monotonic(), ted
+            return start, time.monotonic()
         zdroj = getattr(time, "CLOCK_MONOTONIC" if sys.platform == "darwin" else "CLOCK_BOOTTIME", None)
-        return ("", 0, ted) if zdroj is None else (_start_systemu(), time.clock_gettime(zdroj), ted)
+        return ("", 0) if zdroj is None else (start, time.clock_gettime(zdroj))
     except OSError:
-        return "", 0, ted
+        return "", 0
 
 
-def _srovnej_hodiny(st):
-    """Posunuly se od zápisu stopky hodiny počítače? Přepočte stopku a odmítnutí na dnešní hodiny, aby stopka trvala stejně
-    dlouho. Po restartu to poznat nejde, pak platí čas ze souboru. Záznam patří ke stopce, se kterou vznikl: když ji
-    přepsala starší verze brzdy nebo nedává smysl, nepoužije se."""
-    z, stop = st.get("hodiny"), st.get("stop", 0)
-    if not (isinstance(z, list) and len(z) == 4 and z[0] and all(map(_cislo, z[1:])) and z[3] == stop
-            and 0 <= stop - z[2] <= 400 * 86400):   # nejdelší pauza je rok (_pauza_archivu)
-        return st
-    start, bezi, ted = _hodiny()
-    posun = (ted - z[2]) - (bezi - z[1])
-    if start == z[0] and bezi >= z[1] and abs(posun) > 60:   # menší rozdíl je běžné dorovnávání hodin
-        st.update(stop=stop + posun, odmitnuti=[t + posun for t in st.get("odmitnuti", [])],
-                  hodiny=[start, bezi, ted, stop + posun])
-    return st
+def _konec(st):
+    """Kdy stopka skončí, 0 = neběží. Posun hodin počítače dopředu by ji podle času ukončil dřív, proto ji drží i sekundy
+    od spuštění počítače: st["hodiny"] = [spuštění, sekundy při zápisu, délka, stop]. Můžou ji jen podržet, nejvýš po její
+    délku. Po restartu a u stopky zapsané starší verzí platí jen čas."""
+    stop, z, ted = st.get("stop", 0), st.get("hodiny"), time.time()
+    if isinstance(z, list) and len(z) == 4 and z[0] and all(map(_cislo, z[1:])) and z[3] == stop and z[2] <= 400 * 86400:
+        start, bezi = _beh()
+        if start == z[0] and bezi >= z[1]:
+            stop = max(stop, ted + z[2] - (bezi - z[1]))
+    return stop if stop > ted else 0
 
 
 def _nacti(path):
     """Stav z disku; chybějící soubor = {}, nečitelný nebo s nesmyslnými hodnotami = StavPoskozen."""
     if path.startswith("pamet:"):
-        return _srovnej_hodiny(dict(_pamet.get(path, {})))
+        return dict(_pamet.get(path, {}))
     for pokus in range(40):
         try:
             with open(path, encoding="utf-8") as f:
@@ -337,7 +332,7 @@ def _nacti(path):
     for k in ("odmitnuti", "casy"):
         if k in st and not (isinstance(st[k], list) and all(map(_cislo, st[k]))):
             raise StavPoskozen(f"{k} není seznam časů")
-    return _srovnej_hodiny(st)
+    return st
 
 
 def _znacka_stopky(path):
@@ -413,8 +408,8 @@ def _stav_webu(skupina, path, zapsat=True):
         st.update(stop=st["stop"] - (vznik - ted), odmitnuti=[t - (vznik - ted) for t in st["odmitnuti"]])
         if zapsat:
             _uloz(path, st, jiste=True)
-    if st.get("stop", 0) > ted:
-        _ohlas(skupina, st)
+    if konec := _konec(st):
+        _ohlas(skupina, {**st, "stop": konec})
         raise Zastaveno(KOD)
     return st
 
@@ -546,12 +541,14 @@ def zastav(host, duvod, pauza=0, den=False):
             st = _nacti(path)
         except StavPoskozen:   # co v souboru bylo, neví nikdo: platí aspoň konec stopky podle značky
             st = {"stop": _znacka_stopky(path)}
-        start, bezi, ted = _hodiny()
-        nove = st.get("stop", 0) <= ted   # už zastavený web = odpověď na souběžný dotaz, ne nové odmítnutí
+        ted, konec = time.time(), _konec(st)
+        nove = not konec   # už zastavený web = odpověď na souběžný dotaz, ne nové odmítnutí
         if nove:
             odm = [t for t in st.get("odmitnuti", []) if t > ted - OKNO] + [ted]
             st.update(stop=_konec_stopky(ted, 2 if den else len(odm)), duvod=duvod,
                       kdy=time.strftime("%Y-%m-%d %H:%M"), odmitnuti=odm, poradi=len(odm))
+        else:
+            st["stop"] = konec
         delsi = st["stop"] < ted + pauza
         if delsi:
             st.update(stop=ted + pauza, duvod=f"{duvod}, tak dlouhou pauzu žádá archiv")
@@ -559,7 +556,7 @@ def zastav(host, duvod, pauza=0, den=False):
             delsi = True
             st.update(stop=_konec_stopky(ted, 2), duvod=duvod)
         if nove or delsi:
-            st["hodiny"] = [start, bezi, ted, st["stop"]]
+            st["hodiny"] = [*_beh(), st["stop"] - ted, st["stop"]]
             _uloz(path, st, jiste=True)
             if not path.startswith("pamet:"):
                 open(path + ".stop", "w").close()
@@ -1151,9 +1148,9 @@ def _stav():
                 continue
             ted = time.time()
             odm = [t for t in st.get("odmitnuti", []) if t > ted - OKNO]
-            if st.get("stop", 0) > ted:
+            if konec := _konec(st):
                 nic = False
-                print(f"  ZASTAVENO {f[:-5]} do {_cas(st['stop'])} – {st.get('duvod', '')} (od {st.get('kdy', '?')}, "
+                print(f"  ZASTAVENO {f[:-5]} do {_cas(konec)} – {st.get('duvod', '')} (od {st.get('kdy', '?')}, "
                       f"{st.get('poradi', 1)}. odmítnutí za 24 h)")
             elif odm:
                 print(f"  {f[:-5]}: odmítnutí za 24 h {len(odm)} (poslední {_cas(odm[-1])}), po dalším je pro ten den konec")

@@ -10,8 +10,8 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
 
 Oprava brzdy. Formát dat se nemění. Aktualizuj projekt.
 
-- Brzda: když se hodiny počítače posunou dopředu, stopka archivu neskončí dřív, a když dozadu, nebude delší.
-  Její délka se měří od spuštění počítače, posun do minuty se zanedbá. Po restartu platí čas konce stopky jako dosud.
+- Brzda: když se hodiny počítače posunou dopředu, stopka archivu neskončí dřív. Drží ji i doba od spuštění počítače.
+  Po restartu platí čas konce stopky jako dosud.
 
 ## 2.0.8 – 27. 12. 2026
 
