@@ -4,7 +4,7 @@ Z kořene repozitáře:
   python3 -I tests/portafontium/test_amtsbuch.py skills/rodokmen/tools
 Na archiv nechodí: get() se nahradí uloženou stránkou (amtsbuch_kolinec_k05.html, stav 9. 12. 2026).
 """
-import contextlib, io, json, os, sys, tempfile
+import atexit, contextlib, io, json, os, shutil, sys, tempfile
 
 TOOLS = os.path.abspath(sys.argv[1])
 TU = os.path.dirname(os.path.abspath(__file__))
@@ -31,6 +31,7 @@ def fake_get(url, binary=False):
 
 pf.get = fake_get
 tmp = tempfile.mkdtemp()
+atexit.register(shutil.rmtree, tmp, ignore_errors=True)
 pf.CACHE = os.path.join(tmp, "cache")
 pf.ROOT = tmp
 os.makedirs(os.path.join(tmp, "data"))

@@ -9,7 +9,7 @@ Případy vznikly z testů hooku na Windows (PR #53). Stav 0.6.0 na Windows 11, 
 (zamítnutí v cp1250; `import json, urllib.request` v heredocu i ve skriptu, `bash -c "curl …"` a Monitor projdou);
 přes PowerShell 0 z 59 – příkaz hooku se nespustí (chybí &), skončí kódem 1 a pustí všechno.
 """
-import json, os, shutil, subprocess, sys, tempfile
+import atexit, json, os, shutil, subprocess, sys, tempfile
 
 SKILL = os.path.abspath(sys.argv[1])          # …/skills/rodokmen (tools/hlidac_site.py, tools/novy_projekt.py)
 sys.path.insert(0, os.path.join(SKILL, "tools"))
@@ -30,6 +30,7 @@ if os.name == "nt" and shutil.which("pwsh") and "args" not in HOOK:
     SHELLY["PowerShell"] = [shutil.which("pwsh"), "-NoProfile", "-Command", PRIKAZ]
 
 POM = tempfile.mkdtemp(prefix="test_hlidac_")
+atexit.register(shutil.rmtree, POM, ignore_errors=True)
 DAVKA = os.path.join(POM, "davka.py").replace("\\", "/")          # spouští nástroj s import slusne → pustit
 VLASTNI = os.path.join(POM, "vlastni_sit.py").replace("\\", "/")  # vlastní skript se sítí → zamítnout
 with open(DAVKA, "w", encoding="utf-8") as f:

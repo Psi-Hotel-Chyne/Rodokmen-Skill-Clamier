@@ -5,12 +5,20 @@ Z kořene repozitáře:
   (Windows: python -I -X utf8 tests/obeti/test_obeti.py)
 Nic nestahuje: odpovědi portálu jsou vepsané v testu, get() se nahradí. Stav souhlasu a brzdy je v dočasných složkách.
 """
-import contextlib, importlib.util, io, os, subprocess, sys, tempfile
+import atexit, contextlib, importlib.util, io, os, shutil, subprocess, sys, tempfile
+
+
+def docasna(prefix=None):
+    """Dočasná složka, po testu se smaže."""
+    d = tempfile.mkdtemp(prefix=prefix)
+    atexit.register(shutil.rmtree, d, ignore_errors=True)
+    return d
+
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TOOLS = os.path.join(REPO, "skills", "rodokmen", "tools")
-os.environ["SLUSNE_STAV"] = tempfile.mkdtemp(prefix="obeti_slusne_")
-os.environ["RODOKMEN_SDILENE"] = tempfile.mkdtemp(prefix="obeti_souhlas_")
+os.environ["SLUSNE_STAV"] = docasna(prefix="obeti_slusne_")
+os.environ["RODOKMEN_SDILENE"] = docasna(prefix="obeti_souhlas_")
 spec = importlib.util.spec_from_file_location("obeti", os.path.join(TOOLS, "obeti.py"))
 obeti = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(obeti)

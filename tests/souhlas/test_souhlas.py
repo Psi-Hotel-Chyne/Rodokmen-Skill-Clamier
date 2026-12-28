@@ -5,11 +5,19 @@ Z kořene repozitáře:
   (Windows: python -I -X utf8 tests/souhlas/test_souhlas.py)
 Nic nestahuje. Stav souhlasu se zapisuje do dočasné složky (RODOKMEN_SDILENE).
 """
-import contextlib, importlib.util, io, json, os, sys, tempfile, time
+import atexit, contextlib, importlib.util, io, json, os, shutil, sys, tempfile, time
+
+
+def docasna(prefix=None):
+    """Dočasná složka, po testu se smaže."""
+    d = tempfile.mkdtemp(prefix=prefix)
+    atexit.register(shutil.rmtree, d, ignore_errors=True)
+    return d
+
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TOOLS = os.path.join(REPO, "skills", "rodokmen", "tools")
-SDILENE = os.path.join(tempfile.mkdtemp(prefix="souhlas_"), "sdilene")
+SDILENE = os.path.join(docasna(prefix="souhlas_"), "sdilene")
 os.environ["RODOKMEN_SDILENE"] = SDILENE
 STAV = os.path.join(SDILENE, "souhlas")
 spec = importlib.util.spec_from_file_location("souhlas", os.path.join(TOOLS, "souhlas.py"))

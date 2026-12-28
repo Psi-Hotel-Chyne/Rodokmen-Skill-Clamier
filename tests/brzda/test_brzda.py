@@ -9,7 +9,7 @@ Komunikuje jen s lokálními servery; stav brzdy má každý test ve vlastní do
 Ověřeno na Windows 11 (Python 3.13, Git Bash, PowerShell 7) 2. 11. 2026; na macOS/Linuxu nezkoušeno
 (127.0.0.2 na macOS potřebuje alias na lo0).
 """
-import os, subprocess, sys, tempfile, threading, time
+import atexit, os, shutil, subprocess, sys, tempfile, threading, time
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 SL = os.path.abspath(sys.argv[1])
@@ -49,6 +49,7 @@ def server(adr):
 PA, PB = server("127.0.0.2"), server("127.0.0.3")
 A, B = f"http://127.0.0.2:{PA}", f"http://127.0.0.3:{PB}"
 tmp = tempfile.mkdtemp(prefix="slusne060_")
+atexit.register(shutil.rmtree, tmp, ignore_errors=True)
 
 
 def soubor(jmeno, text):

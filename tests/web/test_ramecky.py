@@ -6,7 +6,7 @@ rámečky jsou novější než kopie na webu, a po pádu kreslení se snímek ne
 Z kořene repozitáře:
   python3 -I tests/web/test_ramecky.py skills/rodokmen
 """
-import json, os, shutil, subprocess, sys, tempfile, time
+import atexit, json, os, shutil, subprocess, sys, tempfile, time
 
 SKILL = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "skills/rodokmen")
 KLIC = "ukazka_krest_jan_novak_1890"
@@ -38,6 +38,7 @@ def main():
     if not shutil.which("magick"):
         sys.exit("Test potřebuje ImageMagick 7 (magick).")
     tmp = tempfile.mkdtemp(prefix="ramecky-")
+    atexit.register(shutil.rmtree, tmp, ignore_errors=True)
     projekt = os.path.join(tmp, "p")
     r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(SKILL, "tools", "novy_projekt.py"), projekt, "--ukazka"],
                        capture_output=True, text=True)

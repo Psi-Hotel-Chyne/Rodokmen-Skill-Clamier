@@ -6,11 +6,19 @@ Z kořene repozitáře:
   (Windows: python -I -X utf8 tests/drobne/test_drobne.py)
 Nic nestahuje: brzda jen rezervuje sloty v dočasném stavu, kontrola běží v dočasném projektu.
 """
-import importlib.util, os, shutil, subprocess, sys, tempfile, threading, time
+import atexit, importlib.util, os, shutil, subprocess, sys, tempfile, threading, time
+
+
+def docasna(prefix=None):
+    """Dočasná složka, po testu se smaže."""
+    d = tempfile.mkdtemp(prefix=prefix)
+    atexit.register(shutil.rmtree, d, ignore_errors=True)
+    return d
+
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TOOLS = os.path.join(REPO, "skills", "rodokmen", "tools")
-os.environ["SLUSNE_STAV"] = tempfile.mkdtemp(prefix="drobne_slusne_")
+os.environ["SLUSNE_STAV"] = docasna(prefix="drobne_slusne_")
 vysledky = []
 
 
@@ -31,7 +39,7 @@ def ok(nazev, podminka, detail=""):
 
 
 # 1) roky: horní odhad úmrtí se neztratí, nejisté úmrtí má otazník – web i vějíř stejně
-vejir = tempfile.mkdtemp(prefix="drobne_vejir_")   # fan_chart.py při importu čte data/osoby.py
+vejir = docasna(prefix="drobne_vejir_")   # fan_chart.py při importu čte data/osoby.py
 os.makedirs(os.path.join(vejir, "data"))
 os.makedirs(os.path.join(vejir, "tools"))
 with open(os.path.join(vejir, "data", "osoby.py"), "w", encoding="utf-8") as f:
@@ -102,7 +110,7 @@ finally:
 ok("brzda: zápis stavu zopakuje obsazený soubor", sl._nacti(cesta) == {"a": 1} and len(pokusy) == 3, pokusy)
 
 # 3) kontrola: otázka bez stavu ani citlivé slovo v hypotéze a v deníku se nehlásí
-d = tempfile.mkdtemp(prefix="drobne_kontrola_")
+d = docasna(prefix="drobne_kontrola_")
 try:
     os.makedirs(os.path.join(d, "data"))
     os.makedirs(os.path.join(d, "tools"))

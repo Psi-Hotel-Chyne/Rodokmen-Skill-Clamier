@@ -2,13 +2,15 @@
 
     python3 -I tests/sdileni/test_sdileni.py
 """
-import json, os, sys, tempfile
+import atexit, json, os, shutil, sys, tempfile
 
 TOOLS = os.environ.get("SDILENI_TOOLS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "skills", "rodokmen", "tools")
 # slusne.py (brzda) bere z adresáře nástrojů skillu, je-li sdileni.py mimo něj: SKILL_TOOLS=…/skills/rodokmen/tools
 if os.environ.get("SKILL_TOOLS"):
     sys.path.insert(0, os.environ["SKILL_TOOLS"])
 projekt = tempfile.mkdtemp(prefix="sdileni_test_")
+atexit.register(shutil.rmtree, projekt, ignore_errors=True)
+atexit.register(os.chdir, os.getcwd())   # z aktuální složky ji Windows nesmažou
 os.chdir(projekt)
 os.makedirs("data")
 sys.path.insert(0, TOOLS)

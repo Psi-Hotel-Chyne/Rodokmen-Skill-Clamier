@@ -3,11 +3,19 @@
 Z kořene repozitáře:
   python3 -I tests/kramerius/test_kramerius.py skills/rodokmen
 """
-import contextlib, io, json, os, runpy, sys, tempfile, urllib.parse, urllib.request
+import atexit, contextlib, io, json, os, runpy, shutil, sys, tempfile, urllib.parse, urllib.request
+
+
+def docasna(prefix=None):
+    """Dočasná složka, po testu se smaže."""
+    d = tempfile.mkdtemp(prefix=prefix)
+    atexit.register(shutil.rmtree, d, ignore_errors=True)
+    return d
+
 
 SKILL = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "skills/rodokmen")
 NASTROJ = os.path.join(SKILL, "tools", "kramerius.py")
-os.environ["SLUSNE_STAV"] = tempfile.mkdtemp(prefix="kram_stav_")   # brzda nesmí sahat na skutečný stav
+os.environ["SLUSNE_STAV"] = docasna(prefix="kram_stav_")   # brzda nesmí sahat na skutečný stav
 V = []
 
 

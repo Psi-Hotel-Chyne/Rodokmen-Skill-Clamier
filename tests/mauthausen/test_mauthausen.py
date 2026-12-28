@@ -5,11 +5,19 @@ Z kořene repozitáře:
   (Windows: python -I -X utf8 tests/mauthausen/test_mauthausen.py)
 Nic nestahuje: odpovědi portálu jsou vepsané v testu, get() se nahradí.
 """
-import contextlib, importlib.util, io, os, sys, tempfile
+import atexit, contextlib, importlib.util, io, os, shutil, sys, tempfile
+
+
+def docasna(prefix=None):
+    """Dočasná složka, po testu se smaže."""
+    d = tempfile.mkdtemp(prefix=prefix)
+    atexit.register(shutil.rmtree, d, ignore_errors=True)
+    return d
+
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TOOLS = os.path.join(REPO, "skills", "rodokmen", "tools")
-os.environ["SLUSNE_STAV"] = tempfile.mkdtemp(prefix="mauthausen_slusne_")
+os.environ["SLUSNE_STAV"] = docasna(prefix="mauthausen_slusne_")
 spec = importlib.util.spec_from_file_location("mauthausen", os.path.join(TOOLS, "mauthausen.py"))
 mauthausen = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mauthausen)

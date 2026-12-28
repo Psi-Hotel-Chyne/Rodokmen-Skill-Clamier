@@ -6,10 +6,11 @@ stavový kód z FAKE_KOD. Stav brzdy je v dočasné složce (SLUSNE_STAV).
 
     python3 -I tests/brzda/test_curl.py skills/rodokmen/tools/slusne.py
 """
-import json, os, subprocess, sys, tempfile, time
+import atexit, json, os, shutil, subprocess, sys, tempfile, time
 
 SLUSNE = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "skills/rodokmen/tools/slusne.py")
 TMP = tempfile.mkdtemp(prefix="test_curl_")
+atexit.register(shutil.rmtree, TMP, ignore_errors=True)
 FAKE = os.path.join(TMP, "fakecurl.py")
 LOG = os.path.join(TMP, "log")
 with open(FAKE, "w", encoding="utf-8") as f:

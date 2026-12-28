@@ -5,14 +5,22 @@ Z kořene repozitáře:
   (Windows: python -I -X utf8 tests/cintoriny/test_cintoriny.py)
 Nic nestahuje: odpovědi portálu cintoriny.sk jsou vepsané v testu, get() se nahradí.
 """
-import importlib.util, os, sys, tempfile, unittest
+import atexit, importlib.util, os, shutil, sys, tempfile, unittest
 from contextlib import redirect_stdout
 from io import StringIO
 from unittest import mock
 
+
+def docasna(prefix=None):
+    """Dočasná složka, po testu se smaže."""
+    d = tempfile.mkdtemp(prefix=prefix)
+    atexit.register(shutil.rmtree, d, ignore_errors=True)
+    return d
+
+
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TOOLS = os.path.join(REPO, "skills", "rodokmen", "tools")
-os.environ.setdefault("SLUSNE_STAV", tempfile.mkdtemp(prefix="cintoriny_slusne_"))   # brzda při importu nesahá na skutečný stav
+os.environ.setdefault("SLUSNE_STAV", docasna(prefix="cintoriny_slusne_"))   # brzda při importu nesahá na skutečný stav
 sys.path.insert(0, TOOLS)
 spec = importlib.util.spec_from_file_location("cintoriny", os.path.join(TOOLS, "cintoriny.py"))
 cintoriny = importlib.util.module_from_spec(spec)

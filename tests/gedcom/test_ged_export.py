@@ -6,7 +6,15 @@ Z kořene repozitáře:
 Založí dočasné projekty přes novy_projekt.py (ukázka a malý umělý strom), spustí v nich export a výsledek načte
 zpět přes ged_import.read(). Nic nestahuje.
 """
-import hashlib, importlib.util, json, os, re, shutil, subprocess, sys, tempfile, zipfile
+import atexit, hashlib, importlib.util, json, os, re, shutil, subprocess, sys, tempfile, zipfile
+
+
+def docasna(prefix=None):
+    """Dočasná složka, po testu se smaže."""
+    d = tempfile.mkdtemp(prefix=prefix)
+    atexit.register(shutil.rmtree, d, ignore_errors=True)
+    return d
+
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TOOLS = os.path.join(REPO, "skills", "rodokmen", "tools")
@@ -30,7 +38,7 @@ def ok(nazev, podminka, detail=""):
 
 
 def projekt(ukazka):
-    d = os.path.join(tempfile.mkdtemp(prefix="gedcom_"), "projekt")
+    d = os.path.join(docasna(prefix="gedcom_"), "projekt")
     r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(TOOLS, "novy_projekt.py"), d]
                        + (["--ukazka"] if ukazka else []), capture_output=True, text=True, encoding="utf-8")
     assert r.returncode == 0, r.stderr
@@ -211,7 +219,7 @@ def test_vystup():
 def nacti_zip(path):
     z = zipfile.ZipFile(path)
     ged = z.read("rodokmen.ged").decode("utf-8")
-    tmp = os.path.join(tempfile.mkdtemp(prefix="gedcom_cteni_"), "r.ged")
+    tmp = os.path.join(docasna(prefix="gedcom_cteni_"), "r.ged")
     open(tmp, "w", encoding="utf-8", newline="\n").write(ged)
     return ged, gi.read(tmp), set(z.namelist())
 

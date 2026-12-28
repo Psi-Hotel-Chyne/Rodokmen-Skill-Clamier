@@ -5,11 +5,19 @@ Z kořene repozitáře:
   (Windows: python -I -X utf8 tests/mista/test_mista.py)
 Nic nestahuje: odpovědi Nominatimu jsou vepsané v testu, geocode() se nahradí. Kontrola běží v dočasném projektu.
 """
-import contextlib, importlib.util, io, json, os, shutil, subprocess, sys, tempfile
+import atexit, contextlib, importlib.util, io, json, os, shutil, subprocess, sys, tempfile
+
+
+def docasna(prefix=None):
+    """Dočasná složka, po testu se smaže."""
+    d = tempfile.mkdtemp(prefix=prefix)
+    atexit.register(shutil.rmtree, d, ignore_errors=True)
+    return d
+
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TOOLS = os.path.join(REPO, "skills", "rodokmen", "tools")
-os.environ.setdefault("SLUSNE_STAV", tempfile.mkdtemp(prefix="mista_slusne_"))   # brzda při importu nesahá na skutečný stav
+os.environ.setdefault("SLUSNE_STAV", docasna(prefix="mista_slusne_"))   # brzda při importu nesahá na skutečný stav
 spec = importlib.util.spec_from_file_location("mista", os.path.join(TOOLS, "mista.py"))
 mista = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mista)
@@ -32,7 +40,7 @@ def ok(nazev, podminka, detail=""):
 
 def spust_mista(cache, argv, odpovedi):
     """main() v dočasné složce; odpovedi = {dotaz: seznam výsledků Nominatimu (bez featuretype, se settlement)}."""
-    d = tempfile.mkdtemp(prefix="mista_")
+    d = docasna(prefix="mista_")
     out = os.path.join(d, "mista.json")
     json.dump(cache, open(out, "w", encoding="utf-8", newline="\n"), ensure_ascii=False)
     dotazy = []
@@ -177,7 +185,7 @@ for fakt, cekam in (("v Horních Počernicích", "Horních Počernicích"), ("z 
     ok(f"slova_obce: {fakt}", kontrola.slova_obce([fakt]) == [cekam], kontrola.slova_obce([fakt]))
 
 # kontrola.py: u osoby bez obce ukáže slova z faktů, která vypadají jako obec
-d = tempfile.mkdtemp(prefix="kontrola_")
+d = docasna(prefix="kontrola_")
 os.makedirs(os.path.join(d, "tools"))
 os.makedirs(os.path.join(d, "data"))
 shutil.copy(os.path.join(TOOLS, "kontrola.py"), os.path.join(d, "tools"))

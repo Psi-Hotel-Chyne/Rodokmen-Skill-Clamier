@@ -5,12 +5,20 @@ Z kořene repozitáře:
   (Windows: python -I -X utf8 tests/arolsen/test_arolsen.py)
 Nic nestahuje: API Arolsenu se nahradí simulací (post()). Stav souhlasu a brzdy je v dočasných složkách.
 """
-import contextlib, importlib.util, io, os, subprocess, sys, tempfile
+import atexit, contextlib, importlib.util, io, os, shutil, subprocess, sys, tempfile
+
+
+def docasna(prefix=None):
+    """Dočasná složka, po testu se smaže."""
+    d = tempfile.mkdtemp(prefix=prefix)
+    atexit.register(shutil.rmtree, d, ignore_errors=True)
+    return d
+
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TOOLS = os.path.join(REPO, "skills", "rodokmen", "tools")
-os.environ["SLUSNE_STAV"] = tempfile.mkdtemp(prefix="arolsen_slusne_")
-os.environ["RODOKMEN_SDILENE"] = tempfile.mkdtemp(prefix="arolsen_souhlas_")
+os.environ["SLUSNE_STAV"] = docasna(prefix="arolsen_slusne_")
+os.environ["RODOKMEN_SDILENE"] = docasna(prefix="arolsen_souhlas_")
 spec = importlib.util.spec_from_file_location("arolsen", os.path.join(TOOLS, "arolsen.py"))
 arolsen = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(arolsen)
@@ -104,7 +112,7 @@ arolsen.post = lambda m, d: [{"image": "https:\\\\evil.example/G/x.jpg", "title"
 err = io.StringIO()
 try:
     with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
-        arolsen.karta("1", os.path.join(tempfile.mkdtemp(), "x.jpg"))
+        arolsen.karta("1", os.path.join(docasna(), "x.jpg"))
     kod = None
 except SystemExit as e:
     kod = e.code
@@ -112,7 +120,7 @@ arolsen.post = puvodni
 ok("karta: obrázek z cizího serveru se nestáhne", kod and "Neočekávaný server" in str(kod), kod)
 
 # --- karta: výpadek archivu nesmí nástroj zaseknout ani zahodit stažené strany
-slozka = tempfile.mkdtemp()
+slozka = docasna()
 puvodni = arolsen.post, arolsen.obrazek
 arolsen.post = lambda m, d: [{"image": f"https://collections-server.arolsen-archives.org/{n}.jpg", "title": "t", "relatedLink": "x"} for n in range(4)]
 zadosti = []

@@ -5,12 +5,20 @@ Spuštění z kořene repozitáře:
   (Windows: python -I -X utf8 tests/pohrebiska/test_pohrebiska.py)
 Nic nestahuje: odpovědi portálů pohrebiska.sk a pohrebiskasr.sk jsou vepsané v testu (vymyšlené osoby), get() se nahradí.
 """
-import importlib.util, io, os, sys, tempfile, unittest
+import atexit, importlib.util, io, os, shutil, sys, tempfile, unittest
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
+
+def docasna(prefix=None):
+    """Dočasná složka, po testu se smaže."""
+    d = tempfile.mkdtemp(prefix=prefix)
+    atexit.register(shutil.rmtree, d, ignore_errors=True)
+    return d
+
+
 TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "skills", "rodokmen", "tools")
-os.environ.setdefault("SLUSNE_STAV", tempfile.mkdtemp(prefix="pohrebiska_slusne_"))   # brzda při importu nesahá na skutečný stav
+os.environ.setdefault("SLUSNE_STAV", docasna(prefix="pohrebiska_slusne_"))   # brzda při importu nesahá na skutečný stav
 sys.path.insert(0, TOOLS)
 spec = importlib.util.spec_from_file_location("pohrebiska", os.path.join(TOOLS, "pohrebiska.py"))
 pohrebiska = importlib.util.module_from_spec(spec)
@@ -130,7 +138,7 @@ class Pohrebiska(unittest.TestCase):
         self.assertIn("portál nemá", spust("hrob", "sk:53:9")[2])
 
     def test_foto(self):
-        cil = os.path.join(tempfile.mkdtemp(), "nova", "hrob.jpg")
+        cil = os.path.join(docasna(), "nova", "hrob.jpg")
         spust("hrob", "sr:1234", "--foto", cil)
         with open(cil, "rb") as f:
             self.assertEqual(f.read(), b"\xff\xd8foto")

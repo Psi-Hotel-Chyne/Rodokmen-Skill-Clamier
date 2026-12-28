@@ -5,11 +5,19 @@ Z kořene repozitáře:
   (Windows: python -I -X utf8 tests/brno/test_brno_encyklopedie.py)
 Nic nestahuje: odpovědi portálu jsou vepsané v testu, get() se nahradí.
 """
-import contextlib, importlib.util, io, json, os, sys, tempfile
+import atexit, contextlib, importlib.util, io, json, os, shutil, sys, tempfile
+
+
+def docasna(prefix=None):
+    """Dočasná složka, po testu se smaže."""
+    d = tempfile.mkdtemp(prefix=prefix)
+    atexit.register(shutil.rmtree, d, ignore_errors=True)
+    return d
+
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TOOLS = os.path.join(REPO, "skills", "rodokmen", "tools")
-os.environ.setdefault("SLUSNE_STAV", tempfile.mkdtemp(prefix="brno_slusne_"))   # brzda při importu nesahá na skutečný stav
+os.environ.setdefault("SLUSNE_STAV", docasna(prefix="brno_slusne_"))   # brzda při importu nesahá na skutečný stav
 spec = importlib.util.spec_from_file_location("brno_encyklopedie", os.path.join(TOOLS, "brno_encyklopedie.py"))
 brno = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(brno)
