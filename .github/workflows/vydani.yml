@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   testy:
-    uses: ./.github/workflows/test.yml
+    uses: ./.github/workflows/test.yml # zizmor: ignore[self-repository] actionlint zápis $/ ještě nezná
 
   vydani:
     needs: testy

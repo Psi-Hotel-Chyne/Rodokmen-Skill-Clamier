@@ -76,3 +76,15 @@ jobs:
           set -o pipefail
           npm test 2>&1 | tee vypis.txt || {
             grep -E -A14 '^ *not ok|✖' vypis.txt | cut -c1-300 | head -60 | awk '{printf "%s%%0A", $0} END {print ""}' | sed 's/^/::error::/'; exit 1; }
+
+  # Jedna povinná kontrola pro pravidla větve main: jména částí testů se mění s jejich seznamem.
+  hotovo:
+    name: hotovo
+    if: ${{ always() }}
+    needs: [nastroje, web]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - env:
+          VYSLEDKY: ${{ join(needs.*.result, ' ') }}
+        run: test "$VYSLEDKY" = "success success"

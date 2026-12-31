@@ -1,0 +1,21 @@
+# Dependabot. Holes in the packages of the family website come at once, in one pull request. Its ordinary updates are off: they
+# are raised by hand together with the website. The actions of the workflows are raised once a month, a version at least 7 days
+# old. Nothing merges by itself.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /skills/rodokmen/template/web
+    schedule: { interval: monthly, time: "05:00", timezone: Europe/Prague }
+    open-pull-requests-limit: 0
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: "Závislosti" }
+    groups:
+      security: { applies-to: security-updates, patterns: ["*"] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly, time: "05:00", timezone: Europe/Prague }
+    open-pull-requests-limit: 2
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: "Workflow" }
+    groups:
+      actions: { patterns: ["*"] }
