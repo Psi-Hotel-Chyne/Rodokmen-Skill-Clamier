@@ -74,5 +74,20 @@ jobs:
       - run: npm audit --audit-level=moderate
       # The signatures are read from the installed packages; no script of a package runs.
       # They are checked also when the audit above found a hole.
+      # npm adds its own signature some time after a package is published, and one place of the registry's CDN may keep the answer
+      # from before that for a year (npm/cli#10300). Only then everything is verified once more at registry.npmjs.com, which has no
+      # such cache, and only with keys npm knows from Sigstore. A signature missing there too, and any other fault, is red.
       - if: ${{ !cancelled() }}
-        run: npm ci --ignore-scripts --no-audit --no-fund && npm audit signatures
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          out="$RUNNER_TEMP/signatures.txt"
+          if npm audit signatures > "$out" 2>&1; then cat "$out"; exit 0; fi
+          cat "$out"
+          grep -q '^npm error code EMISSINGSIGNATUREKEY' "$out" || exit 1
+          curl -fsS --retry 3 -o "$RUNNER_TEMP/keys.json" https://registry.npmjs.com/-/npm/v1/keys
+          node -e '
+            const [offered, known] = process.argv.slice(1).map((file) => JSON.parse(require("fs").readFileSync(file, "utf8")).keys);
+            const trusted = known.map((key) => key.publicKey.rawBytes + (key.publicKey.validFor.end ?? ""));
+            if (!offered.every((key) => trusted.includes(key.key + (key.expires ?? "")))) throw new Error("a key Sigstore does not know");
+          ' "$RUNNER_TEMP/keys.json" "$(npm config get cache)/_tuf/tuf-repo-cdn.sigstore.dev/targets/registry.npmjs.org%2Fkeys.json"
+          npm audit signatures --registry=https://registry.npmjs.com/
