@@ -4,13 +4,14 @@
 // of the CDN of registry.npmjs.org may keep the answer from before that for a year. npm 10 then ends with EMISSINGSIGNATUREKEY,
 // though nothing is wrong with the package. registry.npmjs.com gives the same answers without that cache.
 //
-// So only an answer in which no attestation is signed with a key is replaced in npm's own cache, by the complete one, and the same
+// So only an answer with attestations none of which is signed with a key is replaced in npm's own cache, by the complete one, and the same
 // audit runs again: the same registry, the same manifests, the keys npm has from Sigstore. Nothing is taken on trust, npm verifies
 // the replaced answer like any other. An attestation missing at registry.npmjs.com too, and any other fault, stays red.
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 
 const bin = dirname(process.execPath);
 const npm = [process.argv[2], join(bin, 'node_modules/npm'), join(bin, '../lib/node_modules/npm')].find((folder) => folder && existsSync(join(folder, 'package.json')));
@@ -29,13 +30,13 @@ async function freshen(cache) {
     const path = key.match(STALE)?.[1];
     if (!path) continue;
     const old = read((await cacache.get(cache, key)).data);
-    if (signedWithKey(old)) continue;
+    if (!old.length || signedWithKey(old)) continue;
     const answer = await fetch(`https://registry.npmjs.com${path}`, { signal: AbortSignal.timeout(20_000) });
-    if (!answer.ok) throw new Error(`registry.npmjs.com${path}: HTTP ${answer.status}`);
-    const body = await answer.text();
-    const kinds = read(body).map((one) => one.predicateType);
-    if (!signedWithKey(read(body)) || !old.every((one) => kinds.includes(one.predicateType))) {
-      console.log(`INCOMPLETE at registry.npmjs.com too: ${path}`);
+    const body = answer.ok ? await answer.text() : '{"attestations":[]}';
+    const full = read(body);
+    // The complete answer has to hold all the stale one had, word for word.
+    if (!signedWithKey(full) || !old.every((one) => full.some((other) => isDeepStrictEqual(one, other)))) {
+      console.log(`NOT REPLACED, no complete answer at registry.npmjs.com (HTTP ${answer.status}): ${path}`);
       continue;
     }
     await cacache.put(cache, key, body, { metadata: entry.metadata });
