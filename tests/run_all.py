@@ -1,7 +1,7 @@
 """Spustí všechny testy repozitáře jedním příkazem a vypíše řádek OK/FAIL na soubor a souhrn.
 
 Z kořene repozitáře:  python -I -X utf8 tests/run_all.py [část cesty …]
-Bez argumentů jde o všechny; argumenty vyberou soubory, jejichž cesta je obsahuje. Kód 1, když některý test selže.
+Bez argumentů jde o všechny; argumenty vyberou soubory, jejichž cesta je obsahuje. Kód 1, když některý test selže nebo výběru žádný neodpovídá.
 Přeskočí se jen to, co nejde spustit (bez Dockeru testy webové brány, vypsáno v souhrnu).
 """
 import glob, os, shutil, subprocess, sys, time
@@ -97,7 +97,7 @@ def main():
     print(f"\n== {len(vysledky) - len(selhalo)} z {len(vysledky)} souborů v pořádku"
           + (f", selhalo: {', '.join(selhalo)}" if selhalo else "")
           + (f", přeskočeno: {', '.join(preskoceno)}" if preskoceno else ""))
-    sys.exit(1 if selhalo else 0)
+    sys.exit(1 if selhalo or not vysledky + preskoceno else 0)
 
 
 if __name__ == "__main__":

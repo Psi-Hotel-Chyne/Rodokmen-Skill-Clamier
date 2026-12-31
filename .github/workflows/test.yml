@@ -15,18 +15,25 @@ env:
   FORCE_COLOR: "0"
 
 jobs:
+  # Jména `nastroje 1` až `nastroje 5` a `web` vyžadují pravidla větve main: nová část patří i tam.
   nastroje:
+    name: nastroje ${{ matrix.cislo }}
     runs-on: ubuntu-26.04   # ImageMagick 7 (magick), starší Ubuntu má jen 6
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        cast:
-          - tests/brzda
-          - tests/a tests/brno tests/cintoriny tests/drobne tests/ebadatelna
-          - tests/export tests/fary tests/folio tests/ged tests/kn tests/kontrola
-          - tests/kramerius tests/ma tests/mista tests/nastroje tests/obeti tests/pole tests/porta tests/precteno
-          - tests/roky tests/s tests/v tests/web tests/zayt
+        include:   # že je tu každý test, hlídá tests/nastroje/test_casti.py
+          - cislo: 1
+            cast: tests/brzda
+          - cislo: 2
+            cast: tests/a tests/brno tests/cintoriny tests/drobne tests/ebadatelna
+          - cislo: 3
+            cast: tests/export tests/fary tests/folio tests/ged tests/ke_cteni tests/kn tests/kontrola
+          - cislo: 4
+            cast: tests/kramerius tests/ma tests/mista tests/nastroje tests/obeti tests/osoby_data tests/pohrebiska tests/pole tests/porta tests/precteno
+          - cislo: 5
+            cast: tests/roky tests/s tests/v tests/web tests/zayt
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,15 +83,3 @@ jobs:
           set -o pipefail
           npm test 2>&1 | tee vypis.txt || {
             grep -E -A14 '^ *not ok|✖' vypis.txt | cut -c1-300 | head -60 | awk '{printf "%s%%0A", $0} END {print ""}' | sed 's/^/::error::/'; exit 1; }
-
-  # Jedna povinná kontrola pro pravidla větve main: jména částí testů se mění s jejich seznamem.
-  hotovo:
-    name: hotovo
-    if: ${{ always() }}
-    needs: [nastroje, web]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 2
-    steps:
-      - env:
-          VYSLEDKY: ${{ join(needs.*.result, ' ') }}
-        run: test "$VYSLEDKY" = "success success"
